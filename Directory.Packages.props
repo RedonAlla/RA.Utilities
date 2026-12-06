@@ -21,12 +21,13 @@
     <PackageVersion Include="Destructurama.SystemTextJson" Version="0.*" />
     <PackageVersion Include="FluentValidation" Version="12.*" />
     <PackageVersion Include="MediatR" Version="14.*" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.*" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.*" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.*" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.*" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.*" />
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.*" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.*" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.*" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.*" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.*" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.*" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.*" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.*" />
     <PackageVersion Include="Serilog.AspNetCore" Version="10.*" />
     <PackageVersion Include="Serilog.Enrichers.Sensitive" Version="2.*" />
     <PackageVersion Include="Serilog.Exceptions" Version="8.*" />
@@ -39,7 +40,6 @@
          "2.*" always resolves to the newest stable 2.x, so the CVE-2026-49451 / GHSA-v5pm-xwqc-g5wc
          floor (>= 2.12.x) is preserved automatically. -->
     <PackageVersion Include="Microsoft.OpenApi" Version="2.*" />
-
     <!-- Build-only / private assets (never shipped) - pinned -->
     <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.402" />
     <PackageVersion Include="SonarAnalyzer.CSharp" Version="10.35.0.4138" />
@@ -47,7 +47,6 @@
          pins 10.0.400). Bumping past 5.6 risks CS9057 analyzer load failures. -->
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.9.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.6.0" />
-
     <!-- Test-only (never shipped) - pinned for reproducible test runs -->
     <PackageVersion Include="coverlet.collector" Version="10.1.0" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />

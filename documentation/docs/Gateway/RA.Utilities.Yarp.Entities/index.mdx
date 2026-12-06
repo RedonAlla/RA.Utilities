@@ -1,0 +1,99 @@
+---
+title: RA.Utilities.Yarp.Entities
+sidebar_position: 3
+sidebar_class_name: nav_session ra_utilities_yarp_entities
+---
+
+import DocCardList from '@theme/DocCardList';
+import LogoSvg from '../../../../Assets/Images/yarp.svg';
+
+<p align="center">
+  <LogoSvg width={'12rem'} height={'12rem'} className="header_icon header_icon_stroke header_ico_stroke" />
+</p>
+
+# RA.Utilities.Yarp.Entities
+
+[![NuGet version](https://img.shields.io/nuget/v/RA.Utilities.Yarp.Entities.svg?logo=nuget&label=NuGet)](https://www.nuget.org/packages/RA.Utilities.Yarp.Entities/)
+[![NuGet Downloads](https://img.shields.io/nuget/dt/RA.Utilities.Yarp.Entities.svg?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.Entities/)
+[![Codecov](https://codecov.io/github/RedonAlla/RA.Utilities/graph/badge.svg)](https://codecov.io/github/RedonAlla/RA.Utilities)
+[![Publish NuGet](https://github.com/RedonAlla/RA.Utilities/actions/workflows/publish-nuget.yml/badge.svg)](https://github.com/RedonAlla/RA.Utilities/actions)
+[![GitHub license](https://img.shields.io/github/license/RedonAlla/RA.Utilities)](https://github.com/RedonAlla/RA.Utilities/blob/main/LICENSE)
+
+A strongly typed **Entity Framework Core entity model for [YARP](https://microsoft.github.io/reverse-proxy/)
+configuration**. Store proxy routes and clusters as relational tables instead of `appsettings.json`, so they can be
+created, edited, versioned, and queried through EF Core.
+
+The package ships the [entity graph](./Entities/index.mdx), typed [enums](./Enums/index.mdx),
+[internal Fluent API configurations](./Configurations/index.mdx) (table names, keys, unique indexes, cascade behavior,
+column lengths), and [`IYarpDataStore`](./IYarpDataStore.md) — the abstraction your `DbContext` implements.
+
+## ✨ Key Features
+
+- **Route graph** — match criteria (methods, hosts, path, headers, query parameters), metadata, transforms, and policies.
+- **Cluster graph** — destinations, metadata, load balancing, session affinity, health checks, HTTP client, and forwarder settings.
+- **Typed enums** — `HeaderMatchMode`, `QueryParameterMatchMode`, `CookieSecurePolicy`, and `SameSiteMode`.
+- **Automatic mapping** — internal `IEntityTypeConfiguration<T>` classes discovered from the assembly.
+- **Provider agnostic** — works with any relational EF Core provider; requires .NET 10 and EF Core 10.
+
+## 🛠️ Getting Started
+
+```bash
+dotnet add package RA.Utilities.Yarp.Entities
+```
+
+Implement [`IYarpDataStore`](./IYarpDataStore.md) on your `DbContext` and apply the package's configurations:
+
+```csharp showLineNumbers
+using Microsoft.EntityFrameworkCore;
+using RA.Utilities.Yarp.Entities;
+
+public sealed class YarpDbContext : DbContext, IYarpDataStore
+{
+    public YarpDbContext(DbContextOptions<YarpDbContext> options) : base(options) { }
+
+    public DbSet<ClusterEntity> Clusters => Set<ClusterEntity>();
+    public DbSet<ClusterMetadataEntity> ClusterMetadata => Set<ClusterMetadataEntity>();
+    public DbSet<DestinationMetadataEntity> DestinationMetadata => Set<DestinationMetadataEntity>();
+    public DbSet<RouteEntity> Routes => Set<RouteEntity>();
+    public DbSet<RouteMetadataEntity> RouteMetadata => Set<RouteMetadataEntity>();
+    public DbSet<RouteTransformEntity> RouteTransforms => Set<RouteTransformEntity>();
+    public DbSet<ActiveHealthCheckEntity> ActiveHealthChecks => Set<ActiveHealthCheckEntity>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        // highlight-next-line
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(RouteEntity).Assembly);
+    }
+}
+```
+
+## 🧠 Entity Graph
+
+```
+RouteEntity
+├── Match: RouteMatchEntity
+│   ├── Hosts: RouteHostEntity[]
+│   ├── Headers: RouteHeaderEntity[]
+│   └── QueryParameters: RouteQueryParameterEntity[]
+├── Metadata: RouteMetadataEntity[]
+├── Transforms: RouteTransformEntity[]
+└── Cluster: ClusterEntity
+    ├── Destinations: DestinationEntity[]
+    │   └── Metadata: DestinationMetadataEntity[]
+    ├── Metadata: ClusterMetadataEntity[]
+    ├── SessionAffinity: SessionAffinityEntity
+    │   └── Cookie: SessionAffinityCookieEntity
+    ├── HealthCheck: HealthCheckEntity
+    │   ├── Active: ActiveHealthCheckEntity
+    │   └── Passive: PassiveHealthCheckEntity
+    ├── HttpClient: HttpClientEntity
+    │   └── WebProxy: WebProxyEntity
+    └── HttpRequest: ForwarderRequestEntity
+```
+
+Routes match requests and point at clusters, which own destinations and policies. Full property tables, schema
+details, and examples are in the sections below.
+
+---
+
+<DocCardList />

@@ -7,7 +7,7 @@ type Package = {
   shortName: string;
   description: string;
   link: string;
-  layer: 'core' | 'api' | 'data' | 'application' | 'infrastructure' | 'logging';
+  layer: 'core' | 'api' | 'data' | 'application' | 'infrastructure' | 'logging' | 'gateway';
 };
 
 const packages: Package[] = [
@@ -130,6 +130,13 @@ const packages: Package[] = [
     link: '/nuget-packages/Logging/RA.Utilities.Logging.Shared/',
     layer: 'logging',
   },
+  {
+    name: 'RA.Utilities.Yarp.Entities',
+    shortName: 'Yarp.Entities',
+    description: 'Strongly typed EF Core entity model for YARP configuration stored in a database.',
+    link: '/nuget-packages/Gateway/RA.Utilities.Yarp.Entities/',
+    layer: 'gateway',
+  },
 ];
 
 const layerConfig: Record<string, {label: string; color: string; icon: string}> = {
@@ -163,6 +170,11 @@ const layerConfig: Record<string, {label: string; color: string; icon: string}> 
     color: '#8b5cf6',
     icon: '◉',
   },
+  gateway: {
+    label: 'Gateway',
+    color: '#0ea5e9',
+    icon: '⬢',
+  },
 };
 
 function PackageCard({pkg}: {pkg: Package}) {
@@ -191,7 +203,7 @@ export default function PackageShowcase(): ReactNode {
     <section className="package-showcase">
       <div className="container">
         <header className="package-showcase__heading">
-          <p className="package-showcase__eyebrow">17 NuGet Packages</p>
+          <p className="package-showcase__eyebrow">18 NuGet Packages</p>
           <h2 className="package-showcase__title">
             Everything you need to build <span>clean .NET APIs</span>
           </h2>

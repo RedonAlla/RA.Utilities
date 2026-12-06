@@ -1,0 +1,34 @@
+---
+title: RA.Utilities.Yarp.Entities
+authors: [RedonAlla]
+date: 2026-12-06
+---
+
+## Version 10.0.0
+![Date Badge](https://img.shields.io/badge/Publish-6%20December%202026-lightblue?logo=fastly&logoColor=white)
+[![NuGet version](https://img.shields.io/badge/NuGet-10.0.0-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.Entities/10.0.0)
+
+Initial release of `RA.Utilities.Yarp.Entities`, providing a strongly typed EF Core model for storing YARP configuration in a database.
+
+<!-- truncate -->
+
+### ✨ New Features
+
+* **Route model**: `RouteEntity`, `RouteMatchEntity`, `RouteHostEntity`, `RouteHeaderEntity`, and `RouteQueryParameterEntity` model path, host, header, query parameter, and method matching, plus policies, timeouts, and request body limits.
+* **Route details**: `RouteMetadataEntity` stores arbitrary key-value metadata; `RouteTransformEntity` stores transform dictionaries keyed by position.
+* **Cluster model**: `ClusterEntity` and `DestinationEntity` model upstream groups and destinations with load-balancing, metadata, and host overrides.
+* **Cluster policies**: `SessionAffinityEntity`/`SessionAffinityCookieEntity`, `HealthCheckEntity`/`ActiveHealthCheckEntity`/`PassiveHealthCheckEntity`, `HttpClientEntity`/`WebProxyEntity`, and `ForwarderRequestEntity` model the remaining YARP cluster configuration.
+* **Typed enums**: `HeaderMatchMode`, `QueryParameterMatchMode`, `CookieSecurePolicy`, and `SameSiteMode` in `RA.Utilities.Yarp.Entities.Enums`; cookie enums persist as strings.
+* **EF Core configurations**: Internal Fluent API configurations define table names, keys, unique indexes, cascade behavior, and column lengths. Apply them with `modelBuilder.ApplyConfigurationsFromAssembly(typeof(RouteEntity).Assembly)`.
+* **`IYarpDataStore`**: A persistence abstraction exposing the cluster, route, metadata, transform, and active health check sets plus `SaveChangesAsync(CancellationToken)`.
+
+### 📚 Documentation
+
+* [Entities documentation](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Entities/Entities/): index page with the route-graph and cluster-graph overview, plus one page per entity with properties and usage examples.
+* [Enums documentation](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Entities/Enums/): index page summarizing the four enums, their storage, and usage, plus one page per enum with every member and numeric value.
+* [Configurations documentation](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Entities/Configurations/): index page describing each internal EF Core mapping, plus unique indexes, delete behavior, and column constraints for every entity.
+
+### 📝 Notes
+
+* Requires .NET 10.0 and EF Core 10; any relational EF Core provider is supported.
+* The package defines the persistence model only. Mapping stored configuration back into YARP runtime options is application code.

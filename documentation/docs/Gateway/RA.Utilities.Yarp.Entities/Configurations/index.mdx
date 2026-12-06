@@ -1,0 +1,183 @@
+---
+title: Configurations
+sidebar_position: 3
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.Entities.Configurations
+```
+
+# Configurations
+
+The `Configurations` namespace contains the **internal EF Core mappings** for every entity in
+`RA.Utilities.Yarp.Entities`. Each class is an `internal sealed` implementation of
+`IEntityTypeConfiguration<TEntity>` that defines the table name, primary key, unique indexes, delete behavior, and
+column lengths for one entity type.
+
+They are not meant to be referenced from application code. EF Core discovers them automatically when you call
+`ApplyConfigurationsFromAssembly` with the package assembly:
+
+```csharp showLineNumbers
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    // highlight-next-line
+    modelBuilder.ApplyConfigurationsFromAssembly(typeof(RouteEntity).Assembly);
+}
+```
+
+:::info Internal by Design
+The configuration classes are `internal`, so you cannot inherit from or instantiate them. To change a default, apply
+your own explicit configuration **after** `ApplyConfigurationsFromAssembly` — the last call wins.
+:::
+
+## Configuration Classes
+
+| Configuration | Entity | Table | Description |
+|---|---|---|---|
+| `RouteConfig` | `RouteEntity` | `Routes` | Route root: unique `RouteId`, policy lengths, cascade to match/metadata/transforms, `SetNull` to cluster. |
+| `RouteMatchConfig` | `RouteMatchEntity` | `RouteMatches` | Match criteria; cascades to hosts, headers, and query parameters; `Path` max 1024. |
+| `RouteHostConfig` | `RouteHostEntity` | `RouteHosts` | Host criterion: required `Host`, max 255. |
+| `RouteHeaderConfig` | `RouteHeaderEntity` | `RouteHeaders` | Header criterion: required `Name`, max 200. |
+| `RouteQueryParameterConfig` | `RouteQueryParameterEntity` | `RouteQueryParameters` | Query criterion: required `Name`, max 200. |
+| `RouteMetadataConfiguration` | `RouteMetadataEntity` | `RouteMetadata` | Route key-value pairs; unique (`RouteId`, `Key`); all columns required. |
+| `RouteTransformConfiguration` | `RouteTransformEntity` | `RouteTransforms` | Transform pairs; unique (`RouteId`, `Position`, `Key`); all columns required. |
+| `ClusterConfiguration` | `ClusterEntity` | `Clusters` | Cluster root: unique `ClusterId`; one-to-one children cascade; `LoadBalancingPolicy` max 200. |
+| `ClusterMetadataConfiguration` | `ClusterMetadataEntity` | `ClusterMetadata` | Cluster key-value pairs; unique (`ClusterId`, `Key`); all columns required. |
+| `DestinationConfig` | `DestinationEntity` | `Destinations` | Required `Address` max 2048, `Health` 2048, `Host` 255; metadata cascades. |
+| `DestinationMetadataConfiguration` | `DestinationMetadataEntity` | `DestinationMetadata` | Destination key-value pairs; unique (`DestinationId`, `Key`); all columns required. |
+| `SessionAffinityConfiguration` | `SessionAffinityEntity` | `SessionAffinities` | Required `AffinityKeyName`; `Policy`/`FailurePolicy` max 200; cookie cascades. |
+| `SessionAffinityCookieConfiguration` | `SessionAffinityCookieEntity` | `SessionAffinityCookies` | Cookie enums stored as strings (max 50); `Path` 1024, `Domain` 255. |
+| `HealthCheckConfiguration` | `HealthCheckEntity` | `HealthChecks` | `AvailableDestinationsPolicy` max 200; active and passive probes cascade. |
+| `ActiveHealthCheckConfiguration` | `ActiveHealthCheckEntity` | `ActiveHealthChecks` | `Policy` max 200; `Path` and `Query` max 1024. |
+| `PassiveHealthCheckConfiguration` | `PassiveHealthCheckEntity` | `PassiveHealthChecks` | `Policy` max 200. |
+| `HttpClientConfiguration` | `HttpClientEntity` | `HttpClients` | Header encodings max 100; web proxy cascades. |
+| `WebProxyConfiguration` | `WebProxyEntity` | `WebProxies` | `Address` max 2048. |
+| `ForwarderRequestConfiguration` | `ForwarderRequestEntity` | `ForwarderRequests` | Required `ClusterId`; `Version` max 5. |
+
+## Unique Indexes
+
+| Table | Unique Index |
+|---|---|
+| `Routes` | `RouteId` |
+| `Clusters` | `ClusterId` |
+| `RouteMetadata` | `RouteId`, `Key` |
+| `ClusterMetadata` | `ClusterId`, `Key` |
+| `DestinationMetadata` | `DestinationId`, `Key` |
+| `RouteTransforms` | `RouteId`, `Position`, `Key` |
+
+## Delete Behavior
+
+| Relationship | On Delete |
+|---|---|
+| `Route` → `RouteMatch`, `RouteMetadata`, `RouteTransforms` | `Cascade` |
+| `RouteMatch` → `RouteHosts`, `RouteHeaders`, `RouteQueryParameters` | `Cascade` |
+| `Route` → `Cluster` | `SetNull` |
+| `Cluster` → `Destinations`, `ClusterMetadata` | `Cascade` |
+| `Cluster` → `SessionAffinity`, `HealthCheck`, `HttpClient`, `ForwarderRequest` (one-to-one) | `Cascade` |
+| `Destination` → `DestinationMetadata` | `Cascade` |
+| `SessionAffinity` → `SessionAffinityCookie` | `Cascade` |
+| `HealthCheck` → `ActiveHealthCheck`, `PassiveHealthCheck` | `Cascade` |
+| `HttpClient` → `WebProxy` | `Cascade` |
+
+Deleting a route detaches it from its cluster instead of deleting the cluster (`SetNull`). Everything else cascades
+from its owner. See [Troubleshooting](../troubleshooting.mdx#deleting-a-cluster-removed-more-rows-than-expected) for the
+practical implications.
+
+## Column Constraints
+
+### Routes
+
+| Property | Constraints |
+|---|---|
+| `RouteId` | Required, max 200 |
+| `AuthorizationPolicy` | Max 200 |
+| `RateLimiterPolicy` | Max 200 |
+| `OutputCachePolicy` | Max 200 |
+| `TimeoutPolicy` | Max 200 |
+| `CorsPolicy` | Max 200 |
+
+### Route Matches and Match Parts
+
+| Table | Property | Constraints |
+|---|---|---|
+| `RouteMatches` | `Path` | Max 1024 |
+| `RouteHosts` | `Host` | Required, max 255 |
+| `RouteHeaders` | `Name` | Required, max 200 |
+| `RouteQueryParameters` | `Name` | Required, max 200 |
+
+### Route Collections
+
+| Table | Properties | Constraints |
+|---|---|---|
+| `RouteMetadata` | `RouteId`, `Key`, `Value` | All required |
+| `RouteTransforms` | `RouteId`, `Position`, `Key`, `Value` | All required |
+
+### Clusters and Destinations
+
+| Table | Property | Constraints |
+|---|---|---|
+| `Clusters` | `ClusterId` | Required, max 200 |
+| `Clusters` | `LoadBalancingPolicy` | Max 200 |
+| `Clusters` | `Metadata` entries | `ClusterId`, `Key`, `Value` required |
+| `Destinations` | `Address` | Required, max 2048 |
+| `Destinations` | `Health` | Max 2048 |
+| `Destinations` | `Host` | Max 255 |
+
+### Session Affinity
+
+| Table | Property | Constraints |
+|---|---|---|
+| `SessionAffinities` | `AffinityKeyName` | Required, max 200 |
+| `SessionAffinities` | `Policy`, `FailurePolicy` | Max 200 |
+| `SessionAffinityCookies` | `SecurePolicy` | Stored as string, max 50 |
+| `SessionAffinityCookies` | `SameSite` | Stored as string, max 50 |
+| `SessionAffinityCookies` | `Path` | Max 1024 |
+| `SessionAffinityCookies` | `Domain` | Max 255 |
+
+### Health Checks
+
+| Table | Property | Constraints |
+|---|---|---|
+| `HealthChecks` | `AvailableDestinationsPolicy` | Max 200 |
+| `ActiveHealthChecks` | `Policy` | Max 200 |
+| `ActiveHealthChecks` | `Path`, `Query` | Max 1024 |
+| `PassiveHealthChecks` | `Policy` | Max 200 |
+
+### HTTP Client and Forwarding
+
+| Table | Property | Constraints |
+|---|---|---|
+| `HttpClients` | `RequestHeaderEncoding` | Max 100 |
+| `HttpClients` | `ResponseHeaderEncoding` | Max 100 |
+| `WebProxies` | `Address` | Max 2048 |
+| `ForwarderRequests` | `Version` | Max 5 |
+
+## Overriding a Default
+
+Because the package classes are internal, adjust behavior through the entity builder. Place your explicit calls after
+`ApplyConfigurationsFromAssembly` so they take precedence:
+
+```csharp showLineNumbers
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    modelBuilder.ApplyConfigurationsFromAssembly(typeof(RouteEntity).Assembly);
+
+    modelBuilder.Entity<RouteEntity>(builder =>
+    {
+        builder.Property(r => r.RouteId).HasMaxLength(300);
+        builder.HasIndex(r => r.RouteId).IsUnique().HasDatabaseName("IX_Routes_RouteId");
+    });
+}
+```
+
+:::warning
+`ApplyConfigurationsFromAssembly` scans the assembly for **all** `IEntityTypeConfiguration<T>` implementations, so
+calling it from the package assembly also picks up these internal classes. You do not need to register them
+individually.
+:::
+
+## Related
+
+- [Entities](../Entities/RouteEntity.md) — the entity types these configurations map.
+- [Enums](../Enums/HeaderMatchMode.md) — enum values persisted by the cookie and match configurations.
+- [`IYarpDataStore`](../IYarpDataStore.md) — the persistence abstraction your `DbContext` implements.

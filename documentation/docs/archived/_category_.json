@@ -1,6 +1,6 @@
 {
   "label": "Archived",
-  "position": 999,
+  "position": 9999,
   "collapsed": true,
   "className": "sidebar-archived-separator"
 }

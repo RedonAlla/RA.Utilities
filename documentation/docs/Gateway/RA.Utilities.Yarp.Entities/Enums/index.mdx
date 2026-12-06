@@ -1,0 +1,32 @@
+---
+title: Enums
+sidebar_position: 2
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.Entities
+```
+
+# Enums
+
+This folder documents the four enums that shape matching and cookie behavior. Each page lists every member, its
+numeric value, and what the value means.
+
+| Page | Used By | Storage |
+|---|---|---|
+| [`HeaderMatchMode`](./HeaderMatchMode.md) | `RouteHeaderEntity.Mode` | Integer |
+| [`QueryParameterMatchMode`](./QueryParameterMatchMode.md) | `RouteQueryParameterEntity.Mode` | Integer |
+| [`CookieSecurePolicy`](./CookieSecurePolicy.md) | `SessionAffinityCookieEntity.SecurePolicy` | String (nullable) |
+| [`SameSiteMode`](./SameSiteMode.md) | `SessionAffinityCookieEntity.SameSite` | String (nullable) |
+
+:::note
+The two cookie enums are stored as **text** columns (max length 50) by the
+[SessionAffinityCookieConfiguration](../Configurations/index.mdx#session-affinity), while the two match-mode enums are
+stored as **integers** and default to `ExactHeader` / `Exact`.
+:::
+
+## Related
+
+- [Entities](../Entities/index.mdx) — the entity pages that reference these enums.
+- [Configurations](../Configurations/index.mdx) — where the string conversions are configured.
+- [`IYarpDataStore`](../IYarpDataStore.md) — the DbSets your `DbContext` exposes.

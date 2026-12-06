@@ -48,6 +48,11 @@ const treeData = {
       ],
     },
     {
+      name: 'Gateway',
+      icon: 'folder',
+      children: [{ name: 'RA.Utilities.Yarp.Entities', icon: 'csproj', children: [] }],
+    },
+    {
       name: 'Infrastructure',
       icon: 'folder',
       children: [{ name: 'RA.Utilities.Integrations', icon: 'csproj', children: [] }],

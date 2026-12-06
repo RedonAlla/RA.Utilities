@@ -1,0 +1,70 @@
+---
+title: Troubleshooting & FAQ
+sidebar_position: 26
+sidebar_class_name: nav_session ra_utilities_yarp_entities
+---
+
+# Troubleshooting & FAQ
+
+## Common Issues
+
+### The generated schema has no table names, unique indexes, or column lengths
+
+**Cause**: The package's Fluent API configurations are `internal` to the package assembly. EF Core does not apply
+`IEntityTypeConfiguration<T>` implementations automatically; you must point it at the package assembly.
+
+**Fix**: Apply the configurations in `OnModelCreating`:
+
+```csharp showLineNumbers
+protected override void OnModelCreating(ModelBuilder modelBuilder)
+{
+    // highlight-next-line
+    modelBuilder.ApplyConfigurationsFromAssembly(typeof(RouteEntity).Assembly);
+}
+```
+
+### `YarpDbContext` does not implement `IYarpDataStore`
+
+**Cause**: One or more interface members are missing.
+
+**Fix**: Add the `Clusters`, `ClusterMetadata`, `DestinationMetadata`, `Routes`, `RouteMetadata`, `RouteTransforms`, and
+`ActiveHealthChecks` DbSet properties. `SaveChangesAsync(CancellationToken)` is inherited from `DbContext` and
+satisfies the interface member automatically.
+
+### `CS9035`: Required member 'DestinationEntity.Name' must be set
+
+**Cause**: `DestinationEntity.Name` is declared with the C# `required` modifier.
+
+**Fix**: Set it in the object initializer:
+
+```csharp showLineNumbers
+var destination = new DestinationEntity { Name = "catalog-1", Address = "https://catalog-1.internal/" };
+```
+
+### Deleting a cluster removed more rows than expected
+
+**Cause**: Most relationships cascade from their parent: deleting a cluster cascades to its destinations, metadata,
+session affinity, health check, HTTP client, and forwarder request. Deleting a route cascades to its match, metadata,
+and transforms.
+
+**Fix**: Delete the cluster only when you intend to remove the whole graph, or update routes to point at another
+cluster first. Note that deleting a cluster sets `Route.ClusterId` to `NULL` (not cascade) for routes that reference it.
+
+### Why are some enum columns text instead of numbers?
+
+**Cause**: `CookieSecurePolicy` and `SameSiteMode` are converted to strings by their configurations (max length 50),
+so database values stay readable and survive enum reordering.
+
+**Fix**: No action needed; compare with the enum in LINQ queries and EF Core translates the value.
+
+## Known Limitations
+
+- **Entities only**: The package models YARP configuration as EF Core entities. Mapping stored rows back into YARP
+  runtime options (routes, clusters, transforms) is application code.
+- **Relational providers only**: The schema uses relational features such as unique indexes and column lengths.
+
+## Performance Tips
+
+- Load configuration graphs with `AsNoTracking()` when you only read them.
+- Eager-load the branches you need (`.Include(r => r.Match).ThenInclude(m => m.Headers)`); the graph has many
+  one-to-one and one-to-many relationships.

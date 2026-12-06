@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+		<Version>10.0.0</Version>
+		<Title>RA Utilities Yarp Entities</Title>
+		<Description>Provides a strongly typed Entity Framework Core model for storing YARP (Yet Another Reverse Proxy) configuration in a database. Includes route, match, transform, and metadata entities; cluster, destination, session affinity, health check, HTTP client, web proxy, and forwarder request entities; matching and cookie enums; internal Fluent API configurations with keys, unique indexes, cascade behavior, and column lengths; and the IYarpDataStore persistence abstraction for reading and saving proxy configuration.</Description>
+		<PackageTags>RA;Utilities;Yarp;ReverseProxy;Configurations;Entities;Gateway</PackageTags>
+		<PackageIcon>yarp.png</PackageIcon>
+		<PackageId>RA.Utilities.Yarp.Entities</PackageId>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageReleaseNotesFile>releasenotes.md</PackageReleaseNotesFile>
+
+		<NoWarn>$(NoWarn);CS1574;IDE0130</NoWarn>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<None Include="../../Assets/Images/yarp.png" Pack="true" PackagePath="\" />
+		<None Include="README.md" Pack="true" PackagePath="\" />
+		<None Include="releasenotes.md" Pack="true" PackagePath="\" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.EntityFrameworkCore" />
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+	</ItemGroup>
+
+</Project>

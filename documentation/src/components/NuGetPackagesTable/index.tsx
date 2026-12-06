@@ -42,6 +42,12 @@ const packagesList: Array<PackageListType> = [
     ]
   },
   {
+    category: 'Gateway',
+    packages: [
+      'RA.Utilities.Yarp.Entities'
+    ]
+  },
+  {
     category: 'Infrastructure',
     packages: [
       'RA.Utilities.Integrations'

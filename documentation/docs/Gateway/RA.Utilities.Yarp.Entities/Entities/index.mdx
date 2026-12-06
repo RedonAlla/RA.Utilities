@@ -1,0 +1,241 @@
+---
+title: Entities
+sidebar_position: 1
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.Entities
+```
+
+# Entities
+
+This folder documents every entity in `RA.Utilities.Yarp.Entities`. Each page covers one entity type: its purpose,
+a properties table, and a usage example. All entity classes are plain `sealed` C# classes; their table names, keys,
+indexes, and column lengths are applied by the internal mappings described in
+[Configurations](../Configurations/index.mdx).
+
+## Relationship diagram
+
+```mermaid
+erDiagram
+    CLUSTER ||--o{ DESTINATION : "contains"
+    DESTINATION ||--o{ DESTINATION_METADATA : "contains (unique key)"
+    CLUSTER ||--o{ CLUSTER_METADATA : "contains (unique key)"
+    CLUSTER |o--o{ ROUTE : "serves (SetNull)"
+    CLUSTER ||--o| SESSION_AFFINITY : "optional 1:1"
+    CLUSTER ||--o| HEALTH_CHECK : "optional 1:1"
+    CLUSTER ||--o| HTTP_CLIENT : "optional 1:1"
+    CLUSTER ||--o| FORWARDER_REQUEST : "optional 1:1"
+
+    HEALTH_CHECK ||--o| PASSIVE_HEALTH_CHECK : "optional 1:1"
+    HEALTH_CHECK ||--o| ACTIVE_HEALTH_CHECK : "optional 1:1"
+
+    HTTP_CLIENT ||--o| WEB_PROXY : "optional 1:1"
+    SESSION_AFFINITY ||--o| SESSION_AFFINITY_COOKIE : "optional 1:1"
+
+    ROUTE ||--|| ROUTE_MATCH : "required 1:1"
+    ROUTE ||--o{ ROUTE_METADATA : "contains (unique key)"
+    ROUTE ||--o{ ROUTE_TRANSFORM : "contains (unique position/key)"
+    ROUTE_MATCH ||--o{ ROUTE_HEADER : "contains"
+    ROUTE_MATCH ||--o{ ROUTE_HOST : "contains"
+    ROUTE_MATCH ||--o{ ROUTE_QUERY_PARAMETER : "contains"
+
+    CLUSTER {
+        Guid Id PK
+        string ClusterId UK
+        string LoadBalancingPolicy
+    }
+
+    CLUSTER_METADATA {
+        Guid Id PK
+        Guid ClusterId FK
+        string Key
+        string Value
+    }
+
+    DESTINATION {
+        Guid Id PK
+        Guid ClusterId FK
+        string Name
+        string Address
+        string Health
+        string Host
+    }
+
+    DESTINATION_METADATA {
+        Guid Id PK
+        Guid DestinationId FK
+        string Key
+        string Value
+    }
+
+    ROUTE {
+        Guid Id PK
+        string RouteId UK
+        Guid ClusterId FK
+        int Order
+        string AuthorizationPolicy
+        string RateLimiterPolicy
+        string OutputCachePolicy
+        string TimeoutPolicy
+        TimeSpan Timeout
+        string CorsPolicy
+        long MaxRequestBodySize
+    }
+
+    ROUTE_METADATA {
+        Guid Id PK
+        Guid RouteId FK
+        string Key
+        string Value
+    }
+
+    ROUTE_TRANSFORM {
+        Guid Id PK
+        Guid RouteId FK
+        int Position
+        string Key
+        string Value
+    }
+
+    ROUTE_MATCH {
+        Guid Id PK
+        Guid RouteId FK
+        json Methods
+        string Path
+    }
+
+    ROUTE_HOST {
+        Guid Id PK
+        Guid RouteMatchId FK
+        string Host
+    }
+
+    ROUTE_HEADER {
+        Guid Id PK
+        Guid RouteMatchId FK
+        string Name
+        json Values
+        enum Mode
+        bool IsCaseSensitive
+    }
+
+    ROUTE_QUERY_PARAMETER {
+        Guid Id PK
+        Guid RouteMatchId FK
+        string Name
+        json Values
+        enum Mode
+        bool IsCaseSensitive
+    }
+
+    SESSION_AFFINITY {
+        Guid Id PK
+        Guid ClusterId FK
+        bool Enabled
+        string Policy
+        string FailurePolicy
+        string AffinityKeyName
+    }
+
+    SESSION_AFFINITY_COOKIE {
+        Guid Id PK
+        Guid SessionAffinityId FK
+        string Path
+        string Domain
+        bool HttpOnly
+        enum SecurePolicy
+        enum SameSite
+        TimeSpan Expiration
+        TimeSpan MaxAge
+        bool IsEssential
+    }
+
+    HEALTH_CHECK {
+        Guid Id PK
+        Guid ClusterId FK
+        string AvailableDestinationsPolicy
+    }
+
+    PASSIVE_HEALTH_CHECK {
+        Guid Id PK
+        Guid HealthCheckId FK
+        bool Enabled
+        string Policy
+        TimeSpan ReactivationPeriod
+    }
+
+    ACTIVE_HEALTH_CHECK {
+        Guid Id PK
+        Guid HealthCheckId FK
+        bool Enabled
+        TimeSpan Interval
+        TimeSpan Timeout
+        string Policy
+        string Path
+        string Query
+    }
+
+    HTTP_CLIENT {
+        Guid Id PK
+        Guid ClusterId FK
+        enum SslProtocols
+        bool DangerousAcceptAnyServerCertificate
+        int MaxConnectionsPerServer
+        bool EnableMultipleHttp2Connections
+        string RequestHeaderEncoding
+        string ResponseHeaderEncoding
+    }
+
+    WEB_PROXY {
+        Guid Id PK
+        Guid HttpClientId FK
+        string Address
+        bool BypassOnLocal
+        bool UseDefaultCredentials
+    }
+
+    FORWARDER_REQUEST {
+        Guid Id PK
+        Guid ClusterId FK
+        TimeSpan ActivityTimeout
+        string Version
+        enum VersionPolicy
+        bool AllowResponseBuffering
+    }
+```
+
+## Route Graph
+
+| Page | Description |
+|---|---|
+| [`RouteEntity`](./RouteEntity.md) | Root of the route graph — matches requests and forwards them to a cluster. Owns its match, metadata, and transforms. |
+| [`RouteMatchEntity`](./RouteMatchEntity.md) | Matching criteria for a route: methods, hosts, path, headers, and query parameters. |
+| [`RouteHostEntity`](./RouteHostEntity.md) | A host header criterion owned by a route match. |
+| [`RouteHeaderEntity`](./RouteHeaderEntity.md) | A header criterion, compared with [`HeaderMatchMode`](../Enums/HeaderMatchMode.md). |
+| [`RouteQueryParameterEntity`](./RouteQueryParameterEntity.md) | A query parameter criterion, compared with [`QueryParameterMatchMode`](../Enums/QueryParameterMatchMode.md). |
+| [`RouteMetadataEntity`](./RouteMetadataEntity.md) | An arbitrary key-value pair attached to a route. |
+| [`RouteTransformEntity`](./RouteTransformEntity.md) | A transform key-value pair; pairs sharing a position form one transform. |
+
+## Cluster Graph
+
+| Page | Description |
+|---|---|
+| [`ClusterEntity`](./ClusterEntity.md) | A group of equivalent destinations plus the policies applied to their traffic. |
+| [`DestinationEntity`](./DestinationEntity.md) | A single upstream endpoint inside a cluster. |
+| [`ClusterMetadataEntity`](./ClusterMetadataEntity.md) | An arbitrary key-value pair attached to a cluster. |
+| [`DestinationMetadataEntity`](./DestinationMetadataEntity.md) | An arbitrary key-value pair attached to a destination. |
+| [`SessionAffinityEntity`](./SessionAffinityEntity.md) | Sticky routing options that keep a client on the same destination. |
+| [`SessionAffinityCookieEntity`](./SessionAffinityCookieEntity.md) | Cookie settings used when the affinity policy is `Cookie`. |
+| [`HealthCheckEntity`](./HealthCheckEntity.md) | Active and passive health-probe configuration for a cluster. |
+| [`ActiveHealthCheckEntity`](./ActiveHealthCheckEntity.md) | Out-of-band active probe settings. |
+| [`PassiveHealthCheckEntity`](./PassiveHealthCheckEntity.md) | Live-traffic passive probe settings. |
+| [`HttpClientEntity`](./HttpClientEntity.md) | How the proxy communicates with the cluster's destinations. |
+| [`WebProxyEntity`](./WebProxyEntity.md) | Optional HTTP proxy used by the cluster's HTTP client. |
+| [`ForwarderRequestEntity`](./ForwarderRequestEntity.md) | Settings for the outgoing requests the forwarder sends. |
+
+## Related
+
+- [Enums](../Enums/index.mdx) — the typed values used by match and cookie entities.
+- [Configurations](../Configurations/index.mdx) — the EF Core mappings for these entities.
+- [`IYarpDataStore`](../IYarpDataStore.md) — the DbSets your `DbContext` exposes.
