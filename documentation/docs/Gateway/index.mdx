@@ -1,0 +1,20 @@
+---
+title: Gateway
+sidebar_position: 9
+---
+
+The Gateway layer contains packages for running [YARP](https://microsoft.github.io/reverse-proxy/) (Yet Another Reverse Proxy) with its routes and clusters stored in a database instead of configuration files:
+
+- **`RA.Utilities.Yarp.Entities`** — A strongly typed EF Core entity model for YARP configuration: routes, clusters, destinations, health checks, session affinity, and the `IYarpDataStore` contract. Start here.
+- **`RA.Utilities.Yarp.EfSqlite`** — A ready-to-use SQLite persistence layer: a `DbContext` implementing `IYarpDataStore`, DI registration, schema creation, and sample-data seeding.
+- **`RA.Utilities.Yarp.Persistence`** — The bridge to YARP: `LoadFromDataBase()` registers a configuration provider that loads routes and clusters from any `IYarpDataStore` at runtime.
+
+### Where to Start
+
+**[RA.Utilities.Yarp.Entities →](/nuget-packages/Gateway/RA.Utilities.Yarp.Entities/)** — Learn the entity model that every Gateway package builds on.
+
+**[RA.Utilities.Yarp.Persistence →](/nuget-packages/Gateway/RA.Utilities.Yarp.Persistence/)** — See how the persisted configuration is served to YARP with `AddReverseProxy().LoadFromDataBase()`.
+
+import DocCardList from '@theme/DocCardList';
+
+<DocCardList />

@@ -1,0 +1,111 @@
+---
+title: Troubleshooting & FAQ
+sidebar_position: 3
+sidebar_class_name: nav_session ra_utilities_yarp_persistence
+---
+
+# Troubleshooting & FAQ
+
+## Common Issues
+
+### `InvalidOperationException`: No service for type `IYarpDataStore` has been registered
+
+**Cause**: The provider is created when YARP resolves `IProxyConfigProvider`, and it expects an
+`IYarpDataStore` in the service collection.
+
+**Fix**: Register a data store before calling `LoadFromDataBase()`:
+
+```csharp showLineNumbers
+builder.Services.AddYarpSqliteDbContext("Data Source=yarp.db");
+
+builder.Services
+    .AddReverseProxy()
+    .LoadFromDataBase();
+```
+
+### `SqliteException: no such table: Clusters`
+
+**Cause**: The database file exists but the schema was never created. The provider queries the tables as soon as it
+is created, which happens during application startup — before any request is served.
+
+**Fix**: Create the schema after `Build()` and before `Run()`:
+
+```csharp showLineNumbers
+var app = builder.Build();
+
+app.Services.EnsureProxyConfigDatabaseCreated();
+app.Services.SeedProxyConfigDatabase();
+
+app.MapReverseProxy();
+app.Run();
+```
+
+### The proxy starts but has no routes or clusters
+
+**Cause**: The store is reachable, but the route and cluster tables are empty — or the routes have no persisted
+`Cluster` association, so `RouteConfig.ClusterId` is `null`.
+
+**Fix**: Persist clusters first, then routes that reference them (`RouteEntity.ClusterId`), and verify the data before
+startup:
+
+```csharp showLineNumbers
+using IServiceScope scope = app.Services.CreateScope();
+IYarpDataStore db = scope.ServiceProvider.GetRequiredService<IYarpDataStore>();
+
+int clusterCount = await db.Clusters.CountAsync(CancellationToken.None);
+int routeCount = await db.Routes.CountAsync(CancellationToken.None);
+```
+
+### Changes to stored configuration are not picked up
+
+**Cause**: The provider snapshots the store when it is created and keeps that `IProxyConfig` for its lifetime.
+
+**Fix**: Persist changes before the application starts, or restart the application. Rebuilding a snapshot re-reads the
+store and signals the previous `IChangeToken`, which is how YARP refreshes routes and clusters.
+
+### `ArgumentOutOfRangeException` when the provider loads
+
+**Cause**: Stored data contains enum values the mappers do not recognize:
+
+- Parameter `"mode"` — `RouteHeaderEntity.Mode`, `RouteQueryParameterEntity.Mode`, or
+  `SessionAffinityCookieEntity.SameSite`.
+- Parameter `"policy"` — `SessionAffinityCookieEntity.SecurePolicy`.
+
+**Fix**: Persist only the enum values defined in `RA.Utilities.Yarp.Entities.Enums`
+(`HeaderMatchMode`, `QueryParameterMatchMode`, `SameSiteMode`, `CookieSecurePolicy`). Unknown values throw instead of
+mapping to a default.
+
+### Web proxy address or HTTP version is `null` in the loaded configuration
+
+**Cause**: Invalid optional values map to `null` by design. A `WebProxyEntity.Address` that is not an absolute URI and
+a `ForwarderRequestEntity.Version` that cannot be parsed (for example `"latest"`) are ignored.
+
+**Fix**: Store absolute proxy URIs (`http://proxy.example.com:8080`) and version strings parseable by `System.Version`
+(`"2.0"`), or clear the fields when they are not needed.
+
+### Only one configuration source is used
+
+**Cause**: `LoadFromDataBase()` registers an `IProxyConfigProvider`. Other builder calls such as `LoadFromConfig(...)`
+register their own provider, and the last registration wins for the single-service resolution.
+
+**Fix**: Pick one configuration source — the data store or a configuration-file provider, not both.
+
+## Known Limitations
+
+- **Snapshot at startup**: Configuration is read when the provider is created. There is no public reload API in
+  10.0.0 — restart the application to apply changes made while it is running.
+- **Internal implementation**: `DataStoreProxyConfigProvider`, `DataStoreProxyConfig`, and the mappers are `internal`;
+  `LoadFromDataBase()` is the public entry point.
+- **Schema is external**: The provider never creates or seeds tables. Use a store such as
+  [`RA.Utilities.Yarp.EfSqlite`](../RA.Utilities.Yarp.EfSqlite/index.mdx) or manage the schema yourself.
+- **EF Core model required**: `IYarpDataStore` exposes EF Core `DbSet` properties, so the store must be an EF Core
+  `DbContext` implementation.
+
+## Performance Tips
+
+- **Load once**: The provider uses `AsNoTracking()` and `AsSplitQuery()` and reads the store once per provider
+  lifetime, so startup is the only configuration read.
+- **Keep the database close**: Prefer a local or co-located database; startup latency includes two aggregate queries.
+- **Trim large metadata**: Metadata and transforms are loaded with their routes and clusters; keep optional JSON
+  metadata small.
+- **Persist efficiently**: Write routes and clusters through the scoped `IYarpDataStore` and save once per batch.

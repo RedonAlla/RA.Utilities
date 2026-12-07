@@ -1,0 +1,22 @@
+---
+title: Extensions
+sidebar_position: 1
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.Persistence
+```
+
+# Extensions
+
+This folder documents the public extension methods — the entire public API of the package. The configuration
+provider, the snapshot, and the entity-to-YARP mappers are `internal`, so registration happens through this extension.
+
+| Page | Extends | Description |
+|---|---|---|
+| [`DataStoreProxyConfigExtensions`](./DataStoreProxyConfigExtensions.md) | `IReverseProxyBuilder` | Registers the data-store-backed `IProxyConfigProvider` as the YARP configuration source. |
+
+## Related
+
+- [Package overview](../index.mdx) — getting started and how-to guides.
+- [`IYarpDataStore`](../../RA.Utilities.Yarp.Entities/IYarpDataStore.md) — the store the provider reads from.

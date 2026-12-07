@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<Version>10.0.0</Version>
+		<Title>RA Utilities Yarp Persistence</Title>
+		<Description>Provides persistence support for storing and loading YARP (Yet Another Reverse Proxy) configuration.</Description>
+		<PackageTags>RA;Utilities;Yarp;ReverseProxy;Configurations;Persistence;Gateway</PackageTags>
+		<PackageIcon>yarp.png</PackageIcon>
+		<PackageId>RA.Utilities.Yarp.Persistence</PackageId>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageReleaseNotesFile>releasenotes.md</PackageReleaseNotesFile>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="RA.Utilities.Yarp.Persistence.Tests" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="../../Assets/Images/yarp.png" Pack="true" PackagePath="\" />
+		<None Include="README.md" Pack="true" PackagePath="\" />
+		<None Include="releasenotes.md" Pack="true" PackagePath="\" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+		<PackageReference Include="Yarp.ReverseProxy" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <ProjectReference Include="..\RA.Utilities.Yarp.Entities\RA.Utilities.Yarp.Entities.csproj" />
+	</ItemGroup>
+
+</Project>

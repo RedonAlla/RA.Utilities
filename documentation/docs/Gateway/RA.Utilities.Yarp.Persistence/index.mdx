@@ -1,0 +1,160 @@
+---
+title: RA.Utilities.Yarp.Persistence
+sidebar_class_name: nav_session ra_utilities_yarp_persistence
+---
+
+import DocCardList from '@theme/DocCardList';
+import LogoSvg from '../../../../Assets/Images/yarp.svg';
+
+<p align="center">
+  <LogoSvg width={'12rem'} height={'12rem'} className="header_icon header_icon_stroke header_ico_stroke" />
+</p>
+
+# RA.Utilities.Yarp.Persistence
+
+[![NuGet version](https://img.shields.io/nuget/v/RA.Utilities.Yarp.Persistence.svg?logo=nuget&label=NuGet)](https://www.nuget.org/packages/RA.Utilities.Yarp.Persistence/)
+[![NuGet Downloads](https://img.shields.io/nuget/dt/RA.Utilities.Yarp.Persistence.svg?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.Persistence/)
+[![Codecov](https://codecov.io/github/RedonAlla/RA.Utilities/graph/badge.svg)](https://codecov.io/github/RedonAlla/RA.Utilities)
+[![Publish NuGet](https://github.com/RedonAlla/RA.Utilities/actions/workflows/publish-nuget.yml/badge.svg)](https://github.com/RedonAlla/RA.Utilities/actions)
+[![GitHub license](https://img.shields.io/github/license/RedonAlla/RA.Utilities)](https://github.com/RedonAlla/RA.Utilities/blob/main/LICENSE)
+
+A data-store-backed **proxy configuration provider for
+[YARP](https://microsoft.github.io/reverse-proxy/)**, built on the
+[`RA.Utilities.Yarp.Entities`](../RA.Utilities.Yarp.Entities/index.mdx) entity model. Register it after
+`AddReverseProxy()` and YARP loads its routes and clusters from an
+[`IYarpDataStore`](../RA.Utilities.Yarp.Entities/IYarpDataStore.md) instead of configuration files.
+
+The package ships `LoadFromDataBase()`, an extension on YARP's `IReverseProxyBuilder`, and an internal
+`IProxyConfigProvider` that maps persisted routes and clusters to YARP configuration.
+
+## ✨ Key Features
+
+- **One-line wiring** — `builder.Services.AddReverseProxy().LoadFromDataBase()`.
+- **Data-store-backed provider** — a singleton `IProxyConfigProvider` reads routes and clusters from `IYarpDataStore`.
+- **Scoped stores supported** — the provider resolves the store from a new scope on every load, so EF Core scoped
+  registrations such as `AddYarpSqliteDbContext(...)` work behind it.
+- **Complete mapping** — match criteria, metadata, transforms, destinations, session affinity, health checks, HTTP
+  client, and forwarder settings.
+- **Change notifications** — each configuration snapshot carries an `IChangeToken`, and rebuilding the snapshot
+  signals the previous token.
+- **Strict enum handling** — unknown match modes and cookie/same-site values throw instead of silently defaulting.
+
+## 🛠️ Getting Started
+
+```bash
+dotnet add package RA.Utilities.Yarp.Persistence
+dotnet add package RA.Utilities.Yarp.EfSqlite # or your own IYarpDataStore implementation
+```
+
+Register a data store, then load the proxy configuration from it:
+
+```csharp showLineNumbers
+using RA.Utilities.Yarp.EfSqlite.Extensions;
+using RA.Utilities.Yarp.Persistence;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddYarpSqliteDbContext("Data Source=yarp.db");
+
+// highlight-start
+builder.Services
+    .AddReverseProxy()
+    .LoadFromDataBase();
+// highlight-end
+
+var app = builder.Build();
+
+app.Services.EnsureProxyConfigDatabaseCreated();
+app.Services.SeedProxyConfigDatabase();
+
+app.MapReverseProxy();
+app.Run();
+```
+
+`LoadFromDataBase()` registers the data-store provider as the singleton `IProxyConfigProvider` and returns the
+`IReverseProxyBuilder` for chaining. The proxy starts with whatever routes and clusters the store contains at startup.
+
+## 🧠 Core Concepts
+
+| Member | Kind | Role |
+|---|---|---|
+| `LoadFromDataBase()` | Extension on `IReverseProxyBuilder` | Registers the data-store-backed `IProxyConfigProvider` and returns the builder. |
+| `DataStoreProxyConfigProvider` | Internal `IProxyConfigProvider` | Opens a scope, resolves `IYarpDataStore`, and maps persisted routes and clusters to YARP configuration. |
+| `DataStoreProxyConfig` | Internal `IProxyConfig` snapshot | Exposes `Routes`, `Clusters`, and the `IChangeToken` YARP watches for changes. |
+| `IYarpDataStore` | Interface (from Yarp.Entities) | The DbSets the provider reads routes and clusters from. |
+
+The provider is a singleton because YARP resolves `IProxyConfigProvider` once, but the data store is resolved per
+load. Scoped stores such as `YarpSqliteDbContext` are therefore supported without extra setup.
+
+## 📖 How-To Guides
+
+### Load configuration from another store
+
+Any [`IYarpDataStore`](../RA.Utilities.Yarp.Entities/IYarpDataStore.md) implementation works — register it before the
+proxy starts:
+
+```csharp showLineNumbers
+builder.Services.AddScoped<IYarpDataStore, MyYarpDataStore>();
+
+builder.Services
+    .AddReverseProxy()
+    .LoadFromDataBase();
+```
+
+### Map persisted configuration
+
+Routes are mapped to `RouteConfig` and clusters to `ClusterConfig` when the provider is created:
+
+| Entity | Mapped to |
+|---|---|
+| `RouteEntity` | Route ID, order, cluster association (`ClusterId`), policies (authorization, rate limiter, output cache, timeout, CORS), timeout, maximum request body size, metadata. |
+| `RouteMatchEntity` | Methods, hosts, path, headers (match mode, case sensitivity), query parameters (match mode, case sensitivity). |
+| `RouteTransformEntity` | Transforms, ordered by `Position` and grouped into one dictionary per position. |
+| `ClusterEntity` | Cluster ID, load balancing policy, metadata. |
+| `DestinationEntity` | Destinations keyed by destination ID, with address, health URL, host, and metadata. |
+| `SessionAffinityEntity` | Session affinity policy, failure policy, key, and cookie settings. |
+| `HealthCheckEntity` | Available-destinations policy plus passive and active health check settings. |
+| `HttpClientEntity` | SSL protocols, certificate handling, connections, header encodings, and web proxy. |
+| `ForwarderRequestEntity` | Activity timeout, HTTP version, version policy, and response buffering. |
+
+Missing optional sections map to `null`; destinations, hosts, headers, and query parameters map to empty collections.
+A web proxy address that is not an absolute URI and a forwarder version that cannot be parsed map to `null`.
+
+### Apply configuration changes
+
+The provider snapshots the store when it is created, so persist routes and clusters **before** the application starts
+or restart the application after changing them. Rebuilding a snapshot re-reads the store and signals the previous
+`IChangeToken`, which is how YARP is notified that the configuration changed.
+
+## ⚙️ Configuration
+
+`LoadFromDataBase()` takes no parameters. Everything is driven by the data store:
+
+| Requirement | Registered by | Description |
+|---|---|---|
+| `IYarpDataStore` | Your application, e.g. `AddYarpSqliteDbContext(...)` | The store the provider reads routes and clusters from; required before the provider is resolved. |
+| Database schema | Your data store | Tables must exist before startup; the provider does not create or seed the schema. |
+| Route and cluster data | Your application | Empty tables produce an empty configuration. |
+
+:::warning
+`LoadFromDataBase()` registers an `IProxyConfigProvider`. If you also call another provider registration such as
+`LoadFromConfig(...)`, only the last registration is used for the single-service resolution — choose one source.
+:::
+
+## 🙌 Contributing & Support
+
+### Found a bug or have a suggestion?
+- **GitHub Issues**: [Open an issue](https://github.com/RedonAlla/RA.Utilities/issues)
+- **Discussions**: [Join the discussion](https://github.com/RedonAlla/RA.Utilities/discussions)
+
+### Links
+| Resource | URL |
+|---|---|
+| **NuGet** | [RA.Utilities.Yarp.Persistence on NuGet](https://www.nuget.org/packages/RA.Utilities.Yarp.Persistence/) |
+| **Source** | [GitHub — RedonAlla/RA.Utilities](https://github.com/RedonAlla/RA.Utilities) |
+| **License** | [MIT License](https://github.com/RedonAlla/RA.Utilities/blob/main/LICENSE) |
+| **Documentation** | [Official Documentation](https://redonalla.github.io/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Persistence/) |
+
+---
+
+<DocCardList />

@@ -52,7 +52,8 @@ const treeData = {
       icon: 'folder',
       children: [
             { name: 'RA.Utilities.Yarp.EfSqlite', icon: 'csproj', children: [] },
-            { name: 'RA.Utilities.Yarp.Entities', icon: 'csproj', children: [] }
+            { name: 'RA.Utilities.Yarp.Entities', icon: 'csproj', children: [] },
+            { name: 'RA.Utilities.Yarp.Persistence', icon: 'csproj', children: [] }
           ],
     },
     {
