@@ -1,0 +1,23 @@
+---
+title: Extensions
+sidebar_position: 1
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.EfSqlite.Extensions
+```
+
+# Extensions
+
+This folder documents the public extension methods — the entire public API of the package. The SQLite `DbContext` and
+the seeder are `internal`, so registration and initialization happen through these extensions.
+
+| Page | Extends | Description |
+|---|---|---|
+| [`ServiceCollectionExtensions`](./ServiceCollectionExtensions.md) | `IServiceCollection` | Registers the SQLite `DbContext` and `IYarpDataStore` as scoped services from a connection string. |
+| [`ServiceProviderExtensions`](./ServiceProviderExtensions.md) | `IServiceProvider` | Creates the schema and seeds sample clusters and routes. |
+
+## Related
+
+- [Package overview](../index.mdx) — getting started and how-to guides.
+- [`IYarpDataStore`](../../RA.Utilities.Yarp.Entities/IYarpDataStore.md) — the store both extensions wire up.

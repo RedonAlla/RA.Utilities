@@ -177,7 +177,7 @@ public class MediatorementationGeneratorTests
 
         (_, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunMediatorGenerator([sources]);
 
-        string generated = GetGeneratedSource(runResult);
+        string generated = GetGeneratedSource(runResult).ReplaceLineEndings("\n");
 
         generated.Should().Contain("public global::System.Threading.Tasks.Task<int> Send(global::Sample.StructRequest request");
 
@@ -188,7 +188,7 @@ public class MediatorementationGeneratorTests
             public global::System.Threading.Tasks.Task<int> Send(global::Sample.StructRequest request, global::System.Threading.CancellationToken cancellationToken = default)
                     {
                         global::Sample.StructHandler handler =
-            """);
+            """.ReplaceLineEndings("\n"));
         generated.Should().Contain("return handler.HandleAsync(request, cancellationToken);");
     }
 

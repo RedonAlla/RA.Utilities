@@ -44,7 +44,8 @@ const packagesList: Array<PackageListType> = [
   {
     category: 'Gateway',
     packages: [
-      'RA.Utilities.Yarp.Entities'
+      'RA.Utilities.Yarp.Entities',
+      'RA.Utilities.Yarp.EfSqlite'
     ]
   },
   {

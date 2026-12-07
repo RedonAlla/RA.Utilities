@@ -123,7 +123,8 @@ public class EndpointRegistrationGeneratorTests
             .Which.HintName.Should().Be("RA.Utilities.Api.EndpointRegistrations.g.cs");
 
         string generatedSource = runResult.Results[0].GeneratedSources[0].SourceText.ToString();
-        generatedSource.TrimEnd().Should().Be(TypicalExpectedSource.TrimEnd());
+        generatedSource.ReplaceLineEndings("\n").TrimEnd()
+            .Should().Be(TypicalExpectedSource.ReplaceLineEndings("\n").TrimEnd());
 
         runResult.Results[0].Diagnostics.Should().BeEmpty();
         outputCompilation.GetDiagnostics().Should().NotContain(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);

@@ -1,0 +1,170 @@
+---
+title: RA.Utilities.Yarp.EfSqlite
+sidebar_class_name: nav_session ra_utilities_yarp_efsqlite
+---
+
+import DocCardList from '@theme/DocCardList';
+import LogoSvg from '../../../../Assets/Images/yarp.svg';
+
+<p align="center">
+  <LogoSvg width={'12rem'} height={'12rem'} className="header_icon header_icon_stroke header_ico_stroke" />
+</p>
+
+# RA.Utilities.Yarp.EfSqlite
+
+[![NuGet version](https://img.shields.io/nuget/v/RA.Utilities.Yarp.EfSqlite.svg?logo=nuget&label=NuGet)](https://www.nuget.org/packages/RA.Utilities.Yarp.EfSqlite/)
+[![NuGet Downloads](https://img.shields.io/nuget/dt/RA.Utilities.Yarp.EfSqlite.svg?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.EfSqlite/)
+[![Codecov](https://codecov.io/github/RedonAlla/RA.Utilities/graph/badge.svg)](https://codecov.io/github/RedonAlla/RA.Utilities)
+[![Publish NuGet](https://github.com/RedonAlla/RA.Utilities/actions/workflows/publish-nuget.yml/badge.svg)](https://github.com/RedonAlla/RA.Utilities/actions)
+[![GitHub license](https://img.shields.io/github/license/RedonAlla/RA.Utilities)](https://github.com/RedonAlla/RA.Utilities/blob/main/LICENSE)
+
+A ready-to-use **SQLite persistence layer for
+[YARP](https://microsoft.github.io/reverse-proxy/) configuration**, built on the
+[`RA.Utilities.Yarp.Entities`](../RA.Utilities.Yarp.Entities/index.mdx) entity model. Register it with one line,
+create the schema, and start reading or writing proxy routes and clusters through EF Core.
+
+The package ships an internal SQLite `DbContext` that implements
+[`IYarpDataStore`](../RA.Utilities.Yarp.Entities/IYarpDataStore.md), DI extensions for registration, and helpers that
+create and seed the database.
+
+## ✨ Key Features
+
+- **One-line registration** — `services.AddYarpSqliteDbContext("Data Source=yarp.db")`.
+- **Automatic mapping** — applies all Fluent API configurations from `RA.Utilities.Yarp.Entities` (19 tables, unique indexes, cascade behavior).
+- **Single scoped instance** — `IYarpDataStore` resolves to the same `DbContext`, so both share change tracking.
+- **Database helpers** — create the schema and seed sample clusters/routes through `IServiceProvider`.
+- **Test-friendly** — works with in-memory SQLite connections for unit tests.
+
+## 🛠️ Getting Started
+
+```bash
+dotnet add package RA.Utilities.Yarp.EfSqlite
+```
+
+Register the context in `Program.cs`:
+
+```csharp showLineNumbers
+using RA.Utilities.Yarp.EfSqlite.Extensions;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// highlight-next-line
+builder.Services.AddYarpSqliteDbContext("Data Source=yarp.db");
+
+var app = builder.Build();
+```
+
+Create the schema and, optionally, seed sample data:
+
+```csharp showLineNumbers
+// highlight-start
+app.Services.EnsureProxyConfigDatabaseCreated();
+app.Services.SeedProxyConfigDatabase();
+// highlight-end
+```
+
+Then inject [`IYarpDataStore`](../RA.Utilities.Yarp.Entities/IYarpDataStore.md) and query or persist configuration:
+
+```csharp showLineNumbers
+app.MapGet("/routes", static async (IYarpDataStore db, CancellationToken ct) =>
+    Results.Ok(await db.Routes
+        .Include(r => r.Match)
+        .Include(r => r.Cluster)
+        .AsNoTracking()
+        .ToListAsync(ct)));
+```
+
+## 🧠 Core Concepts
+
+| Member | Kind | Role |
+|---|---|---|
+| `AddYarpSqliteDbContext(connectionString)` | Extension on `IServiceCollection` | Registers the SQLite `DbContext` and `IYarpDataStore` as scoped services. |
+| `EnsureProxyConfigDatabaseCreated()` | Extension on `IServiceProvider` | Creates the database and tables when missing (`Database.EnsureCreated()`). |
+| `SeedProxyConfigDatabase()` | Extension on `IServiceProvider` | Inserts sample data when the database contains no clusters and no routes. |
+| `IYarpDataStore` | Interface (from Yarp.Entities) | DbSets and `SaveChangesAsync` for reading and persisting configuration. |
+
+The `DbContext` is `internal` — interact with it through the DI extensions and the `IYarpDataStore` abstraction. Both
+helpers resolve the context in a **new scope**, so they work from `Program.cs` after `Build()`.
+
+### Seeded Sample Data
+
+When the database is empty, `SeedProxyConfigDatabase()` creates:
+
+| Cluster | Policy | Destinations | Route | Match |
+|---|---|---|---|---|
+| `orders-cluster` | `RoundRobin` | `orders-a`, `orders-b` | `orders-api` | `/api/orders/{**catch-all}`, hosts, `X-Tenant` prefix header, `version` query |
+| `payments-cluster` | `PowerOfTwoChoices` | `payments-a` | `payments-api` | `/api/payments/{**catch-all}`, host, `X-Api-Key` exists header |
+
+## 📖 How-To Guides
+
+### Persist configuration
+
+Inject the scoped store, add entities, and save:
+
+```csharp showLineNumbers
+public sealed class ProxyConfigWriter(IYarpDataStore db)
+{
+    public async Task AddClusterAsync(ClusterEntity cluster, CancellationToken ct)
+    {
+        db.Clusters.Add(cluster);
+        await db.SaveChangesAsync(ct);
+    }
+}
+```
+
+### Use SQLite in memory for tests
+
+The `DbContext` is internal, so in tests register the package normally and keep one connection open to preserve a
+shared in-memory database:
+
+```csharp showLineNumbers
+// Keep this connection open for the lifetime of the test.
+using var keepAlive = new SqliteConnection("Data Source=file:yarp-tests?mode=memory&cache=shared");
+keepAlive.Open();
+
+var services = new ServiceCollection();
+services.AddYarpSqliteDbContext("Data Source=file:yarp-tests?mode=memory&cache=shared");
+
+using ServiceProvider provider = services.BuildServiceProvider();
+provider.EnsureProxyConfigDatabaseCreated();
+```
+
+:::warning
+`Data Source=:memory:` databases live only as long as their connection, and each scope opened by the
+`IServiceProvider` helpers uses a new connection. Use a file path or the shared-cache pattern above when the database
+must outlive a single scope.
+:::
+
+### Prepare the schema for production
+
+`EnsureProxyConfigDatabaseCreated()` calls `Database.EnsureCreated()`, which is convenient for samples, local runs, and
+small deployments. The `DbContext` is `internal`, so EF Core migrations cannot target it directly from your
+application — for larger deployments, let the helper create the schema once and version the resulting SQLite file, or
+recreate it from the entity model when needed.
+
+## ⚙️ Configuration
+
+The only configuration is the SQLite connection string passed to `AddYarpSqliteDbContext`. Other services and options
+are registered by the method itself:
+
+| Setting | Type | Default | Description |
+|---|---|---|---|
+| `connectionString` | `string` | — (required) | SQLite connection string; `ArgumentException` is thrown when null, empty, or whitespace. |
+
+## 🙌 Contributing & Support
+
+### Found a bug or have a suggestion?
+- **GitHub Issues**: [Open an issue](https://github.com/RedonAlla/RA.Utilities/issues)
+- **Discussions**: [Join the discussion](https://github.com/RedonAlla/RA.Utilities/discussions)
+
+### Links
+| Resource | URL |
+|---|---|
+| **NuGet** | [RA.Utilities.Yarp.EfSqlite on NuGet](https://www.nuget.org/packages/RA.Utilities.Yarp.EfSqlite/) |
+| **Source** | [GitHub — RedonAlla/RA.Utilities](https://github.com/RedonAlla/RA.Utilities) |
+| **License** | [MIT License](https://github.com/RedonAlla/RA.Utilities/blob/main/LICENSE) |
+| **Documentation** | [Official Documentation](https://redonalla.github.io/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.EfSqlite/) |
+
+---
+
+<DocCardList />

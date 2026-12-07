@@ -1,0 +1,85 @@
+---
+title: Troubleshooting & FAQ
+sidebar_position: 3
+sidebar_class_name: nav_session ra_utilities_yarp_efsqlite
+---
+
+# Troubleshooting & FAQ
+
+## Common Issues
+
+### `ArgumentException`: connection string is null or empty
+
+**Cause**: `AddYarpSqliteDbContext` validates the connection string with `ArgumentException.ThrowIfNullOrWhiteSpace`.
+
+**Fix**: Pass a non-empty SQLite connection string, for example `"Data Source=yarp.db"` or
+`"Data Source=/data/yarp.db;Cache=Shared"`.
+
+### `SqliteException: no such table: Clusters`
+
+**Cause**: The SQLite file exists but the schema was never created. `SeedProxyConfigDatabase()` and queries both need
+the tables.
+
+**Fix**: Call `EnsureProxyConfigDatabaseCreated()` before seeding or querying:
+
+```csharp showLineNumbers
+app.Services.EnsureProxyConfigDatabaseCreated();
+app.Services.SeedProxyConfigDatabase();
+```
+
+### `SeedProxyConfigDatabase()` does nothing
+
+**Cause**: Seeding is intentionally skipped when the database already contains **any** cluster or route.
+
+**Fix**: Use a fresh database file, or delete the existing clusters and routes and restart:
+
+```csharp showLineNumbers
+using IServiceScope scope = app.Services.CreateScope();
+IYarpDataStore db = scope.ServiceProvider.GetRequiredService<IYarpDataStore>();
+
+db.Clusters.RemoveRange(db.Clusters);
+db.Routes.RemoveRange(db.Routes);
+await db.SaveChangesAsync(CancellationToken.None);
+```
+
+### Seeded or saved data disappears after restart
+
+**Cause**: The connection string points to an in-memory database (`Data Source=:memory:`). Each scope opens its own
+connection, and an in-memory database is destroyed with the last connection.
+
+**Fix**: Use a file path in production. In tests, use a shared-cache database and keep one connection open:
+
+```csharp showLineNumbers
+using var keepAlive = new SqliteConnection("Data Source=file:yarp-tests?mode=memory&cache=shared");
+keepAlive.Open();
+
+services.AddYarpSqliteDbContext("Data Source=file:yarp-tests?mode=memory&cache=shared");
+```
+
+### `Cannot inject YarpSqliteDbContext`
+
+**Cause**: The SQLite `DbContext` is `internal` to the package; only its abstractions are part of the public API.
+
+**Fix**: Inject `IYarpDataStore` instead. It exposes the DbSets and `SaveChangesAsync` you need and resolves to the same
+scoped context.
+
+### `SqliteException: UNIQUE constraint failed`
+
+**Cause**: `RouteId`, `ClusterId`, and metadata/transform keys have unique indexes inherited from
+`RA.Utilities.Yarp.Entities`.
+
+**Fix**: Ensure `RouteEntity.RouteId` and `ClusterEntity.ClusterId` are unique, and that each metadata entry has a
+unique `Key` per owner and each transform a unique `(Position, Key)` per route before saving.
+
+## Known Limitations
+
+- **Internal context**: `YarpSqliteDbContext` is `internal`, so EF Core migrations cannot target it from your application. Use `EnsureProxyConfigDatabaseCreated()` (which calls `Database.EnsureCreated()`) or version the SQLite file itself.
+- **Schema creation, not migration**: `EnsureCreated()` builds the schema once; it does not apply incremental changes when the entity model evolves. Recreate the database or manage the schema manually after package upgrades.
+- **SQLite only**: The package references the SQLite provider; use `RA.Utilities.Yarp.Entities` with your own `DbContext` for other providers.
+
+## Performance Tips
+
+- **Enable WAL** for file databases (`PRAGMA journal_mode=WAL;`) to improve concurrent read/write throughput.
+- **Use `AsNoTracking()`** for read-only queries of routes and clusters.
+- **Resolve per request**: the context is registered as scoped — don't hold `IYarpDataStore` in singletons.
+- **Seed once**: `SeedProxyConfigDatabase()` is cheap to call on startup because it exits immediately when data exists.

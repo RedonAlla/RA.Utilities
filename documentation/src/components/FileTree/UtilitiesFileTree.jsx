@@ -50,7 +50,10 @@ const treeData = {
     {
       name: 'Gateway',
       icon: 'folder',
-      children: [{ name: 'RA.Utilities.Yarp.Entities', icon: 'csproj', children: [] }],
+      children: [
+            { name: 'RA.Utilities.Yarp.EfSqlite', icon: 'csproj', children: [] },
+            { name: 'RA.Utilities.Yarp.Entities', icon: 'csproj', children: [] }
+          ],
     },
     {
       name: 'Infrastructure',

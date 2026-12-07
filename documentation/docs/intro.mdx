@@ -76,7 +76,7 @@ Whether you are starting a new project or refactoring an existing one, RA.Utilit
 ## 🗺️ Solution Structure
 
 The tree below shows how every `RA.Utilities` package depends on the others.
-Each node's children are the packages it depends on — every branch points inward, toward the `Core` layer, per the Dependency Rule. Solid edges are runtime package references; **dashed edges** are compile-time analyzers shipped inside the package (`RA.Utilities.Api.Generators` inside `RA.Utilities.Api`, `RA.Utilities.Feature.Generators` inside `RA.Utilities.Feature`, `RA.Utilities.Integrations.Generators` inside `RA.Utilities.Integrations`). `RA.Utilities.Authentication.JwtBearer`, `RA.Utilities.Authorization`, `RA.Utilities.Logging.Core`, `RA.Utilities.Core.Results`, and `RA.Utilities.Yarp.Entities` are standalone packages with no `RA.Utilities` dependencies.
+Each node's children are the packages it depends on — every branch points inward, toward the `Core` layer, per the Dependency Rule. Solid edges are runtime package references; **dashed edges** are compile-time analyzers shipped inside the package (`RA.Utilities.Api.Generators` inside `RA.Utilities.Api`, `RA.Utilities.Feature.Generators` inside `RA.Utilities.Feature`, `RA.Utilities.Integrations.Generators` inside `RA.Utilities.Integrations`). `RA.Utilities.Authentication.JwtBearer`, `RA.Utilities.Authorization`, `RA.Utilities.Logging.Core`, `RA.Utilities.Core.Results`, and `RA.Utilities.Yarp.Entities` are standalone packages with no `RA.Utilities` dependencies; `RA.Utilities.Yarp.EfSqlite` is the only Gateway package that builds on another, referencing `RA.Utilities.Yarp.Entities` for its SQLite persistence layer.
 
 ```mermaid
 flowchart TD
@@ -110,6 +110,7 @@ flowchart TD
 
     subgraph gatewaylayer["Gateway Layer"]
         yarpentities["RA.Utilities.Yarp.Entities"]
+        yarpefsqlite["RA.Utilities.Yarp.EfSqlite"]
     end
 
     subgraph corelayer["Core Layer"]
@@ -148,6 +149,9 @@ flowchart TD
     dataabstr --> dataentities
     dataef --> dataabstr
 
+    %% Gateway
+    yarpefsqlite --> yarpentities
+
     %% Core
     coreexc --> coreconst
 ```
@@ -162,7 +166,7 @@ import FileTree from '@site/src/components/FileTree/UtilitiesFileTree'
 | **Application Logic** | `RA.Utilities.Feature` |	This is the heart of the CQRS implementation. It provides base classes for your feature "handlers" and a validation pipeline to automatically validate incoming requests. |
 | **Core Building Blocks** |	`RA.Utilities.Core.Constants`, `RA.Utilities.Core.Exceptions` |	Offers shared constants (like HTTP status codes) and a set of standardized exceptions (`NotFoundException`, `ConflictException`) to create clear, semantic error handling. |
 | **Data Access** | `RA.Utilities.Data.Abstractions`, `RA.Utilities.Data.EntityFramework` | Provides abstractions and implementations for talking to the database. |
-| **Gateway** | `RA.Utilities.Yarp.Entities` | An EF Core entity model for storing YARP route and cluster configuration relationally. |
+| **Gateway** | `RA.Utilities.Yarp.Entities`, `RA.Utilities.Yarp.EfSqlite` | An EF Core entity model for storing YARP route and cluster configuration relationally, plus a ready-to-use SQLite persistence layer. |
 | **Integrations** | `RA.Utilities.Integrations` | Simplifies and standardizes HTTP client calls to external APIs, with built-in support for configuration, logging, and resilience policies. |
 | **Logging** | `RA.Utilities.Logging.Core`, `RA.Utilities.Logging.Shared` | Provides a one-line setup for production-ready structured logging with Serilog. |
 

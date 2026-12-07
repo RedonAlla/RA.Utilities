@@ -137,6 +137,13 @@ const packages: Package[] = [
     link: '/nuget-packages/Gateway/RA.Utilities.Yarp.Entities/',
     layer: 'gateway',
   },
+  {
+    name: 'RA.Utilities.Yarp.EfSqlite',
+    shortName: 'Yarp.EfSqlite',
+    description: 'SQLite persistence layer for the YARP entity model, with DI registration and seeding helpers.',
+    link: '/nuget-packages/Gateway/RA.Utilities.Yarp.EfSqlite/',
+    layer: 'gateway',
+  },
 ];
 
 const layerConfig: Record<string, {label: string; color: string; icon: string}> = {
@@ -203,7 +210,7 @@ export default function PackageShowcase(): ReactNode {
     <section className="package-showcase">
       <div className="container">
         <header className="package-showcase__heading">
-          <p className="package-showcase__eyebrow">18 NuGet Packages</p>
+          <p className="package-showcase__eyebrow">19 NuGet Packages</p>
           <h2 className="package-showcase__title">
             Everything you need to build <span>clean .NET APIs</span>
           </h2>
