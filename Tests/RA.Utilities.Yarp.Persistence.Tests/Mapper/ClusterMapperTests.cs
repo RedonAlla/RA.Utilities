@@ -186,6 +186,95 @@ public sealed class ClusterMapperTests
         act.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("mode");
     }
 
+    /// <summary>
+    /// Verifies that every cookie secure policy maps to its ASP.NET Core equivalent.
+    /// </summary>
+    /// <param name="source">The entity secure policy.</param>
+    /// <param name="expected">The expected secure policy.</param>
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(EntitiesEnums.CookieSecurePolicy.None, CookieSecurePolicy.None)]
+    [InlineData(EntitiesEnums.CookieSecurePolicy.SameAsRequest, CookieSecurePolicy.SameAsRequest)]
+    [InlineData(EntitiesEnums.CookieSecurePolicy.Always, CookieSecurePolicy.Always)]
+    public void ToClusterConfig_ShouldMapCookieSecurePolicy(EntitiesEnums.CookieSecurePolicy? source, CookieSecurePolicy? expected)
+    {
+        ClusterEntity cluster = CreateFullCluster();
+        cluster.SessionAffinity!.Cookie!.SecurePolicy = source;
+
+        var config = ClusterMapper.ToClusterConfig(cluster);
+
+        config.SessionAffinity!.Cookie!.SecurePolicy.Should().Be(expected);
+    }
+
+    /// <summary>
+    /// Verifies that every same-site mode maps to its ASP.NET Core equivalent.
+    /// </summary>
+    /// <param name="source">The entity same-site mode.</param>
+    /// <param name="expected">The expected same-site mode.</param>
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData(EntitiesEnums.SameSiteMode.Unspecified, SameSiteMode.Unspecified)]
+    [InlineData(EntitiesEnums.SameSiteMode.None, SameSiteMode.None)]
+    [InlineData(EntitiesEnums.SameSiteMode.Lax, SameSiteMode.Lax)]
+    [InlineData(EntitiesEnums.SameSiteMode.Strict, SameSiteMode.Strict)]
+    public void ToClusterConfig_ShouldMapSameSiteMode(EntitiesEnums.SameSiteMode? source, SameSiteMode? expected)
+    {
+        ClusterEntity cluster = CreateFullCluster();
+        cluster.SessionAffinity!.Cookie!.SameSite = source;
+
+        var config = ClusterMapper.ToClusterConfig(cluster);
+
+        config.SessionAffinity!.Cookie!.SameSite.Should().Be(expected);
+    }
+
+    /// <summary>
+    /// Verifies that session affinity without a cookie maps to a null cookie configuration.
+    /// </summary>
+    [Fact]
+    public void ToClusterConfig_ShouldReturnNullCookie_WhenCookieIsMissing()
+    {
+        ClusterEntity cluster = CreateFullCluster();
+        cluster.SessionAffinity!.Cookie = null;
+
+        var config = ClusterMapper.ToClusterConfig(cluster);
+
+        SessionAffinityConfig sessionAffinity = config.SessionAffinity!;
+        sessionAffinity.Cookie.Should().BeNull();
+    }
+
+    /// <summary>
+    /// Verifies that missing passive and active health check sections map to null.
+    /// </summary>
+    [Fact]
+    public void ToClusterConfig_ShouldReturnNullHealthCheckSections_WhenMissing()
+    {
+        ClusterEntity cluster = CreateFullCluster();
+        HealthCheckEntity healthCheckEntity = cluster.HealthCheck!;
+        healthCheckEntity.Passive = null;
+        healthCheckEntity.Active = null;
+
+        var config = ClusterMapper.ToClusterConfig(cluster);
+
+        HealthCheckConfig healthCheck = config.HealthCheck!;
+        healthCheck.Passive.Should().BeNull();
+        healthCheck.Active.Should().BeNull();
+    }
+
+    /// <summary>
+    /// Verifies that an HTTP client without a web proxy maps to a null proxy configuration.
+    /// </summary>
+    [Fact]
+    public void ToClusterConfig_ShouldReturnNullWebProxy_WhenWebProxyIsMissing()
+    {
+        ClusterEntity cluster = CreateFullCluster();
+        cluster.HttpClient!.WebProxy = null;
+
+        var config = ClusterMapper.ToClusterConfig(cluster);
+
+        HttpClientConfig httpClient = config.HttpClient!;
+        httpClient.WebProxy.Should().BeNull();
+    }
+
     private static ClusterEntity CreateFullCluster()
     {
         var clusterId = Guid.NewGuid();

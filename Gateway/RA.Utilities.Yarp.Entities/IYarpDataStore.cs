@@ -20,6 +20,11 @@ public interface IYarpDataStore
     DbSet<ClusterMetadataEntity> ClusterMetadata { get; }
 
     /// <summary>
+    /// Gets the destination entities.
+    /// </summary>
+    DbSet<DestinationEntity> Destinations { get; }
+
+    /// <summary>
     /// Gets the destination metadata entities.
     /// </summary>
     DbSet<DestinationMetadataEntity> DestinationMetadata { get; }
@@ -40,9 +45,29 @@ public interface IYarpDataStore
     DbSet<RouteTransformEntity> RouteTransforms { get; }
 
     /// <summary>
+    /// Gets the health check entities.
+    /// </summary>
+    DbSet<HealthCheckEntity> HealthChecks { get; }
+
+    /// <summary>
+    /// Gets the HTTP client entities.
+    /// </summary>
+    DbSet<HttpClientEntity> HttpClients { get; }
+
+    /// <summary>
+    /// Gets the session affinity entities.
+    /// </summary>
+    DbSet<SessionAffinityEntity> SessionAffinity { get; }
+
+    /// <summary>
     /// Gets the active health check entities.
     /// </summary>
     DbSet<ActiveHealthCheckEntity> ActiveHealthChecks { get; }
+
+    /// <summary>
+    /// Gets the forwarder request entities.
+    /// </summary>
+    DbSet<ForwarderRequestEntity> ForwarderRequests { get; }
 
     /// <summary>
     /// Persists pending changes to the data store.

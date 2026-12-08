@@ -1,8 +1,25 @@
 ---
 title: RA.Utilities.Yarp.EfSqlite
 authors: [RedonAlla]
-date: 2026-12-07
+date: 2026-12-08
 ---
+
+## Version 10.0.1
+![Date Badge](https://img.shields.io/badge/Publish-8%20December%202026-lightblue?logo=fastly&logoColor=white)
+[![NuGet version](https://img.shields.io/badge/NuGet-10.0.1-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.EfSqlite/10.0.1)
+
+`YarpSqliteDbContext` implements the new `RA.Utilities.Yarp.Entities` 10.0.1 interface members, so it keeps working with the expanded `IYarpDataStore`.
+
+<!-- truncate -->
+
+### ✨ New Features
+
+* **Full `IYarpDataStore` surface**: `YarpSqliteDbContext` now exposes the `Destinations`, `HealthChecks`, `HttpClients`, `SessionAffinity`, and `ForwarderRequests` sets alongside the existing members, so every entity set can be queried through the interface.
+* **Updated dependency**: references `RA.Utilities.Yarp.Entities` 10.0.1, which adds those five `DbSet` members to `IYarpDataStore`.
+
+### 📝 Notes
+
+* No schema changes: the tables, indexes, and cascade behavior are unchanged, so existing SQLite databases and `SeedProxyConfigDatabase()` output remain valid.
 
 ## Version 10.0.0
 ![Date Badge](https://img.shields.io/badge/Publish-7%20December%202026-lightblue?logo=fastly&logoColor=white)

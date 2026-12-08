@@ -111,6 +111,23 @@ public sealed class DataStoreProxyConfigProviderTests
         secondConfig.ChangeToken.HasChanged.Should().BeFalse();
     }
 
+    /// <summary>
+    /// Verifies that the singleton provider resolves the scoped store when scope validation is enabled.
+    /// </summary>
+    [Fact]
+    public void GetConfig_ShouldResolveScopedStore_WhenScopeValidationIsEnabled()
+    {
+        using var fixture = SqliteDataStoreFixture.Create();
+        fixture.Execute(context => context.Clusters.Add(CreateCluster(Guid.NewGuid(), "scoped-cluster")));
+
+        using ServiceProvider provider = fixture.BuildValidatingProvider();
+
+        IProxyConfigProvider configProvider = provider.GetRequiredService<IProxyConfigProvider>();
+        IProxyConfig config = configProvider.GetConfig();
+
+        config.Clusters.Should().ContainSingle().Which.ClusterId.Should().Be("scoped-cluster");
+    }
+
     private static ClusterEntity CreateCluster(Guid clusterId, string clusterName)
     {
         var destinationId = Guid.NewGuid();
@@ -204,6 +221,8 @@ public sealed class DataStoreProxyConfigProviderTests
 
         public DbSet<ClusterMetadataEntity> ClusterMetadata => Set<ClusterMetadataEntity>();
 
+        public DbSet<DestinationEntity> Destinations => Set<DestinationEntity>();
+
         public DbSet<DestinationMetadataEntity> DestinationMetadata => Set<DestinationMetadataEntity>();
 
         public DbSet<RouteEntity> Routes => Set<RouteEntity>();
@@ -212,7 +231,15 @@ public sealed class DataStoreProxyConfigProviderTests
 
         public DbSet<RouteTransformEntity> RouteTransforms => Set<RouteTransformEntity>();
 
+        public DbSet<HealthCheckEntity> HealthChecks => Set<HealthCheckEntity>();
+
+        public DbSet<HttpClientEntity> HttpClients => Set<HttpClientEntity>();
+
+        public DbSet<SessionAffinityEntity> SessionAffinity => Set<SessionAffinityEntity>();
+
         public DbSet<ActiveHealthCheckEntity> ActiveHealthChecks => Set<ActiveHealthCheckEntity>();
+
+        public DbSet<ForwarderRequestEntity> ForwarderRequests => Set<ForwarderRequestEntity>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -224,16 +251,19 @@ public sealed class DataStoreProxyConfigProviderTests
     {
         private readonly SqliteConnection connection;
 
+        private readonly ServiceCollection services;
+
         private readonly ServiceProvider provider;
 
         private SqliteDataStoreFixture(SqliteConnection connection)
         {
             this.connection = connection;
 
-            var services = new ServiceCollection();
+            services = new ServiceCollection();
             services.AddLogging();
             services.AddDbContext<TestYarpDataStore>(options => options.UseSqlite(connection));
             services.AddScoped<IYarpDataStore>(scopeProvider => scopeProvider.GetRequiredService<TestYarpDataStore>());
+            services.AddSingleton<IProxyConfigProvider, DataStoreProxyConfigProvider>();
 
             provider = services.BuildServiceProvider();
             ScopeFactory = provider.GetRequiredService<IServiceScopeFactory>();
@@ -250,6 +280,9 @@ public sealed class DataStoreProxyConfigProviderTests
 
             return new SqliteDataStoreFixture(connection);
         }
+
+        public ServiceProvider BuildValidatingProvider() =>
+            services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
         public void Execute(Action<TestYarpDataStore> action)
         {

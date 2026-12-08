@@ -1,8 +1,32 @@
 ---
 title: RA.Utilities.Yarp.Entities
 authors: [RedonAlla]
-date: 2026-12-06
+date: 2026-12-08
 ---
+
+## Version 10.0.1
+![Date Badge](https://img.shields.io/badge/Publish-8%20December%202026-lightblue?logo=fastly&logoColor=white)
+[![NuGet version](https://img.shields.io/badge/NuGet-10.0.1-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.Entities/10.0.1)
+
+`IYarpDataStore` now exposes every entity set the package persists, adding `Destinations`, `HealthChecks`, `HttpClients`, `SessionAffinity`, and `ForwarderRequests` to the existing members.
+
+<!-- truncate -->
+
+### ⚠️ Breaking Changes
+
+* **`IYarpDataStore` gained five `DbSet` members**: custom implementations no longer compile until they add the new properties. **Migration**: declare each property as `=> Set<TEntity>()`, the same pattern as the existing members. No schema changes are required.
+
+```csharp
++ public DbSet<DestinationEntity> Destinations => Set<DestinationEntity>();
++ public DbSet<HealthCheckEntity> HealthChecks => Set<HealthCheckEntity>();
++ public DbSet<HttpClientEntity> HttpClients => Set<HttpClientEntity>();
++ public DbSet<SessionAffinityEntity> SessionAffinity => Set<SessionAffinityEntity>();
++ public DbSet<ForwarderRequestEntity> ForwarderRequests => Set<ForwarderRequestEntity>();
+```
+
+### ✨ New Features
+
+* **Complete data-store surface**: `IYarpDataStore` now exposes all twelve sets — `Clusters`, `ClusterMetadata`, `Destinations`, `DestinationMetadata`, `Routes`, `RouteMetadata`, `RouteTransforms`, `HealthChecks`, `HttpClients`, `SessionAffinity`, `ActiveHealthChecks`, and `ForwarderRequests` — so destinations and the one-to-one cluster policies can be queried directly instead of only through navigations. See the updated [`IYarpDataStore` documentation](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Entities/IYarpDataStore).
 
 ## Version 10.0.0
 ![Date Badge](https://img.shields.io/badge/Publish-6%20December%202026-lightblue?logo=fastly&logoColor=white)

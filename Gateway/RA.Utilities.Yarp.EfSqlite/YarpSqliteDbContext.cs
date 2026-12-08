@@ -15,6 +15,9 @@ internal sealed class YarpSqliteDbContext(DbContextOptions<YarpSqliteDbContext> 
     public DbSet<ClusterMetadataEntity> ClusterMetadata => Set<ClusterMetadataEntity>();
 
     /// <inheritdoc />
+    public DbSet<DestinationEntity> Destinations => Set<DestinationEntity>();
+
+    /// <inheritdoc />
     public DbSet<DestinationMetadataEntity> DestinationMetadata => Set<DestinationMetadataEntity>();
 
     /// <inheritdoc />
@@ -27,7 +30,19 @@ internal sealed class YarpSqliteDbContext(DbContextOptions<YarpSqliteDbContext> 
     public DbSet<RouteTransformEntity> RouteTransforms => Set<RouteTransformEntity>();
 
     /// <inheritdoc />
+    public DbSet<HealthCheckEntity> HealthChecks => Set<HealthCheckEntity>();
+
+    /// <inheritdoc />
+    public DbSet<HttpClientEntity> HttpClients => Set<HttpClientEntity>();
+
+    /// <inheritdoc />
+    public DbSet<SessionAffinityEntity> SessionAffinity => Set<SessionAffinityEntity>();
+
+    /// <inheritdoc />
     public DbSet<ActiveHealthCheckEntity> ActiveHealthChecks => Set<ActiveHealthCheckEntity>();
+
+    /// <inheritdoc />
+    public DbSet<ForwarderRequestEntity> ForwarderRequests => Set<ForwarderRequestEntity>();
 
     /// <inheritdoc />
     protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -27,9 +27,10 @@ protected override void OnModelCreating(ModelBuilder modelBuilder)
 
 **Cause**: One or more interface members are missing.
 
-**Fix**: Add the `Clusters`, `ClusterMetadata`, `DestinationMetadata`, `Routes`, `RouteMetadata`, `RouteTransforms`, and
-`ActiveHealthChecks` DbSet properties. `SaveChangesAsync(CancellationToken)` is inherited from `DbContext` and
-satisfies the interface member automatically.
+**Fix**: Add the `Clusters`, `ClusterMetadata`, `Destinations`, `DestinationMetadata`, `Routes`, `RouteMetadata`,
+`RouteTransforms`, `HealthChecks`, `HttpClients`, `SessionAffinity`, `ActiveHealthChecks`, and `ForwarderRequests`
+DbSet properties. `SaveChangesAsync(CancellationToken)` is inherited from `DbContext` and satisfies the interface
+member automatically.
 
 ### `CS9035`: Required member 'DestinationEntity.Name' must be set
 
