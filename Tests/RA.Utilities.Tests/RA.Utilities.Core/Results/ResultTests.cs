@@ -1128,6 +1128,32 @@ public class ResultExtensionsTests
     }
 
     /// <summary>
+    /// Verifies that <see cref="TypedResultExtensions.MapAsync{TIn, TOut}(Result{TIn}, Func{TIn, Task{TOut}})"/> propagates the exception
+    /// when called directly on a failed synchronous result.
+    /// </summary>
+    [Fact]
+    public async Task MapAsync_WithSyncFailureResult_PropagatesException_Async()
+    {
+        // Arrange
+        Exception exception = new InvalidOperationException("Test exception");
+        var result = Result.Failure<int>(exception);
+        bool mapFuncCalled = false;
+
+        // Act
+        Result<int> mappedResult = await result.MapAsync(async x =>
+        {
+            await Task.Delay(1);
+            mapFuncCalled = true;
+            return x * 2;
+        });
+
+        // Assert
+        Assert.False(mapFuncCalled);
+        Assert.True(mappedResult.IsFailure);
+        Assert.Same(exception, mappedResult.Exception);
+    }
+
+    /// <summary>
     /// Verifies that <see cref="TypedResultAsyncExtensions.MapAsync{TIn, TOut}(Task{Result{TIn}}, Func{TIn, Task{TOut}})"/> throws an <see cref="NullReferenceException"/>
     /// when the map function is null.
     /// </summary>

@@ -30,11 +30,6 @@ internal static class MessageDiscovery
             return [];
         }
 
-        if (typeSymbol.TypeKind is not (TypeKind.Class or TypeKind.Struct))
-        {
-            return [];
-        }
-
         Compilation compilation = context.SemanticModel.Compilation;
         MessageContracts? contracts = Classify(compilation, typeSymbol);
 

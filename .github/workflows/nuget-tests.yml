@@ -32,6 +32,7 @@ jobs:
         dotnet test \
           --no-build \
           --verbosity normal \
+          --settings coverage.runsettings \
           --collect:"XPlat Code Coverage" \
           --results-directory ./coverage
 

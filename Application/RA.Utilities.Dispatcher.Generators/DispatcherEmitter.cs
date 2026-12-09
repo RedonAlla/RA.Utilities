@@ -170,7 +170,6 @@ internal static class DispatcherEmitter
 
         // DSAG009: a handler class implementing both the void and the request/response contract
         // for the same message.
-        var reportedHandlers = new HashSet<string>(StringComparer.Ordinal);
         foreach (IGrouping<(string Handler, string Request), HandlerModel> group in allHandlers
             .Where(static handler => !handler.IsDiagnostic
                 && handler.Kind is HandlerKind.VoidRequest or HandlerKind.RequestResponse)
@@ -179,12 +178,6 @@ internal static class DispatcherEmitter
             bool hasVoid = group.Any(static handler => handler.Kind == HandlerKind.VoidRequest);
             bool hasResponse = group.Any(static handler => handler.Kind == HandlerKind.RequestResponse);
             if (!hasVoid || !hasResponse)
-            {
-                continue;
-            }
-
-            string key = Diagnostics.HandlerImplementsBothContracts.Id + "|" + group.Key.Handler + "|" + group.Key.Request;
-            if (!reportedHandlers.Add(key))
             {
                 continue;
             }
