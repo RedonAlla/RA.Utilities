@@ -2,7 +2,6 @@ using System;
 using System.Text.RegularExpressions;
 using FluentValidation;
 using FluentValidation.Results;
-using RA.Utilities.Core.Exceptions;
 using RA.Utilities.Core.ValueObjects;
 
 namespace RA.Utilities.Application.Validation.Extensions;
@@ -48,11 +47,7 @@ public static partial class CurrencyValidatorExtensions
                 }
                 catch (Exception ex)
                 {
-                    string errorMessage = ex is BadRequestException
-                        ? ex.Message
-                        : $"Failed validation {context.PropertyPath}";
-
-                    context.AddFailure(new ValidationFailure(context.PropertyPath, errorMessage));
+                    context.AddFailure(new ValidationFailure(context.PropertyPath, ex.Message));
                 }
             });
         }

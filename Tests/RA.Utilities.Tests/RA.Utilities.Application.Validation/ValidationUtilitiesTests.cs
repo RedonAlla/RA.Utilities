@@ -111,6 +111,23 @@ public class ValidationUtilitiesTests
     }
 
     /// <summary>
+    /// Tests that <see cref="ValidationUtilities.ValidateAsync{TRequest}"/> returns an empty array
+    /// when the only validator accepts the request, exercising the single-validator fast path.
+    /// </summary>
+    [Fact]
+    public async Task ValidateAsync_WithSingleValidatorAndValidRequest_ShouldReturnEmptyArray()
+    {
+        // Arrange
+        var request = new TestRequest { Name = "John", Age = 25 };
+
+        // Act
+        ValidationFailure[] failures = await ValidationUtilities.ValidateAsync(request, [new NameRequiredValidator()], CancellationToken.None);
+
+        // Assert
+        failures.Should().BeEmpty();
+    }
+
+    /// <summary>
     /// Tests that <see cref="ValidationUtilities.ValidateAsync{TRequest}"/> returns the
     /// validation failures when the request is invalid.
     /// </summary>

@@ -2,6 +2,7 @@ using FluentAssertions;
 using FluentValidation;
 using FluentValidation.Results;
 using RA.Utilities.Application.Validation.Extensions;
+using RA.Utilities.Core.Constants;
 
 namespace RA.Utilities.Tests.RA.Utilities.Application.Validation;
 
@@ -24,6 +25,14 @@ public class CurrencyValidatorExtensionsTests
         public CurrencyValidator()
         {
             RuleFor(x => x.Currency).MustMatchesCurrencyFormat();
+        }
+    }
+
+    private sealed class CurrencyValueValidator : AbstractValidator<CurrencyModel>
+    {
+        public CurrencyValueValidator()
+        {
+            RuleFor(x => x.Currency).MustBeValidCurrency();
         }
     }
 
@@ -101,5 +110,107 @@ public class CurrencyValidatorExtensionsTests
 
         // Assert
         result.IsValid.Should().BeTrue();
+    }
+
+    // =================================================================
+    // MustBeValidCurrency — valid currency values
+    // =================================================================
+
+    /// <summary>
+    /// Tests that <see cref="CurrencyValidatorExtensions.MustBeValidCurrency{T}"/> passes validation
+    /// for values the value object accepts, including inputs that only differ by casing or padding.
+    /// </summary>
+    [Theory]
+    [InlineData("USD")]
+    [InlineData("eur")]
+    [InlineData("  gbp  ")]
+    public void MustBeValidCurrency_WithValidCurrency_ShouldPassValidation(string currency)
+    {
+        // Arrange
+        var validator = new CurrencyValueValidator();
+        var model = new CurrencyModel { Currency = currency };
+
+        // Act
+        ValidationResult result = validator.Validate(model);
+
+        // Assert
+        result.IsValid.Should().BeTrue();
+        result.Errors.Should().BeEmpty();
+    }
+
+    // =================================================================
+    // MustBeValidCurrency — invalid currency values
+    // =================================================================
+
+    /// <summary>
+    /// Tests that <see cref="CurrencyValidatorExtensions.MustBeValidCurrency{T}"/> fails validation
+    /// with a single failure for the property when the value object rejects the currency.
+    /// </summary>
+    [Theory]
+    [InlineData("US")]
+    [InlineData("USDD")]
+    [InlineData("U$")]
+    public void MustBeValidCurrency_WithInvalidCurrency_ShouldFailValidation(string currency)
+    {
+        // Arrange
+        var validator = new CurrencyValueValidator();
+        var model = new CurrencyModel { Currency = currency };
+
+        // Act
+        ValidationResult result = validator.Validate(model);
+
+        // Assert
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().ContainSingle()
+            .Which.PropertyName.Should().Be(nameof(CurrencyModel.Currency));
+    }
+
+    /// <summary>
+    /// Tests that <see cref="CurrencyValidatorExtensions.MustBeValidCurrency{T}"/> reports the
+    /// generic <c>BadRequestException</c> message and does not echo the attempted value back.
+    /// </summary>
+    [Theory]
+    [InlineData("US")]
+    [InlineData("USDD")]
+    public void MustBeValidCurrency_WithInvalidCurrency_ShouldReportGenericBadRequestMessage(string currency)
+    {
+        // Arrange
+        var validator = new CurrencyValueValidator();
+        var model = new CurrencyModel { Currency = currency };
+
+        // Act
+        ValidationResult result = validator.Validate(model);
+
+        // Assert
+        ValidationFailure failure = result.Errors.Should().ContainSingle().Which;
+        failure.ErrorMessage.Should().Be(BaseResponseMessages.BadRequest);
+        failure.AttemptedValue.Should().BeNull();
+    }
+
+    // =================================================================
+    // MustBeValidCurrency — missing values
+    // =================================================================
+
+    /// <summary>
+    /// Tests that <see cref="CurrencyValidatorExtensions.MustBeValidCurrency{T}"/> fails validation
+    /// for null, empty and whitespace-only values, so the rule doubles as a required check.
+    /// </summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void MustBeValidCurrency_WithMissingCurrency_ShouldFailValidation(string? currency)
+    {
+        // Arrange
+        var validator = new CurrencyValueValidator();
+        var model = new CurrencyModel { Currency = currency! };
+
+        // Act
+        ValidationResult result = validator.Validate(model);
+
+        // Assert
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().ContainSingle()
+            .Which.PropertyName.Should().Be(nameof(CurrencyModel.Currency));
     }
 }
