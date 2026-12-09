@@ -22,6 +22,14 @@ namespace RA.Utilities.Dispatcher.Tests;
 public class PipelineBehaviorOrderTests
 {
     [Fact]
+    public void Constructor_StoresTheOrder()
+    {
+        var attribute = new PipelineBehaviorOrderAttribute(42);
+
+        attribute.Order.Should().Be(42);
+    }
+
+    [Fact]
     public async Task Send_RunsBehaviorsFromLowerToHigherOrder_OutermostFirst()
     {
         using ServiceProvider provider = CreateProvider();

@@ -490,6 +490,35 @@ public class RequestParameterGeneratorTests
     }
 
     /// <summary>
+    /// Verifies that a marked record struct passes the syntax predicate but is reported with the
+    /// RPIG002 diagnostic because the generator only supports classes and records.
+    /// </summary>
+    [Fact]
+    public void RecordStructWithAttribute_ShouldReportUnsupportedTypeDiagnostic()
+    {
+        // Arrange
+        const string source = """
+            namespace Sample;
+
+            [RA.Utilities.Integrations.Attributes.QueryParametersAttribute]
+            public partial record struct Position(int X);
+            """;
+
+        // Act
+        (Compilation _, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.AttributeSources,
+            source);
+
+        // Assert
+        runResult.Results.Should().ContainSingle()
+            .Which.GeneratedSources.Should().BeEmpty();
+
+        ImmutableArray<Diagnostic> diagnostics = runResult.Results[0].Diagnostics;
+        diagnostics.Should().ContainSingle()
+            .Which.Id.Should().Be("RPIG002");
+    }
+
+    /// <summary>
     /// Verifies that the attribute syntax predicate ignores member kinds other than classes and
     /// records, leaving the compilation untouched.
     /// </summary>

@@ -154,6 +154,55 @@ public class BehaviorOptionsTests
     }
 
     [Fact]
+    public void AddDispatcher_Behaviors_RejectsOpenGenericBehaviorsWithMismatchedArity()
+    {
+        Action act = () => new ServiceCollection().AddDispatcher(options =>
+            options.Behaviors.Add(typeof(ArityMismatchBehavior<>)));
+
+        act.Should().Throw<ArgumentException>().WithMessage("*must pass its own type parameters*");
+    }
+
+    [Fact]
+    public void AddDispatcher_Behaviors_RejectsOpenGenericBehaviorsWithReorderedTypeArguments()
+    {
+        Action act = () => new ServiceCollection().AddDispatcher(options =>
+            options.Behaviors.Add(typeof(PartiallyClosedVoidBehavior<>)));
+
+        act.Should().Throw<ArgumentException>().WithMessage("*must pass its own type parameters*");
+    }
+
+    [Fact]
+    public void AddDispatcher_Behaviors_RejectsBehaviorInterfaces()
+    {
+        Action act = () => new ServiceCollection().AddDispatcher(options =>
+            options.Behaviors.Add(typeof(IPipelineBehavior<ConfiguredOpenRequest, string>)));
+
+        act.Should().Throw<ArgumentException>().WithMessage("*non-abstract class*");
+    }
+
+    [Fact]
+    public void AddDispatcher_Behaviors_RegistersClosedBehaviorUnderEachBehaviorInterface()
+    {
+        var services = new ServiceCollection();
+
+        services.AddDispatcher(options => options.Behaviors.Add(typeof(CombinedClosedBehavior)));
+
+        services.Should().ContainSingle(static descriptor => descriptor.ServiceType == typeof(IPipelineBehavior<CombinedRequest, string>));
+        services.Should().ContainSingle(static descriptor => descriptor.ServiceType == typeof(INotificationBehavior<CombinedNotification>));
+    }
+
+    [Fact]
+    public void AddDispatcher_Behaviors_RegistersOpenGenericBehaviorUnderEachBehaviorInterface()
+    {
+        var services = new ServiceCollection();
+
+        services.AddDispatcher(options => options.Behaviors.Add(typeof(CombinedOpenBehavior<>)));
+
+        services.Should().ContainSingle(static descriptor => descriptor.ServiceType == typeof(IPipelineBehavior<>));
+        services.Should().ContainSingle(static descriptor => descriptor.ServiceType == typeof(INotificationBehavior<>));
+    }
+
+    [Fact]
     public void AddDispatcher_Behaviors_RejectsNullEntries()
     {
         var services = new ServiceCollection();
@@ -351,5 +400,74 @@ public class ConfiguredOpenNotificationBehavior<TNotification> : INotificationBe
         ConfiguredBehaviorProbe.Record("notification-open");
         return next();
     }
+}
+public record CombinedRequest : IRequest<string>;
+
+public class CombinedRequestHandler : IRequestHandler<CombinedRequest, string>
+{
+    public ValueTask<Result<string>> HandleAsync(CombinedRequest request, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Result.Success("combined"));
+}
+
+public record CombinedNotification : INotification;
+
+/// <summary>
+/// Closed behavior implementing both a request and a notification behavior interface; the
+/// configured registration must register it once under each interface.
+/// </summary>
+public class CombinedClosedBehavior :
+    IPipelineBehavior<CombinedRequest, string>,
+    INotificationBehavior<CombinedNotification>
+{
+    public ValueTask<Result<string>> HandleAsync(
+        CombinedRequest request, RequestHandlerDelegate<string> next, CancellationToken cancellationToken) => next();
+
+    public ValueTask<Result> HandleAsync(
+        CombinedNotification notification, NotificationHandlerDelegate next, CancellationToken cancellationToken) => next();
+}
+
+// The message exists only to observe the open-generic validation; it is never dispatched.
+#pragma warning disable DSAG008
+public record ArityMismatchMessage<T> : IRequest<string>;
+#pragma warning restore DSAG008
+
+/// <summary>
+/// Open generic whose behavior interface takes two type arguments while the implementation
+/// declares one — rejected because the type parameters cannot be passed through in order.
+/// </summary>
+public class ArityMismatchBehavior<T> : IPipelineBehavior<ArityMismatchMessage<T>, string>
+{
+    public ValueTask<Result<string>> HandleAsync(
+        ArityMismatchMessage<T> request,
+        RequestHandlerDelegate<string> next,
+        CancellationToken cancellationToken) => next();
+}
+
+/// <summary>
+/// Open generic that closes its behavior interface over a concrete message, so the interface
+/// argument does not match the implementation's type parameter — rejected for the same reason.
+/// </summary>
+public class PartiallyClosedVoidBehavior<T> : IPipelineBehavior<ConfiguredVoidRequest>
+{
+    public T? Marker { get; set; }
+
+    public ValueTask<Result> HandleAsync(
+        ConfiguredVoidRequest request,
+        RequestHandlerDelegate next,
+        CancellationToken cancellationToken) => next();
+}
+
+/// <summary>
+/// Open generic that passes its single type parameter through to both one-argument behavior
+/// interfaces; each is registered under its open generic definition.
+/// </summary>
+public class CombinedOpenBehavior<T> : IPipelineBehavior<T>, INotificationBehavior<T>
+    where T : IRequest, INotification
+{
+    public ValueTask<Result> HandleAsync(
+        T request, RequestHandlerDelegate next, CancellationToken cancellationToken) => next();
+
+    public ValueTask<Result> HandleAsync(
+        T notification, NotificationHandlerDelegate next, CancellationToken cancellationToken) => next();
 }
 #pragma warning restore DSAG010

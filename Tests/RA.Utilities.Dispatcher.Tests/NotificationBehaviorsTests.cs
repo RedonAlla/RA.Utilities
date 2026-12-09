@@ -3,10 +3,12 @@ using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using RA.Utilities.Core.Results;
 using RA.Utilities.Dispatcher.Abstractions;
 using RA.Utilities.Dispatcher.Behaviors;
 using RA.Utilities.Dispatcher.Extensions;
+using RA.Utilities.Dispatcher.Models;
 
 namespace RA.Utilities.Dispatcher.Tests;
 
@@ -76,6 +78,114 @@ public class NotificationBehaviorsTests
         MeasuredNotificationHandler.ReceivedPayloads.Should().Contain("order-1");
     }
 
+    [Fact]
+    public void NotificationLoggingBehavior_Constructor_WithNullLogger_Throws()
+    {
+        Action act = () => _ = new NotificationLoggingBehavior<RetryNotification>(null!);
+
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public async Task NotificationLoggingBehavior_ContextOverload_OnFailure_LogsWarning()
+    {
+        var logger = new ListLogger<NotificationLoggingBehavior<MeasuredNotification>>();
+        var behavior = new NotificationLoggingBehavior<MeasuredNotification>(logger);
+        var context = new PipelineContext<NotificationTestContext>();
+
+        Result result = await behavior.HandleAsync<NotificationTestContext>(
+            new MeasuredNotification("order-2"),
+            _ => ValueTask.FromResult(Result.Failure(new InvalidOperationException("boom"))),
+            context,
+            CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        logger.Entries.Should().Contain(entry =>
+            entry.Level == LogLevel.Warning
+            && entry.Message.Contains("[Notification Logging] Failed.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void NotificationMetricsBehavior_Constructor_WithNullLogger_Throws()
+    {
+        Action act = () => _ = new NotificationMetricsBehavior<RetryNotification>(null!);
+
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public async Task NotificationMetricsBehavior_ContextOverload_LogsWarningForSlowHandler()
+    {
+        var logger = new ListLogger<NotificationMetricsBehavior<MeasuredNotification>>();
+        var behavior = new NotificationMetricsBehavior<MeasuredNotification>(logger);
+        var context = new PipelineContext<NotificationTestContext>();
+
+        Result result = await behavior.HandleAsync<NotificationTestContext>(
+            new MeasuredNotification("slow"),
+            _ => SlowNext(),
+            context,
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        logger.Entries.Should().Contain(entry =>
+            entry.Level == LogLevel.Warning
+            && entry.Message.Contains("Long running notification", StringComparison.Ordinal));
+
+        static async ValueTask<Result> SlowNext()
+        {
+            await Task.Delay(550);
+            return Result.Success();
+        }
+    }
+
+    [Fact]
+    public void NotificationRetryBehavior_Constructor_RejectsInvalidArguments()
+    {
+        Action nullLogger = () => _ = new NotificationRetryBehavior<RetryNotification>(null!);
+        Action zeroRetries = () => _ = new NotificationRetryBehavior<RetryNotification>(
+            new ListLogger<NotificationRetryBehavior<RetryNotification>>(), maxRetries: 0);
+        Action negativeDelay = () => _ = new NotificationRetryBehavior<RetryNotification>(
+            new ListLogger<NotificationRetryBehavior<RetryNotification>>(), baseDelayMilliseconds: -1);
+
+        nullLogger.Should().Throw<ArgumentNullException>();
+        zeroRetries.Should().Throw<ArgumentOutOfRangeException>();
+        negativeDelay.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
+    public async Task NotificationRetryBehavior_ContextOverload_RunsTheNextDelegate()
+    {
+        var behavior = new NotificationRetryBehavior<RetryNotification>(
+            new ListLogger<NotificationRetryBehavior<RetryNotification>>(), maxRetries: 2, baseDelayMilliseconds: 0);
+        var context = new PipelineContext<NotificationTestContext>();
+
+        Result result = await behavior.HandleAsync<NotificationTestContext>(
+            new RetryNotification(),
+            received => ValueTask.FromResult(received == context ? Result.Success() : Result.Failure(new InvalidOperationException("wrong context"))),
+            context,
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task NotificationRetryBehavior_WhenNextThrows_ReturnsCaughtFailure()
+    {
+        var logger = new ListLogger<NotificationRetryBehavior<RetryNotification>>();
+        var behavior = new NotificationRetryBehavior<RetryNotification>(logger, maxRetries: 1, baseDelayMilliseconds: 0);
+
+        Result result = await behavior.HandleAsync(
+            new RetryNotification(),
+            static () => throw new InvalidOperationException("thrown failure"),
+            CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        result.Exception.Should().BeOfType<InvalidOperationException>();
+        logger.Entries.Should().Contain(entry =>
+            entry.Level == LogLevel.Error
+            && entry.Message.Contains("All 1 attempts failed", StringComparison.Ordinal));
+    }
+
     private static ServiceProvider CreateRetryProvider<TNotification>()
         where TNotification : INotification
     {
@@ -90,6 +200,11 @@ public class NotificationBehaviorsTests
                 baseDelayMilliseconds: 0));
         return services.BuildServiceProvider();
     }
+}
+
+public class NotificationTestContext
+{
+    public string? CorrelationId { get; set; }
 }
 
 public record RetryNotification : INotification;

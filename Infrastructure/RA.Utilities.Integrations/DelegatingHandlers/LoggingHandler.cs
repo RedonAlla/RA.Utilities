@@ -24,7 +24,10 @@ public class LoggingHandler : DelegatingHandler
     /// </summary>
     private readonly ILogger<LoggingHandler> _logger;
 
-    private const double _warningThresholdMilliseconds = 35000;
+    /// <summary>
+    /// Gets or sets the elapsed milliseconds above which a slow-call warning is logged.
+    /// </summary>
+    internal static double WarningThresholdMilliseconds { get; set; } = 35000;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LoggingHandler"/> class.
@@ -55,13 +58,13 @@ public class LoggingHandler : DelegatingHandler
         var requestDto = new HttpRequestLogTemplate
         {
             Scheme = request.RequestUri?.Scheme,
-            Host = request?.RequestUri?.Host,
-            Method = request?.Method?.Method,
-            Path = request?.RequestUri?.AbsoluteUri,
-            QueryString = request?.RequestUri?.Query,
-            RemoteAddress = request?.Options?.GetClientIpAddress() ?? string.Empty,
-            RequestHeaders = ToDictionary(request?.Headers),
-            RequestBody = await GetHttpContent(request?.Content, cancellationToken)
+            Host = request.RequestUri?.Host,
+            Method = request.Method.Method,
+            Path = request.RequestUri?.AbsoluteUri,
+            QueryString = request.RequestUri?.Query,
+            RemoteAddress = request.Options.GetClientIpAddress(),
+            RequestHeaders = ToDictionary(request.Headers),
+            RequestBody = await GetHttpContent(request.Content, cancellationToken)
         };
 
         _logger.LogInformation("HttpClient Request: {@RequestDto}", requestDto);
@@ -71,7 +74,7 @@ public class LoggingHandler : DelegatingHandler
         var responseDto = new HttpResponseLogTemplate
         {
             Path = response.RequestMessage?.RequestUri?.AbsoluteUri,
-            RemoteAddress = request?.Options?.GetClientIpAddress() ?? string.Empty,
+            RemoteAddress = request.Options.GetClientIpAddress(),
             StatusCode = (int)response.StatusCode,
             ResponseHeaders = ToDictionary(response.Headers),
             Duration = $"{stopwatch.Elapsed.TotalMilliseconds} ms",
@@ -80,9 +83,9 @@ public class LoggingHandler : DelegatingHandler
 
         _logger.LogInformation("HttpClient Response: {@ResponseDto}", responseDto);
 
-        if (stopwatch.Elapsed.TotalMilliseconds > _warningThresholdMilliseconds)
+        if (stopwatch.Elapsed.TotalMilliseconds > WarningThresholdMilliseconds)
             _logger.LogWarning("HttpClient call to {Method} {Url} took too long ({ElapsedMilliseconds} ms)",
-                requestDto.Method, $"{requestDto.Path}?{request?.RequestUri?.Query}", stopwatch.Elapsed.TotalMilliseconds
+                requestDto.Method, $"{requestDto.Path}?{requestDto.QueryString}", stopwatch.Elapsed.TotalMilliseconds
             );
 
         stopwatch.Stop();
@@ -91,8 +94,8 @@ public class LoggingHandler : DelegatingHandler
         return response;
     }
 
-    private static Dictionary<string, string>? ToDictionary(HttpHeaders? headers) =>
-        headers?.ToDictionary(header => header.Key, header => string.Join(",", header.Value));
+    private static Dictionary<string, string> ToDictionary(HttpHeaders headers) =>
+        headers.ToDictionary(header => header.Key, header => string.Join(",", header.Value));
 
     private async Task<object?> GetHttpContent(HttpContent? httpContent, CancellationToken cancellationToken)
     {

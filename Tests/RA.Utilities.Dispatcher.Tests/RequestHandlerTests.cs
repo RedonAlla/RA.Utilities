@@ -73,6 +73,46 @@ public class RequestHandlerTests
         result.IsSuccess.Should().BeTrue();
         VoidPassthroughHandler.ReceivedCount.Should().Be(1);
     }
+
+    [Fact]
+    public async Task Void_InterfaceDispatch_ForwardsToOverride()
+    {
+        var implementation = new VoidInterfaceHandler();
+        IRequestHandler<VoidInterfaceRequest> handler = implementation;
+
+        Result result = await handler.HandleAsync(new VoidInterfaceRequest(), CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        implementation.ReceivedCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Void_ContextOverload_DelegatesToPlainHandleAsync_ByDefault()
+    {
+        var implementation = new VoidInterfaceHandler();
+        IRequestHandler<VoidInterfaceRequest> handler = implementation;
+
+        Result result = await handler.HandleAsync(
+            new VoidInterfaceRequest(),
+            new PipelineContext<PipelineTestContext>(),
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        implementation.ReceivedCount.Should().Be(1);
+    }
+}
+
+public record VoidInterfaceRequest : IRequest;
+
+public class VoidInterfaceHandler : RequestHandler<VoidInterfaceRequest>
+{
+    public int ReceivedCount { get; private set; }
+
+    public override ValueTask<Result> HandleAsync(VoidInterfaceRequest request, CancellationToken cancellationToken)
+    {
+        ReceivedCount++;
+        return ValueTask.FromResult(Result.Success());
+    }
 }
 
 public class PipelineTestContext
