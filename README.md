@@ -49,6 +49,7 @@ RA.Utilities/
 │   └── 📁 RA.Utilities.Data.EntityFramework/
 │
 ├── 📁 Gateway/
+│   ├── 📁 RA.Utilities.Yarp.Api.Contracts/
 │   ├── 📁 RA.Utilities.Yarp.EfSqlite/
 │   ├── 📁 RA.Utilities.Yarp.Entities/
 │   └── 📁 RA.Utilities.Yarp.Persistence/
@@ -73,7 +74,7 @@ Here’s how the folders map to architectural layers:
 
 * **`Data/`**: The data access layer, responsible for persistence. It includes abstractions (`RA.Utilities.Data.Abstractions`) and a concrete implementation using Entity Framework (`RA.Utilities.Data.EntityFramework`).
 
-* **`Gateway/`**: Contains reverse proxy building blocks for YARP (Yet Another Reverse Proxy). Holds the `RA.Utilities.Yarp.Entities` model, its SQLite persistence layer `RA.Utilities.Yarp.EfSqlite`, and persistence support in `RA.Utilities.Yarp.Persistence`.
+* **`Gateway/`**: Contains reverse proxy building blocks for YARP (Yet Another Reverse Proxy). Holds the shared gateway API contracts (`RA.Utilities.Yarp.Api.Contracts`), the `RA.Utilities.Yarp.Entities` model, its SQLite persistence layer `RA.Utilities.Yarp.EfSqlite`, and persistence support in `RA.Utilities.Yarp.Persistence`.
 
 * **`Infrastructure/`**: For projects that interact with out-of-process, external systems. The `RA.Utilities.Integrations` project is a good example, standardizing how you call other APIs.
 
@@ -166,6 +167,6 @@ The solution is broken down into several NuGet packages, each addressing a speci
 | **Application Logic** | `RA.Utilities.Feature` |	This is the heart of the CQRS implementation. It provides base classes for your feature "handlers" and a validation pipeline to automatically validate incoming requests. |
 | **Core Building Blocks** |	`RA.Utilities.Core.Results`, `RA.Utilities.Core.Constants`, `RA.Utilities.Core.Exceptions` |	Offers a functional `Result` type, shared constants (like HTTP status codes) and a set of standardized exceptions (`NotFoundException`, `ConflictException`) to create clear, semantic error handling. |
 | **Data Access** | `RA.Utilities.Data.Abstractions`, `RA.Utilities.Data.EntityFramework` | Provides abstractions and implementations for talking to the database. |
-| **Gateway** | `RA.Utilities.Yarp.Entities`, `RA.Utilities.Yarp.EfSqlite`, `RA.Utilities.Yarp.Persistence` | Strongly typed configuration entities for YARP reverse proxy setups, plus SQLite and general persistence support for them. |
+| **Gateway** | `RA.Utilities.Yarp.Api.Contracts`, `RA.Utilities.Yarp.Entities`, `RA.Utilities.Yarp.EfSqlite`, `RA.Utilities.Yarp.Persistence` | Shared API contracts, strongly typed configuration entities for YARP reverse proxy setups, plus SQLite and general persistence support for them. |
 | **Integrations** | `RA.Utilities.Integrations` | Simplifies and standardizes HTTP client calls to external APIs, with built-in support for configuration, logging, and resilience policies. |
 | **Logging** | `RA.Utilities.Logging.Core`, `RA.Utilities.Logging.Shared` | Provides a one-line setup for production-ready structured logging with Serilog. |

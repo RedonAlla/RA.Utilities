@@ -1,0 +1,64 @@
+---
+title: Contracts
+sidebar_position: 1
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.Api.Contracts.Base
+```
+
+# Contracts
+
+This folder documents every contract in `RA.Utilities.Yarp.Api.Contracts`. Each page covers one contract type: what it
+is used for, a properties table, and its validation rules.
+
+All contracts are plain, mutable C# classes. Every property is nullable unless marked `required`, so a payload can
+describe only the fields an update changes. The contracts carry **no validation attributes**; instead, the package ships
+FluentValidation validators registered as `IValidator<T>` by `AddContractsValidator()`, and each page lists the rules
+those validators enforce. On the wire, `System.Text.Json` (.NET 8 and later) enforces `required` members by rejecting
+payloads that omit them.
+
+## Routes
+
+| Page | Description |
+|---|---|
+| [`RouteMatchBaseContract`](./RouteMatchBaseContract.md) | Matching criteria for a route: methods, hosts, path, query parameters, and headers. |
+| [`RouteHeaderBaseContract`](./RouteHeaderBaseContract.md) | A request-header criterion, compared with `HeaderMatchMode`. |
+| [`RouteHeaderUpdateContract`](./RouteHeaderUpdateContract.md) | Replacement criteria for an existing header criterion. |
+| [`RouteQueryParameterBaseContract`](./RouteQueryParameterBaseContract.md) | A query parameter criterion, compared with `QueryParameterMatchMode`. |
+| [`RouteQueryParameterUpdateContract`](./RouteQueryParameterUpdateContract.md) | Replacement criteria for an existing query parameter criterion. |
+
+## Destinations
+
+| Page | Description |
+|---|---|
+| [`DestinationBaseContract`](./DestinationBaseContract.md) | A single upstream endpoint inside a cluster. |
+| [`DestinationMetadataContract`](./DestinationMetadataContract.md) | The value of a destination metadata entry. |
+
+## Session affinity
+
+| Page | Description |
+|---|---|
+| [`SessionAffinityBaseContract`](./SessionAffinityBaseContract.md) | Sticky routing options that keep a client on the same destination. |
+| [`SessionAffinityCookieBaseContract`](./SessionAffinityCookieBaseContract.md) | Cookie settings used when the affinity policy is `Cookie`. |
+
+## Health checks
+
+| Page | Description |
+|---|---|
+| [`HealthCheckBaseContract`](./HealthCheckBaseContract.md) | Active and passive health-probe configuration for a cluster. |
+| [`ActiveHealthCheckBaseContract`](./ActiveHealthCheckBaseContract.md) | Out-of-band active probe settings. |
+| [`PassiveHealthCheckBaseContract`](./PassiveHealthCheckBaseContract.md) | Live-traffic passive probe settings. |
+
+## HTTP client and forwarder
+
+| Page | Description |
+|---|---|
+| [`HttpClientBaseContract`](./HttpClientBaseContract.md) | How the proxy communicates with the cluster's destinations. |
+| [`WebProxyBaseContract`](./WebProxyBaseContract.md) | Optional HTTP proxy used by the cluster's HTTP client. |
+| [`ForwarderRequestBaseContract`](./ForwarderRequestBaseContract.md) | Settings for the outgoing requests the forwarder sends. |
+
+## Related
+
+- [Package overview](../index.mdx) — features and getting started.
+- [Troubleshooting & FAQ](../troubleshooting.mdx) — common serialization and validation issues.

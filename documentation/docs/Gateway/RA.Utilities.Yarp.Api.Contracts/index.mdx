@@ -1,0 +1,158 @@
+---
+title: RA.Utilities.Yarp.Api.Contracts
+sidebar_class_name: nav_session ra_utilities_yarp_api_contracts
+---
+
+import DocCardList from '@theme/DocCardList';
+import LogoSvg from '../../../../Assets/Images/yarp.svg';
+
+<p align="center">
+  <LogoSvg width={'12rem'} height={'12rem'} className="header_icon header_icon_stroke header_ico_stroke" />
+</p>
+
+# RA.Utilities.Yarp.Api.Contracts
+
+[![NuGet version](https://img.shields.io/nuget/v/RA.Utilities.Yarp.Api.Contracts.svg?logo=nuget&label=NuGet)](https://www.nuget.org/packages/RA.Utilities.Yarp.Api.Contracts/)
+[![NuGet Downloads](https://img.shields.io/nuget/dt/RA.Utilities.Yarp.Api.Contracts.svg?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.Api.Contracts/)
+[![Publish NuGet](https://github.com/RedonAlla/RA.Utilities/actions/workflows/publish-nuget.yml/badge.svg)](https://github.com/RedonAlla/RA.Utilities/actions)
+[![GitHub license](https://github.com/RedonAlla/RA.Utilities/blob/main/LICENSE)](https://github.com/RedonAlla/RA.Utilities/blob/main/LICENSE)
+
+Shared **API contracts for the RA.Utilities
+[YARP](https://microsoft.github.io/reverse-proxy/) gateway packages**. The package defines the request and response
+models exchanged through the gateway administration API, so the gateway and its clients compile against one strongly
+typed contract instead of duplicating DTOs.
+
+The initial surface covers the leaves of the YARP configuration graph — route matching, destinations, session
+affinity, health checks, the HTTP client, and forwarder request settings — in the
+`RA.Utilities.Yarp.Api.Contracts.Base` namespace.
+
+## ✨ Key Features
+
+- **Merge-friendly models** — every property is nullable except the members marked `required`, so a payload can carry
+  only the fields an update changes.
+- **Typed matching** — headers and query parameters reuse `HeaderMatchMode` and `QueryParameterMatchMode` from
+  [`RA.Utilities.Yarp.Entities.Enums`](../RA.Utilities.Yarp.Entities/Enums/index.mdx).
+- **YARP defaults preserved** — health check policies are initialized from YARP's well-known
+  `HealthCheckConstants`, so omitting them keeps the YARP runtime defaults.
+- **Base and update variants** — update contracts carry only the replacement criteria, leaving the existing entry's
+  identity untouched.
+
+## 🛠️ Getting Started
+
+```bash
+dotnet add package RA.Utilities.Yarp.Api.Contracts
+```
+
+Build a route match from the contract types:
+
+```csharp showLineNumbers
+using RA.Utilities.Yarp.Api.Contracts.Base;
+using RA.Utilities.Yarp.Entities.Enums;
+
+var match = new RouteMatchBaseContract
+{
+    Path = "/api/{**catch-all}",
+    Methods = ["GET", "POST"],
+    Headers =
+    [
+        new RouteHeaderBaseContract
+        {
+            Name = "x-tenant",
+            Values = ["acme"],
+            Mode = HeaderMatchMode.ExactHeader,
+        },
+    ],
+};
+```
+
+Requires **.NET 10.0**. The package depends on `RA.Utilities.Yarp.Entities` (for the matching enums) and
+`Yarp.ReverseProxy` (for the health check policy constants).
+
+## 🧠 Contract Reference
+
+Every contract also has its own page with a properties table and validation rules in
+[Contracts](./Contracts/index.mdx).
+
+### Routes
+
+| Contract | Properties |
+|---|---|
+| [`RouteMatchBaseContract`](./Contracts/RouteMatchBaseContract.md) | `Methods`, `Hosts`, `Path`, `QueryParameters`, `Headers` |
+| [`RouteHeaderBaseContract`](./Contracts/RouteHeaderBaseContract.md) | `Name` (required), `Values`, `Mode`, `IsCaseSensitive` |
+| [`RouteHeaderUpdateContract`](./Contracts/RouteHeaderUpdateContract.md) | `Values`, `Mode`, `IsCaseSensitive` |
+| [`RouteQueryParameterBaseContract`](./Contracts/RouteQueryParameterBaseContract.md) | `Name` (required), `Values`, `Mode`, `IsCaseSensitive` |
+| [`RouteQueryParameterUpdateContract`](./Contracts/RouteQueryParameterUpdateContract.md) | `Values`, `Mode`, `IsCaseSensitive` |
+
+`Mode` defaults to `HeaderMatchMode.ExactHeader` for headers and `QueryParameterMatchMode.Exact` for query
+parameters. `Values` is ignored by `HeaderMatchMode.Exists`, `HeaderMatchMode.NotExists`, and
+`QueryParameterMatchMode.Exists`. The `*UpdateContract` types omit `Name`: they describe only the replacement criteria
+of an already-identified entry.
+
+### Destinations
+
+| Contract | Properties |
+|---|---|
+| [`DestinationBaseContract`](./Contracts/DestinationBaseContract.md) | `Name` (required), `Address` (required), `Health`, `Host`, `Metadata` |
+| [`DestinationMetadataContract`](./Contracts/DestinationMetadataContract.md) | `Value` (required) |
+
+### Session affinity
+
+| Contract | Properties |
+|---|---|
+| [`SessionAffinityBaseContract`](./Contracts/SessionAffinityBaseContract.md) | `Enabled`, `Policy`, `FailurePolicy`, `AffinityKeyName` (required), `Cookie` |
+| [`SessionAffinityCookieBaseContract`](./Contracts/SessionAffinityCookieBaseContract.md) | `Path`, `Domain`, `HttpOnly`, `SecurePolicy`, `SameSite`, `Expiration`, `MaxAge`, `IsEssential` |
+
+`SecurePolicy` defaults to `CookieSecurePolicy.None` and `SameSite` to `SameSiteMode.Unspecified`.
+
+### Health checks
+
+| Contract | Properties |
+|---|---|
+| [`HealthCheckBaseContract`](./Contracts/HealthCheckBaseContract.md) | `AvailableDestinationsPolicy`, `Active`, `Passive` |
+| [`ActiveHealthCheckBaseContract`](./Contracts/ActiveHealthCheckBaseContract.md) | `Enabled`, `Interval`, `Timeout`, `Policy`, `Path`, `Query` |
+| [`PassiveHealthCheckBaseContract`](./Contracts/PassiveHealthCheckBaseContract.md) | `Enabled`, `Policy`, `ReactivationPeriod` |
+
+`HealthCheckBaseContract.AvailableDestinationsPolicy` defaults to `HealthyOrPanic`, and
+`ActiveHealthCheckBaseContract.Policy` defaults to `ConsecutiveFailures` — the same values YARP uses.
+
+### HTTP client and forwarder
+
+| Contract | Properties |
+|---|---|
+| [`HttpClientBaseContract`](./Contracts/HttpClientBaseContract.md) | `SslProtocols`, `DangerousAcceptAnyServerCertificate`, `MaxConnectionsPerServer`, `WebProxy`, `EnableMultipleHttp2Connections`, `RequestHeaderEncoding`, `ResponseHeaderEncoding` |
+| [`WebProxyBaseContract`](./Contracts/WebProxyBaseContract.md) | `Address`, `BypassOnLocal`, `UseDefaultCredentials` |
+| [`ForwarderRequestBaseContract`](./Contracts/ForwarderRequestBaseContract.md) | `ActivityTimeout`, `Version`, `VersionPolicy`, `AllowResponseBuffering` |
+
+The header encoding properties accept names such as `"utf-8"` or `"iso-8859-1"`; they are parsed with
+`Encoding.GetEncoding(string)` by the consumer.
+
+:::note
+Length and range limits for these models live in internal `RA.Utilities.Yarp.Api.Contracts.Constants` classes. They are
+implementation detail and are not part of the package's public API.
+:::
+
+## 🔗 Related Packages
+
+| Package | Role |
+|---|---|
+| [RA.Utilities.Yarp.Entities](../RA.Utilities.Yarp.Entities/index.mdx) | The EF Core entity model for YARP configuration and the matching enums used here. |
+| [RA.Utilities.Yarp.EfSqlite](../RA.Utilities.Yarp.EfSqlite/index.mdx) | A ready-to-use SQLite persistence layer for the entity model. |
+| [RA.Utilities.Yarp.Persistence](../RA.Utilities.Yarp.Persistence/index.mdx) | The bridge that serves persisted configuration to YARP. |
+
+## 🙌 Contributing & Support
+
+### Found a bug or have a suggestion?
+- **GitHub Issues**: [Open an issue](https://github.com/RedonAlla/RA.Utilities/issues)
+- **Discussions**: [Join the discussion](https://github.com/RedonAlla/RA.Utilities/discussions)
+
+### Links
+| Resource | URL |
+|---|---|
+| **NuGet** | [RA.Utilities.Yarp.Api.Contracts on NuGet](https://www.nuget.org/packages/RA.Utilities.Yarp.Api.Contracts/) |
+| **Source** | [GitHub — RedonAlla/RA.Utilities](https://github.com/RedonAlla/RA.Utilities) |
+| **License** | [MIT License](https://github.com/RedonAlla/RA.Utilities/blob/main/LICENSE) |
+| **Documentation** | [Official Documentation](https://redonalla.github.io/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Api.Contracts/) |
+
+---
+
+<DocCardList />
