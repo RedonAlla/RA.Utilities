@@ -73,6 +73,19 @@ public class ValidationBehaviorTests
     }
 
     [Fact]
+    public async Task ValidVoidRequest_OnContextSend_PassesThroughToHandler()
+    {
+        using ServiceProvider provider = CreateProvider();
+        IMediator mediator = provider.GetRequiredService<IMediator>();
+
+        await mediator.Send<DeleteOrderCommand, ValidationTestContext>(
+            new DeleteOrderCommand(8),
+            new PipelineContext<ValidationTestContext>());
+
+        DeleteOrderHandler.ReceivedOrderIds.Should().Contain(8);
+    }
+
+    [Fact]
     public async Task InvalidVoidRequest_ThrowsBadRequestException()
     {
         using ServiceProvider provider = CreateProvider();
@@ -81,6 +94,38 @@ public class ValidationBehaviorTests
         Func<Task> act = () => mediator.Send(new DeleteOrderCommand(0));
 
         await act.Should().ThrowAsync<BadRequestException>();
+    }
+
+    [Fact]
+    public async Task NullValidators_ShouldBeTreatedAsEmpty_AndPassThrough()
+    {
+        var behavior = new ValidationBehavior<CreateOrderCommand, CreateOrderResult>(null!);
+        var command = new CreateOrderCommand("", 0);
+
+        CreateOrderResult result = await behavior.HandleAsync(
+            command,
+            () => Task.FromResult(new CreateOrderResult(command.Name)),
+            CancellationToken.None);
+
+        result.Name.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task NullValidators_OnVoidBehavior_ShouldPassThrough()
+    {
+        var behavior = new ValidationBehavior<DeleteOrderCommand>(null!);
+        bool invoked = false;
+
+        await behavior.HandleAsync(
+            new DeleteOrderCommand(0),
+            () =>
+            {
+                invoked = true;
+                return Task.CompletedTask;
+            },
+            CancellationToken.None);
+
+        invoked.Should().BeTrue();
     }
 
     private static ServiceProvider CreateProvider()

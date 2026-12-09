@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Linq;
 using System.Threading;
 using Microsoft.CodeAnalysis;
 using RA.Utilities.Feature.Generators.Models;
@@ -26,11 +25,6 @@ internal static class MessageDiscovery
                 is not INamedTypeSymbol typeSymbol
             || typeSymbol.IsAbstract
             || typeSymbol.IsStatic)
-        {
-            return [];
-        }
-
-        if (typeSymbol.TypeKind is not (TypeKind.Class or TypeKind.Struct))
         {
             return [];
         }
@@ -122,11 +116,6 @@ internal static class MessageDiscovery
             return null;
         }
 
-        if (contracts.ResponseType is { TypeKind: TypeKind.Pointer or TypeKind.FunctionPointer })
-        {
-            return null;
-        }
-
         return CreateModel(typeSymbol, contracts, Location.None);
     }
 
@@ -177,11 +166,7 @@ internal static class MessageDiscovery
 
             if (SymbolEqualityComparer.Default.Equals(definition, requestOfTInterface))
             {
-                ITypeSymbol response = @interface.TypeArguments[0];
-                if (!responseContracts.Any(existing => SymbolEqualityComparer.Default.Equals(existing, response)))
-                {
-                    responseContracts.Add(response);
-                }
+                responseContracts.Add(@interface.TypeArguments[0]);
             }
             else if (SymbolEqualityComparer.Default.Equals(definition, requestInterface))
             {

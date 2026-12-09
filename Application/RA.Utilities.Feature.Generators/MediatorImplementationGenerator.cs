@@ -94,8 +94,7 @@ public sealed class MediatorementationGenerator : IIncrementalGenerator
         // generated assembly without polluting the process-wide registration queues.
         IncrementalValueProvider<bool> initializerDisabled = context.ParseOptionsProvider
             .Select(static (parseOptions, _) =>
-                parseOptions is CSharpParseOptions csharpParseOptions
-                && csharpParseOptions.PreprocessorSymbolNames.Any(
+                ((CSharpParseOptions)parseOptions).PreprocessorSymbolNames.Any(
                     static symbol => string.Equals(symbol, KnownMetadataNames.DisableModuleInitializerDefine, StringComparison.Ordinal)));
 
         IncrementalValuesProvider<MessageModel> sourceMessages = context.SyntaxProvider
