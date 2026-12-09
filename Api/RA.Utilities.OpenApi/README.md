@@ -163,8 +163,9 @@ This transformer enriches your OpenAPI schema by applying constraints from your 
 * `NotNull` / `NotEmpty` → marks property as required
 * `Length` / `MinimumLength` / `MaximumLength` → sets `minLength` / `maxLength`
 * `Matches` → sets `pattern`
-* `GreaterThan` / `LessThan` → sets `minimum` / `maximum` with exclusive flags
-* `InclusiveBetween` / `ExclusiveBetween` → sets `minimum` / `maximum` range
+* `GreaterThan` / `LessThan` → sets `exclusiveMinimum` / `exclusiveMaximum` to the bound
+* `GreaterThanOrEqualTo` / `LessThanOrEqualTo` → sets `minimum` / `maximum`
+* `InclusiveBetween` → sets `minimum` / `maximum`; `ExclusiveBetween` → sets `exclusiveMinimum` / `exclusiveMaximum`
 * `EmailAddress` → sets format to `email`
 * `CreditCard` → sets format to `credit-card`
 

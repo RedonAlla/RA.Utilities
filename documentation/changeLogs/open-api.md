@@ -1,8 +1,25 @@
 ---
 title: RA.Utilities.OpenApi
 authors: [RedonAlla]
-date: 2026-11-01
+date: 2026-12-08
 ---
+
+## Version 10.3.2
+![Date Badge](https://img.shields.io/badge/Publish-08%20December%202026-lightblue?logo=fastly&logoColor=white)
+[![NuGet version](https://img.shields.io/badge/NuGet-10.3.2-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.OpenApi/10.3.2)
+
+Numeric FluentValidation range rules now produce valid `minimum` / `maximum` and `exclusiveMinimum` / `exclusiveMaximum` schema constraints instead of dropping the bound.
+
+<!-- truncate -->
+
+### 🔧 Fixes
+
+* **`FluentValidationSchemaTransformer` numeric bounds are no longer lost**: `InclusiveBetween` / `GreaterThanOrEqualTo` / `LessThanOrEqualTo` now set `minimum` / `maximum`, and `ExclusiveBetween` / `GreaterThan` / `LessThan` now set `exclusiveMinimum` / `exclusiveMaximum` to the bound value. Previously the transformer wrote `"true"` / `"false"` strings into the exclusive properties; in `Microsoft.OpenApi` 2.x those properties hold the exclusive bound value, so setting them caused the sibling `Minimum` / `Maximum` getter to return `null` and the constraint disappeared from generated documents.
+
+### 📝 Notes
+
+* No public API changes; only the generated schema constraints change.
+* OpenAPI 3.1 output now uses numeric `exclusiveMinimum` / `exclusiveMaximum`; `Microsoft.OpenApi` down-levels them to `minimum` / `maximum` plus `exclusiveMinimum` / `exclusiveMaximum: true` for OpenAPI 3.0 and 2.0.
 
 ## Version 10.3.1
 ![Date Badge](https://img.shields.io/badge/Publish-01%20November%202026-lightblue?logo=fastly&logoColor=white)

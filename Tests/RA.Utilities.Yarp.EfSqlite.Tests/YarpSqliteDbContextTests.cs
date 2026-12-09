@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -82,6 +83,40 @@ public sealed class YarpSqliteDbContextTests
 
         written.Should().Be(1);
         (await ((IYarpDataStore)fixture.Context).Clusters.CountAsync()).Should().Be(1);
+    }
+
+    /// <summary>
+    /// Verifies that every <see cref="IYarpDataStore"/> member resolves to the entity set it declares.
+    /// </summary>
+    [Fact]
+    public void DataStoreMembers_ShouldResolveToExpectedEntitySets()
+    {
+        using var fixture = SqliteContextFixture.Create();
+        IYarpDataStore store = fixture.Context;
+
+        Dictionary<string, Type> expected = new()
+        {
+            [nameof(IYarpDataStore.Clusters)] = typeof(ClusterEntity),
+            [nameof(IYarpDataStore.ClusterMetadata)] = typeof(ClusterMetadataEntity),
+            [nameof(IYarpDataStore.Destinations)] = typeof(DestinationEntity),
+            [nameof(IYarpDataStore.DestinationMetadata)] = typeof(DestinationMetadataEntity),
+            [nameof(IYarpDataStore.Routes)] = typeof(RouteEntity),
+            [nameof(IYarpDataStore.RouteMetadata)] = typeof(RouteMetadataEntity),
+            [nameof(IYarpDataStore.RouteTransforms)] = typeof(RouteTransformEntity),
+            [nameof(IYarpDataStore.HealthChecks)] = typeof(HealthCheckEntity),
+            [nameof(IYarpDataStore.HttpClients)] = typeof(HttpClientEntity),
+            [nameof(IYarpDataStore.SessionAffinity)] = typeof(SessionAffinityEntity),
+            [nameof(IYarpDataStore.ActiveHealthChecks)] = typeof(ActiveHealthCheckEntity),
+            [nameof(IYarpDataStore.ForwarderRequests)] = typeof(ForwarderRequestEntity),
+        };
+
+        foreach (KeyValuePair<string, Type> member in expected)
+        {
+            PropertyInfo property = typeof(IYarpDataStore).GetProperty(member.Key)!;
+            var set = (IQueryable)property.GetValue(store)!;
+
+            set.ElementType.Should().Be(member.Value);
+        }
     }
 
     /// <summary>

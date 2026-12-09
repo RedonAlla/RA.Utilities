@@ -134,15 +134,24 @@ internal sealed class FluentValidationSchemaTransformer(IServiceProvider service
     {
         try
         {
-            decimal minValue = Convert.ToDecimal(betweenValidator.From, System.Globalization.CultureInfo.InvariantCulture);
-            decimal maxValue = Convert.ToDecimal(betweenValidator.To, System.Globalization.CultureInfo.InvariantCulture);
-            propertySchema.Minimum = minValue.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            propertySchema.Maximum = maxValue.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string minValue = Convert.ToDecimal(betweenValidator.From, System.Globalization.CultureInfo.InvariantCulture)
+                .ToString(System.Globalization.CultureInfo.InvariantCulture);
+            string maxValue = Convert.ToDecimal(betweenValidator.To, System.Globalization.CultureInfo.InvariantCulture)
+                .ToString(System.Globalization.CultureInfo.InvariantCulture);
 
             string validatorTypeName = betweenValidator.GetType().Name;
             bool isExclusive = validatorTypeName.Contains("Exclusive", StringComparison.OrdinalIgnoreCase);
-            propertySchema.ExclusiveMinimum = isExclusive ? "true" : "false";
-            propertySchema.ExclusiveMaximum = isExclusive ? "true" : "false";
+
+            if (isExclusive)
+            {
+                propertySchema.ExclusiveMinimum = minValue;
+                propertySchema.ExclusiveMaximum = maxValue;
+            }
+            else
+            {
+                propertySchema.Minimum = minValue;
+                propertySchema.Maximum = maxValue;
+            }
         }
         catch
         {
@@ -160,20 +169,16 @@ internal sealed class FluentValidationSchemaTransformer(IServiceProvider service
             switch (comparisonValidator.Comparison)
             {
                 case Comparison.GreaterThan:
-                    propertySchema.Minimum = value;
-                    propertySchema.ExclusiveMinimum = "true";
+                    propertySchema.ExclusiveMinimum = value;
                     break;
                 case Comparison.GreaterThanOrEqual:
                     propertySchema.Minimum = value;
-                    propertySchema.ExclusiveMinimum = "false";
                     break;
                 case Comparison.LessThan:
-                    propertySchema.Maximum = value;
-                    propertySchema.ExclusiveMaximum = "true";
+                    propertySchema.ExclusiveMaximum = value;
                     break;
                 case Comparison.LessThanOrEqual:
                     propertySchema.Maximum = value;
-                    propertySchema.ExclusiveMaximum = "false";
                     break;
             }
         }

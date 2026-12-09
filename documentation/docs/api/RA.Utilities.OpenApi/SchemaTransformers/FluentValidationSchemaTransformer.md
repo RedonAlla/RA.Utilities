@@ -9,7 +9,8 @@ For example:
   * `NotEmpty()` or `NotNull()` will mark a property as required.
   * `Length(min, max)` sets the `minLength` and `maxLength` schema properties. `MinimumLength` and `MaximumLength` are also recognised by validator name.
   * `Matches("regex")` sets the `pattern` property.
-  * `GreaterThan(10)` sets the `minimum` and `exclusiveMinimum` properties (numeric schemas only).
+  * `GreaterThan(10)` sets the `exclusiveMinimum` property; `GreaterThanOrEqualTo(10)` sets `minimum` (numeric schemas only).
+  * `InclusiveBetween(a, b)` sets `minimum` / `maximum`; `ExclusiveBetween(a, b)` sets `exclusiveMinimum` / `exclusiveMaximum`.
   * `EmailAddress()` sets the `format` to `"email"`.
 
 
@@ -33,7 +34,8 @@ For each model in your API:
   * `NotNull()` or `NotEmpty()` will mark a property as `required`.
   * `Length(min, max)` sets the `minLength` and `maxLength` schema properties; `MinimumLength` / `MaximumLength` validators are handled by name.
   * `Matches("regex")` sets the `pattern` property.
-  * `GreaterThan(10)` sets the `minimum` and `exclusiveMinimum` properties (numeric schemas only).
+  * `GreaterThan(10)` sets the `exclusiveMinimum` property; `GreaterThanOrEqualTo(10)` sets `minimum` (numeric schemas only).
+  * `InclusiveBetween(a, b)` sets `minimum` / `maximum`; `ExclusiveBetween(a, b)` sets `exclusiveMinimum` / `exclusiveMaximum`.
   * `EmailAddress()` sets the `format` to `"email"`.
   * `CreditCard()` sets the `format` to `"credit-card"`.
 

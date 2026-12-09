@@ -1,6 +1,8 @@
 using System;
 using System.Text.Json.Nodes;
+using System.Threading.Tasks;
 using FluentAssertions;
+using Microsoft.AspNetCore.Mvc.ApiExplorer;
 using Microsoft.OpenApi;
 using RA.Utilities.Core.ValueObjects;
 using RA.Utilities.OpenApi.SchemaTransformers;
@@ -88,5 +90,54 @@ public class ValueObjectSchemaTransformerTests
         schema.Type.Should().Be(JsonSchemaType.Integer);
         schema.Description.Should().Be("Existing description.");
         schema.Examples.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TransformAsync_WithValueObjectJsonType_ShouldApplyDefinition()
+    {
+        // Arrange
+        var transformer = new ValueObjectSchemaTransformer();
+        var schema = new OpenApiSchema();
+
+        // Act
+        await transformer.TransformAsync(schema, OpenApiTestHelpers.CreateSchemaContext(typeof(Email)), default);
+
+        // Assert
+        schema.Type.Should().Be(JsonSchemaType.String);
+        schema.Format.Should().Be("email");
+        schema.Pattern.Should().NotBeNullOrWhiteSpace();
+    }
+
+    [Fact]
+    public async Task TransformAsync_WhenJsonTypeIsStringAndParameterIsValueObject_ShouldApplyParameterType()
+    {
+        // Arrange
+        var transformer = new ValueObjectSchemaTransformer();
+        var schema = new OpenApiSchema();
+        var parameterDescription = new ApiParameterDescription { Name = "iban", Type = typeof(IBAN) };
+
+        // Act
+        await transformer.TransformAsync(schema, OpenApiTestHelpers.CreateSchemaContext(typeof(string), parameterDescription), default);
+
+        // Assert
+        schema.Type.Should().Be(JsonSchemaType.String);
+        schema.Format.Should().Be("iban");
+        schema.MinLength.Should().Be(13);
+    }
+
+    [Fact]
+    public async Task TransformAsync_WhenNothingMatches_ShouldLeaveSchemaUnchanged()
+    {
+        // Arrange
+        var transformer = new ValueObjectSchemaTransformer();
+        var schema = new OpenApiSchema();
+
+        // Act
+        await transformer.TransformAsync(schema, OpenApiTestHelpers.CreateSchemaContext(typeof(string)), default);
+
+        // Assert
+        schema.Type.Should().BeNull();
+        schema.Format.Should().BeNull();
+        schema.Description.Should().BeNull();
     }
 }
