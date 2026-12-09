@@ -39,6 +39,11 @@ internal enum PropertyKind
     /// A dictionary mapped to one key-value pair per entry.
     /// </summary>
     Dictionary,
+
+    /// <summary>
+    /// A non-generic dictionary mapped to one key-value pair per <see cref="System.Collections.DictionaryEntry"/>.
+    /// </summary>
+    NonGenericDictionary,
 }
 
 /// <summary>

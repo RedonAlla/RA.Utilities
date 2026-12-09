@@ -62,6 +62,11 @@ internal static class KnownMetadataNames
     public const string SystemCollectionsIDictionary = "global::System.Collections.IDictionary";
 
     /// <summary>
+    /// The fully qualified name of the generic dictionary interface.
+    /// </summary>
+    public const string GenericIDictionary = "global::System.Collections.Generic.IDictionary<TKey, TValue>";
+
+    /// <summary>
     /// The fully qualified name of the generic read-only dictionary interface.
     /// </summary>
     public const string GenericIReadOnlyDictionary = "global::System.Collections.Generic.IReadOnlyDictionary<TKey, TValue>";

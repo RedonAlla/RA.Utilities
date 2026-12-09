@@ -393,6 +393,9 @@ public class RequestParameterGeneratorTests
                 public System.Collections.Generic.IReadOnlyDictionary<string, string> Items { get; set; } =
                     new System.Collections.Generic.Dictionary<string, string>();
 
+                public System.Collections.Generic.IDictionary<string, string> Pairs { get; set; } =
+                    new System.Collections.Generic.Dictionary<string, string>();
+
                 public System.Collections.Generic.IEnumerable<int> Rows { get; set; } = System.Array.Empty<int>();
             }
             """;
@@ -405,6 +408,41 @@ public class RequestParameterGeneratorTests
         // Assert
         string generatedSource = runResult.Results[0].GeneratedSources[0].SourceText.ToString();
         generatedSource.Should().Contain("values.Add(FormatQueryParameterKey(itemsEntry.Key), itemsValue);");
+        generatedSource.Should().Contain("values.Add(FormatQueryParameterKey(pairsEntry.Key), pairsValue);");
+        generatedSource.Should().Contain("foreach (var rowsItem in rowsSequence)");
+
+        outputCompilation.GetDiagnostics().Should().NotContain(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    }
+
+    /// <summary>
+    /// Verifies that non-generic <see cref="System.Collections.IDictionary"/> properties are
+    /// enumerated as <see cref="System.Collections.DictionaryEntry"/> values and that non-generic
+    /// enumerable properties are mapped through the object-typed formatter, producing compilable code.
+    /// </summary>
+    [Fact]
+    public void NonGenericCollections_ShouldBeMappedWithDictionaryEntry()
+    {
+        // Arrange
+        const string source = """
+            namespace Sample;
+
+            [RA.Utilities.Integrations.Attributes.QueryParametersAttribute]
+            public partial class LegacyQuery
+            {
+                public System.Collections.IDictionary Filters { get; set; } = new System.Collections.Hashtable();
+                public System.Collections.IEnumerable Rows { get; set; } = System.Array.Empty<object>();
+            }
+            """;
+
+        // Act
+        (Compilation outputCompilation, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.AttributeSources,
+            source);
+
+        // Assert
+        string generatedSource = runResult.Results[0].GeneratedSources[0].SourceText.ToString();
+        generatedSource.Should().Contain("foreach (global::System.Collections.DictionaryEntry filtersEntry in filtersMap)");
+        generatedSource.Should().Contain("values.Add(FormatQueryParameterKey(filtersEntry.Key), filtersValue);");
         generatedSource.Should().Contain("foreach (var rowsItem in rowsSequence)");
 
         outputCompilation.GetDiagnostics().Should().NotContain(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);

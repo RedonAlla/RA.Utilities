@@ -193,10 +193,15 @@ public sealed class RequestParameterGenerator : IIncrementalGenerator
             return PropertyKind.Scalar;
         }
 
-        if (IsOrImplements(type, KnownMetadataNames.SystemCollectionsIDictionary)
+        if (IsOrImplements(type, KnownMetadataNames.GenericIDictionary)
             || IsOrImplements(type, KnownMetadataNames.GenericIReadOnlyDictionary))
         {
             return PropertyKind.Dictionary;
+        }
+
+        if (IsOrImplements(type, KnownMetadataNames.SystemCollectionsIDictionary))
+        {
+            return PropertyKind.NonGenericDictionary;
         }
 
         if (IsOrImplements(type, KnownMetadataNames.SystemCollectionsIEnumerable)

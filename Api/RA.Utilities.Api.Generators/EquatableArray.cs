@@ -1,5 +1,8 @@
+using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Linq;
 
 namespace RA.Utilities.Api.Generators;
 
@@ -8,10 +11,6 @@ namespace RA.Utilities.Api.Generators;
 /// so that the pipeline can cache and compare inputs by value instead of by reference.
 /// </summary>
 /// <typeparam name="T">The type of the elements, which must support value equality.</typeparam>
-/// <remarks>
-/// Initializes a new instance of the <see cref="EquatableArray{T}"/> struct.
-/// </remarks>
-/// <param name="array">The immutable array to wrap.</param>
 internal readonly struct EquatableArray<T>(ImmutableArray<T> array) : IEquatable<EquatableArray<T>>, IReadOnlyList<T>
     where T : IEquatable<T>
 {

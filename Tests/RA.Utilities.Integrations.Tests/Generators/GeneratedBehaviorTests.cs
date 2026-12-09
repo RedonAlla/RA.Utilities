@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -48,6 +49,12 @@ public class GeneratedBehaviorTests
             public string? AcceptLanguage { get; set; }
             public int MaxRetries { get; set; }
             public System.Collections.Generic.Dictionary<string, string> Metadata { get; set; } = new();
+        }
+
+        [RA.Utilities.Integrations.Attributes.QueryParametersAttribute]
+        public partial class NonGenericQuery
+        {
+            public System.Collections.IDictionary Filters { get; set; } = new System.Collections.Hashtable();
         }
         """;
 
@@ -163,6 +170,37 @@ public class GeneratedBehaviorTests
         values.Should().Contain(KeyValuePair.Create("MaxRetries", "3"));
         values.Should().Contain(KeyValuePair.Create("X-Tenant", "tenant-1"));
         values.Should().NotContainKey("AcceptLanguage");
+    }
+
+    /// <summary>
+    /// Verifies that a non-generic <see cref="IDictionary"/> property (such as a
+    /// <see cref="Hashtable"/>) is mapped into the query string values at runtime.
+    /// </summary>
+    [Fact]
+    public void QueryStringValues_ShouldMapNonGenericDictionary()
+    {
+        // Arrange
+        IQueryStringRequest query = CreateInstance<IQueryStringRequest>("Sample.NonGenericQuery");
+
+        Hashtable filters = new()
+        {
+            ["brand"] = "acme",
+            ["region"] = "eu",
+        };
+
+        SetProperty(query, "Filters", filters);
+
+        // Act
+        QueryParams values = query.QueryStringValues();
+
+        // Assert
+        // Hashtable enumeration order is unspecified, so compare the mapped pairs without ordering.
+        values.Select(pair => $"{pair.Key}={pair.Value}")
+            .Should().BeEquivalentTo("brand=acme", "region=eu");
+
+        query.ToQueryString("search").Should().BeOneOf(
+            "search?brand=acme&region=eu",
+            "search?region=eu&brand=acme");
     }
 
     /// <summary>

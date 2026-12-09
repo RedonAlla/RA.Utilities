@@ -1,5 +1,16 @@
 # RA.Utilities.Integrations Release Notes
 
+## Version 10.2.2
+![Date Badge](https://img.shields.io/badge/Publish-09%20December%202026-lightblue?logo=fastly&logoColor=white)
+[![NuGet version](https://img.shields.io/badge/NuGet-v10.2.2-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Integrations/10.2.2)
+
+Source generator fix: non-generic dictionary properties (for example `Hashtable`) now produce compilable query/header mappings, and `IDictionary<TKey, TValue>`-typed properties are mapped as dictionaries instead of enumerables. No public API changes.
+
+### 🐛 Bug Fixes
+
+*   **Non-generic `IDictionary` properties**: a property typed as `System.Collections.IDictionary` — or a type that implements it only non-generically, such as `Hashtable` — is now flattened one entry per key-value pair. The generated `foreach` casts each element to `System.Collections.DictionaryEntry`, so `Entry.Key`/`Entry.Value` resolve; previously the loop yielded `object` and the generated code failed to compile with `CS1061`.
+*   **`IDictionary<TKey, TValue>`-typed properties**: properties declared as the generic dictionary interface itself are now classified as dictionaries, producing one entry per pair. Previously they fell through to the enumerable branch, where each `KeyValuePair` was formatted into a single string value.
+
 ## Version 10.2.1
 ![Date Badge](https://img.shields.io/badge/Publish-19%20October%202026-lightblue?logo=fastly&logoColor=white)
 [![NuGet version](https://img.shields.io/badge/NuGet-v10.2.1-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Integrations/10.2.1)

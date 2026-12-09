@@ -40,7 +40,8 @@ internal static class SourceEmitter
         string interfaceName = isQuery ? KnownMetadataNames.IQueryStringRequest : KnownMetadataNames.IHeaderRequest;
         string formatterName = isQuery ? "FormatQueryParameterValue" : "FormatHeaderParameterValue";
         string keyFormatterName = isQuery ? "FormatQueryParameterKey" : "FormatHeaderParameterKey";
-        bool hasDictionaryProperty = model.Properties.Any(property => property.Kind == PropertyKind.Dictionary);
+        bool hasDictionaryProperty = model.Properties.Any(
+            property => property.Kind is PropertyKind.Dictionary or PropertyKind.NonGenericDictionary);
 
         StringBuilder builder = new StringBuilder();
         builder.Append(GeneratedFileHeader);
@@ -178,6 +179,23 @@ internal static class SourceEmitter
                 AppendLine(builder, depth, $"if ({camel}Map is not null)");
                 AppendLine(builder, depth, "{");
                 AppendLine(builder, depth + 1, $"foreach (var {camel}Entry in {camel}Map)");
+                AppendLine(builder, depth + 1, "{");
+                AppendLine(builder, depth + 2, $"string? {camel}Value = {formatterName}({camel}Entry.Value);");
+                AppendLine(builder, depth + 2, $"if ({camel}Value is not null)");
+                AppendLine(builder, depth + 2, "{");
+                AddOrSet(builder, depth + 3, $"{keyFormatterName}({camel}Entry.Key)", $"{camel}Value");
+                AppendLine(builder, depth + 2, "}");
+                AppendLine(builder, depth + 1, "}");
+                AppendLine(builder, depth, "}");
+                break;
+
+            case PropertyKind.NonGenericDictionary:
+                // System.Collections.IDictionary enumerates object, so each element must be
+                // cast to DictionaryEntry before its Key and Value members are accessible.
+                AppendLine(builder, depth, $"var {camel}Map = {access};");
+                AppendLine(builder, depth, $"if ({camel}Map is not null)");
+                AppendLine(builder, depth, "{");
+                AppendLine(builder, depth + 1, $"foreach (global::System.Collections.DictionaryEntry {camel}Entry in {camel}Map)");
                 AppendLine(builder, depth + 1, "{");
                 AppendLine(builder, depth + 2, $"string? {camel}Value = {formatterName}({camel}Entry.Value);");
                 AppendLine(builder, depth + 2, $"if ({camel}Value is not null)");
