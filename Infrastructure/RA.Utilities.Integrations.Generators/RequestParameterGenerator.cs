@@ -59,12 +59,10 @@ public sealed class RequestParameterGenerator : IIncrementalGenerator
         ParameterKind parameterKind,
         CancellationToken cancellationToken)
     {
-        if (context.TargetSymbol is not INamedTypeSymbol typeSymbol)
-        {
-            return null;
-        }
+        // The syntax predicate only admits class and record declarations, which always declare a named type.
+        var typeSymbol = (INamedTypeSymbol)context.TargetSymbol;
 
-        // Defensive: the marker attribute can only target classes, but guard against unusual scenarios.
+        // Record structs pass the syntax predicate but are not supported.
         if (typeSymbol.TypeKind != TypeKind.Class)
         {
             return RequestModel.CreateDiagnostic(
@@ -80,8 +78,8 @@ public sealed class RequestParameterGenerator : IIncrementalGenerator
         {
             foreach (SyntaxReference declarationReference in current.DeclaringSyntaxReferences)
             {
-                SyntaxNode declarationNode = declarationReference.GetSyntax(cancellationToken);
-                if (declarationNode is TypeDeclarationSyntax declaration && !IsPartial(declaration))
+                var declaration = (TypeDeclarationSyntax)declarationReference.GetSyntax(cancellationToken);
+                if (!IsPartial(declaration))
                 {
                     return RequestModel.CreateDiagnostic(
                         parameterKind,
@@ -168,7 +166,8 @@ public sealed class RequestParameterGenerator : IIncrementalGenerator
 
         foreach (AttributeData attribute in property.GetAttributes())
         {
-            if (attribute.AttributeClass?.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
+            // Attribute class symbols are always present for attributes retrieved from a symbol.
+            if (attribute.AttributeClass!.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
                 != nameOverrideAttributeMetadataName)
             {
                 continue;

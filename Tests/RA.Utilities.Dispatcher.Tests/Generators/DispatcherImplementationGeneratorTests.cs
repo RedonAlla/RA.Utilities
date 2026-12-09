@@ -418,6 +418,35 @@ public class DispatcherImplementationGeneratorTests
     }
 
     [Fact]
+    public void Generate_WithNullableAnnotatedDuplicateResponses_CollapsesThemIntoOneResponse()
+    {
+        // Arrange
+        const string Scenario = """
+            #nullable enable
+            using RA.Utilities.Dispatcher.Abstractions;
+
+            namespace TestApp
+            {
+                public sealed class NullableDuplicate : IRequest<string>, IRequest<string?>
+                {
+                }
+            }
+            """;
+
+        // Act
+        (_, GeneratorDriverRunResult runResult) =
+            DispatcherGeneratorTestHost.RunDispatcherGenerator([Scenario]);
+
+        // Assert
+        // IRequest<string> and IRequest<string?> compare equal when nullability is ignored, so the
+        // message still has a single response contract and must not be reported as ambiguous.
+        runResult.Diagnostics.Should().NotContain(diagnostic => diagnostic.Id == "DSAG006");
+        string? generated = DispatcherGeneratorTestHost.TryGetGeneratedSource(runResult, DispatcherGeneratorTestHost.DispatcherHintName);
+        generated.Should().NotBeNull();
+        generated.Should().Contain("NullableDuplicate");
+    }
+
+    [Fact]
     public void Generate_WithGenericAndInaccessibleMessages_ReportsDsag008()
     {
         // Arrange

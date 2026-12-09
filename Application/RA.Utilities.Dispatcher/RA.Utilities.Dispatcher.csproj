@@ -38,6 +38,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="RA.Utilities.Dispatcher.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../RA.Utilities.Application.Validation/RA.Utilities.Application.Validation.csproj" />
     <ProjectReference Include="../../Core/RA.Utilities.Core.Results/RA.Utilities.Core.Results.csproj" />
   </ItemGroup>

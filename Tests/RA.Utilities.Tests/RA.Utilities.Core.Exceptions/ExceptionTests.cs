@@ -452,4 +452,296 @@ public class ExceptionTests
         conflict.ResponseType.Should().Be(ResponseType.Conflict);
         conflict.Message.Should().Be(BaseResponseMessages.Conflict);
     }
+
+    // =================================================================
+    // Tests for the remaining constructor overloads
+    // =================================================================
+
+    /// <summary>
+    /// The single-error BadRequestException constructor must wrap the error and use the defaults.
+    /// </summary>
+    [Fact]
+    public void BadRequestException_SingleErrorConstructor_ShouldUseDefaults()
+    {
+        // Arrange
+        var error = new ValidationError("Email is not in a valid format.") { PropertyName = "Email" };
+
+        // Act
+        var ex = new BadRequestException(error);
+
+        // Assert
+        ex.Errors.Should().ContainSingle().Which.Should().BeSameAs(error);
+        ex.ErrorCode.Should().Be(BaseResponseCode.BadRequest);
+        ex.ResponseType.Should().Be(ResponseType.BadRequest);
+        ex.Message.Should().Be(BaseResponseMessages.BadRequest);
+    }
+
+    /// <summary>
+    /// The single-error BadRequestException constructor must honor a custom code and message,
+    /// falling back to the default message when none is provided.
+    /// </summary>
+    [Fact]
+    public void BadRequestException_SingleErrorWithErrorCode_ShouldUseCustomValuesOrDefaultMessage()
+    {
+        // Arrange
+        var error = new ValidationError("An error");
+
+        // Act
+        var custom = new BadRequestException(error, 499, "custom message");
+        var fallback = new BadRequestException(error, 499);
+
+        // Assert
+        custom.ErrorCode.Should().Be(499);
+        custom.Message.Should().Be("custom message");
+        custom.Errors.Should().ContainSingle().Which.Should().BeSameAs(error);
+        fallback.ErrorCode.Should().Be(499);
+        fallback.Message.Should().Be(BaseResponseMessages.BadRequest);
+    }
+
+    /// <summary>
+    /// ValidationError must expose the optional details and leave them null by default.
+    /// </summary>
+    [Fact]
+    public void ValidationError_ShouldExposeOptionalDetails()
+    {
+        // Act
+        var detailed = new ValidationError("message")
+        {
+            PropertyName = "Field",
+            AttemptedValue = 10,
+            ErrorCode = "CODE",
+            ExpectedValue = "expected",
+        };
+        var minimal = new ValidationError("message");
+
+        // Assert
+        detailed.ErrorMessage.Should().Be("message");
+        detailed.PropertyName.Should().Be("Field");
+        detailed.AttemptedValue.Should().Be(10);
+        detailed.ErrorCode.Should().Be("CODE");
+        detailed.ExpectedValue.Should().Be("expected");
+        minimal.PropertyName.Should().BeNull();
+        minimal.AttemptedValue.Should().BeNull();
+        minimal.ErrorCode.Should().BeNull();
+        minimal.ExpectedValue.Should().BeNull();
+    }
+
+    /// <summary>
+    /// The ConflictException constructor with an error code must honor a custom message.
+    /// </summary>
+    [Fact]
+    public void ConflictException_WithErrorCodeAndCustomMessage_ShouldSetProperties()
+    {
+        // Act
+        var ex = new ConflictException(409, "custom message");
+
+        // Assert
+        ex.ErrorCode.Should().Be(409);
+        ex.ResponseType.Should().Be(ResponseType.Conflict);
+        ex.Message.Should().Be("custom message");
+    }
+
+    /// <summary>
+    /// The entity-based ConflictException constructor must fall back to the generated message when null.
+    /// </summary>
+    [Fact]
+    public void ConflictException_EntityConstructor_WithNullMessage_ShouldUseGeneratedMessage()
+    {
+        // Act
+        var ex = new ConflictException("Student", 1225, message: (string?)null);
+
+        // Assert
+        ex.Message.Should().Be("Student with value '1225' already exists.");
+        ex.EntityName.Should().Be("Student");
+        ex.EntityValue.Should().Be(1225);
+    }
+
+    /// <summary>
+    /// The entity-based ConflictException constructor with an error code must use the generated
+    /// message by default and honor a custom message when provided.
+    /// </summary>
+    [Fact]
+    public void ConflictException_EntityConstructorWithErrorCode_ShouldUseGeneratedOrDefaultMessage()
+    {
+        // Act
+        var withDefault = new ConflictException("Student", 1225, 409);
+        var withCustom = new ConflictException("Student", 1225, 422, "custom message");
+
+        // Assert
+        withDefault.ErrorCode.Should().Be(409);
+        withDefault.Message.Should().Be("Student with value '1225' already exists.");
+        withDefault.EntityName.Should().Be("Student");
+        withDefault.EntityValue.Should().Be(1225);
+        withCustom.ErrorCode.Should().Be(422);
+        withCustom.Message.Should().Be("custom message");
+    }
+
+    /// <summary>
+    /// The NotFoundException constructor with an error code must honor a custom message.
+    /// </summary>
+    [Fact]
+    public void NotFoundException_WithErrorCodeAndCustomMessage_ShouldSetProperties()
+    {
+        // Act
+        var ex = new NotFoundException(404, "custom message");
+
+        // Assert
+        ex.ErrorCode.Should().Be(404);
+        ex.ResponseType.Should().Be(ResponseType.NotFound);
+        ex.Message.Should().Be("custom message");
+    }
+
+    /// <summary>
+    /// The entity-based NotFoundException constructor must fall back to the generated message when null.
+    /// </summary>
+    [Fact]
+    public void NotFoundException_EntityConstructor_WithNullMessage_ShouldUseGeneratedMessage()
+    {
+        // Act
+        var ex = new NotFoundException("Student", "Smith", message: (string?)null);
+
+        // Assert
+        ex.Message.Should().Be("Student with value 'Smith' was not found.");
+        ex.EntityName.Should().Be("Student");
+        ex.EntityValue.Should().Be("Smith");
+    }
+
+    /// <summary>
+    /// The entity-based NotFoundException constructor with an error code must use the generated
+    /// message by default and honor a custom message when provided.
+    /// </summary>
+    [Fact]
+    public void NotFoundException_EntityConstructorWithErrorCode_ShouldUseGeneratedOrDefaultMessage()
+    {
+        // Act
+        var withDefault = new NotFoundException("Student", "Smith", 404);
+        var withCustom = new NotFoundException("Student", "Smith", 400, "custom message");
+
+        // Assert
+        withDefault.ErrorCode.Should().Be(404);
+        withDefault.Message.Should().Be("Student with value 'Smith' was not found.");
+        withDefault.EntityName.Should().Be("Student");
+        withDefault.EntityValue.Should().Be("Smith");
+        withCustom.ErrorCode.Should().Be(400);
+        withCustom.Message.Should().Be("custom message");
+    }
+
+    /// <summary>
+    /// All ForbiddenException constructors must set the documented code and the expected message.
+    /// </summary>
+    [Fact]
+    public void ForbiddenException_Constructors_ShouldSetDefaultsAndCustomMessages()
+    {
+        // Act
+        var defaultEx = new ForbiddenException();
+        var customMessage = new ForbiddenException("custom message");
+        var customCode = new ForbiddenException(499, "custom message");
+        var fallback = new ForbiddenException(499);
+
+        // Assert
+        defaultEx.ErrorCode.Should().Be(BaseResponseCode.Forbidden);
+        defaultEx.ResponseType.Should().Be(ResponseType.Forbidden);
+        defaultEx.Message.Should().Be(BaseResponseMessages.Forbidden);
+        customMessage.ErrorCode.Should().Be(BaseResponseCode.Forbidden);
+        customMessage.Message.Should().Be("custom message");
+        customCode.ErrorCode.Should().Be(499);
+        customCode.Message.Should().Be("custom message");
+        fallback.ErrorCode.Should().Be(499);
+        fallback.Message.Should().Be(BaseResponseMessages.Forbidden);
+    }
+
+    /// <summary>
+    /// All GatewayTimeoutException constructors must set the documented code and the expected message.
+    /// </summary>
+    [Fact]
+    public void GatewayTimeoutException_Constructors_ShouldSetDefaultsAndCustomMessages()
+    {
+        // Act
+        var defaultEx = new GatewayTimeoutException();
+        var customMessage = new GatewayTimeoutException("custom message");
+        var customCode = new GatewayTimeoutException(499, "custom message");
+        var fallback = new GatewayTimeoutException(499);
+
+        // Assert
+        defaultEx.ErrorCode.Should().Be(BaseResponseCode.GatewayTimeout);
+        defaultEx.ResponseType.Should().Be(ResponseType.GatewayTimeout);
+        defaultEx.Message.Should().Be(BaseResponseMessages.GatewayTimeout);
+        customMessage.ErrorCode.Should().Be(BaseResponseCode.GatewayTimeout);
+        customMessage.Message.Should().Be("custom message");
+        customCode.ErrorCode.Should().Be(499);
+        customCode.Message.Should().Be("custom message");
+        fallback.ErrorCode.Should().Be(499);
+        fallback.Message.Should().Be(BaseResponseMessages.GatewayTimeout);
+    }
+
+    /// <summary>
+    /// All UnauthorizedException constructors must set the documented code and the expected message.
+    /// </summary>
+    [Fact]
+    public void UnauthorizedException_Constructors_ShouldSetDefaultsAndCustomMessages()
+    {
+        // Act
+        var customCode = new UnauthorizedException(499, "custom message");
+        var fallback = new UnauthorizedException(499);
+        var nullMessage = new UnauthorizedException(499, null);
+
+        // Assert
+        customCode.ErrorCode.Should().Be(499);
+        customCode.ResponseType.Should().Be(ResponseType.Unauthorized);
+        customCode.Message.Should().Be("custom message");
+        fallback.Message.Should().Be(BaseResponseMessages.Unauthorized);
+        nullMessage.Message.Should().Be(BaseResponseMessages.Unauthorized);
+    }
+
+    /// <summary>
+    /// All UnprocessableException constructors must set the documented code and the expected message.
+    /// </summary>
+    [Fact]
+    public void UnprocessableException_Constructors_ShouldSetDefaultsAndCustomMessages()
+    {
+        // Act
+        var defaultEx = new UnprocessableException();
+        var customMessage = new UnprocessableException("custom message");
+        var customCode = new UnprocessableException(499, "custom message");
+        var fallback = new UnprocessableException(499);
+
+        // Assert
+        defaultEx.ErrorCode.Should().Be(BaseResponseCode.Unprocessable);
+        defaultEx.ResponseType.Should().Be(ResponseType.Unprocessable);
+        defaultEx.Message.Should().Be(BaseResponseMessages.Unprocessable);
+        customMessage.ErrorCode.Should().Be(BaseResponseCode.Unprocessable);
+        customMessage.Message.Should().Be("custom message");
+        customCode.ErrorCode.Should().Be(499);
+        customCode.Message.Should().Be("custom message");
+        fallback.ErrorCode.Should().Be(499);
+        fallback.Message.Should().Be(BaseResponseMessages.Unprocessable);
+    }
+
+    /// <summary>
+    /// Omitting the message on PaymentRequiredException must fall back to the package default.
+    /// </summary>
+    [Fact]
+    public void PaymentRequiredException_WithErrorCodeOnly_ShouldUseDefaultMessage()
+    {
+        // Act
+        var ex = new PaymentRequiredException(499);
+
+        // Assert
+        ex.ErrorCode.Should().Be(499);
+        ex.Message.Should().Be(BaseResponseMessages.PaymentRequired);
+    }
+
+    /// <summary>
+    /// Omitting the message on ServiceUnavailableException must fall back to the package default.
+    /// </summary>
+    [Fact]
+    public void ServiceUnavailableException_WithErrorCodeOnly_ShouldUseDefaultMessage()
+    {
+        // Act
+        var ex = new ServiceUnavailableException(499);
+
+        // Assert
+        ex.ErrorCode.Should().Be(499);
+        ex.Message.Should().Be(BaseResponseMessages.ServiceUnavailable);
+    }
 }

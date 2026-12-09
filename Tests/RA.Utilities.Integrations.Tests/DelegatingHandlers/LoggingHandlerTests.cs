@@ -215,6 +215,72 @@ public class LoggingHandlerTests
     }
 
     /// <summary>
+    /// Verifies that a call exceeding the warning threshold logs a slow-call warning with the
+    /// method and URL.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_WhenCallExceedsWarningThreshold_ShouldLogSlowCallWarning()
+    {
+        // Arrange
+        double originalThreshold = LoggingHandler.WarningThresholdMilliseconds;
+        try
+        {
+            LoggingHandler.WarningThresholdMilliseconds = -1;
+            var logger = new RecordingLogger();
+            using var response = new HttpResponseMessage(HttpStatusCode.NoContent);
+            var inner = new StubHandler { Response = response };
+            using var handler = new LoggingHandler(logger) { InnerHandler = inner };
+            using var invoker = new HttpMessageInvoker(handler);
+            using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.example.com/slow?page=3");
+
+            // Act
+            await invoker.SendAsync(request, CancellationToken.None);
+
+            // Assert
+            LogEntry warning = logger.Entries.Single(entry => entry.Level == LogLevel.Warning);
+            warning.Message.Should().StartWith("HttpClient call to GET");
+            warning.Payload[0].Should().Be("GET");
+            warning.Payload[1].Should().BeOfType<string>().Which.Should().Contain("api.example.com/slow");
+        }
+        finally
+        {
+            LoggingHandler.WarningThresholdMilliseconds = originalThreshold;
+        }
+    }
+
+    /// <summary>
+    /// Verifies that a request without a URI logs null scheme, host, path and query string values.
+    /// </summary>
+    [Fact]
+    public async Task SendAsync_WithoutRequestUri_ShouldLogNullUriFields()
+    {
+        // Arrange
+        var logger = new RecordingLogger();
+        using var response = new HttpResponseMessage(HttpStatusCode.OK);
+        var inner = new StubHandler { Response = response };
+        using var handler = new LoggingHandler(logger) { InnerHandler = inner };
+        using var invoker = new HttpMessageInvoker(handler);
+        using var request = new HttpRequestMessage(HttpMethod.Get, (Uri?)null);
+
+        // Act
+        await invoker.SendAsync(request, CancellationToken.None);
+
+        // Assert
+        HttpRequestLogTemplate requestTemplate = logger.Entries
+            .Single(entry => entry.Message.StartsWith("HttpClient Request", StringComparison.Ordinal))
+            .Payload.Should().ContainSingle().Which.Should().BeOfType<HttpRequestLogTemplate>().Subject;
+        requestTemplate.Scheme.Should().BeNull();
+        requestTemplate.Host.Should().BeNull();
+        requestTemplate.Path.Should().BeNull();
+        requestTemplate.QueryString.Should().BeNull();
+
+        HttpResponseLogTemplate responseTemplate = logger.Entries
+            .Single(entry => entry.Message.StartsWith("HttpClient Response", StringComparison.Ordinal))
+            .Payload.Should().ContainSingle().Which.Should().BeOfType<HttpResponseLogTemplate>().Subject;
+        responseTemplate.Path.Should().BeNull();
+    }
+
+    /// <summary>
     /// An <see cref="ILogger{TCategoryName}"/> that records every entry with its structured payload.
     /// </summary>
     private sealed class RecordingLogger : ILogger<LoggingHandler>

@@ -123,7 +123,97 @@ internal static class GeneratorTestHost
     {
         Compilation compilation = CreateCompilation(sources);
 
+        return RunHandlerGenerator(compilation);
+    }
+
+    /// <summary>
+    /// Runs the handler registration generator over the given sources with the supplied parse
+    /// options (for example the module-initializer test seam).
+    /// </summary>
+    /// <param name="parseOptions">The parse options applied to the sources and the driver.</param>
+    /// <param name="sources">The input sources, including the runtime contracts and the handler types.</param>
+    /// <returns>The output compilation and the driver run result.</returns>
+    public static (Compilation OutputCompilation, GeneratorDriverRunResult RunResult) RunGenerator(
+        CSharpParseOptions parseOptions,
+        params string[] sources)
+    {
+        Compilation compilation = CreateCompilation(sources, parseOptions);
+
+        return RunHandlerGenerator(compilation, parseOptions);
+    }
+
+    /// <summary>
+    /// Runs the handler registration generator over sources compiled against a framework without
+    /// <c>ModuleInitializerAttribute</c> (netstandard2.1). Returns <see langword="null"/> when the
+    /// netstandard reference pack is unavailable on this machine.
+    /// </summary>
+    /// <param name="sources">The input sources, including the runtime contracts and the handler types.</param>
+    /// <returns>The output compilation and the driver run result, or <see langword="null"/>.</returns>
+    public static (Compilation OutputCompilation, GeneratorDriverRunResult RunResult)? RunHandlerGeneratorWithoutModuleInitializerSupport(
+        params string[] sources)
+    {
+        Compilation? compilation = CreateNetStandardOnlyCompilation(sources);
+
+        return compilation is null ? null : RunHandlerGenerator(compilation);
+    }
+
+    /// <summary>
+    /// Runs the mediator generator over sources compiled against a framework without
+    /// <c>ModuleInitializerAttribute</c> (netstandard2.1). Returns <see langword="null"/> when the
+    /// netstandard reference pack is unavailable on this machine.
+    /// </summary>
+    /// <param name="sources">The input sources, including the runtime contracts, the mediator contracts, and the messages.</param>
+    /// <returns>The output compilation and the driver run result, or <see langword="null"/>.</returns>
+    public static (Compilation OutputCompilation, GeneratorDriverRunResult RunResult)? RunMediatorGeneratorWithoutModuleInitializerSupport(
+        params string[] sources)
+    {
+        Compilation? compilation = CreateNetStandardOnlyCompilation(sources);
+
+        if (compilation is null)
+        {
+            return null;
+        }
+
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new MediatorementationGenerator().AsSourceGenerator());
+        driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation outputCompilation, out _);
+
+        return (outputCompilation, driver.GetRunResult());
+    }
+
+    /// <summary>
+    /// The minimal mediator runtime contracts missing from <see cref="RuntimeSources"/> that the
+    /// mediator generator requires before it emits anything.
+    /// </summary>
+    public const string MinimalMediatorContracts = """
+        namespace RA.Utilities.Feature.Abstractions
+        {
+            public interface IMediator
+            {
+            }
+        }
+
+        namespace RA.Utilities.Feature.Generated
+        {
+            public static class MediatorRegistrations
+            {
+                public static void Add(object registration)
+                {
+                }
+            }
+        }
+        """;
+
+    private static (Compilation OutputCompilation, GeneratorDriverRunResult RunResult) RunHandlerGenerator(
+        Compilation compilation,
+        CSharpParseOptions? parseOptions = null)
+    {
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new HandlerRegistrationGenerator().AsSourceGenerator());
+
+        if (parseOptions is not null)
+        {
+            driver = driver.WithUpdatedParseOptions(parseOptions);
+        }
+
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation outputCompilation, out _);
 
         return (outputCompilation, driver.GetRunResult());
@@ -161,18 +251,21 @@ internal static class GeneratorTestHost
     /// <param name="parseOptions">Optional parse options (for example the module-initializer test seam).</param>
     /// <param name="additionalReferences">Optional extra metadata references (for example a contracts class library).</param>
     /// <param name="includeRealRuntime">Whether to reference the real RA.Utilities.Feature assembly; <see langword="false"/> models a compilation without the runtime contracts.</param>
+    /// <param name="allowUnsafe">Whether unsafe source code (for example pointer response types) is permitted.</param>
     /// <returns>The output compilation and the driver run result.</returns>
     public static (Compilation OutputCompilation, GeneratorDriverRunResult RunResult) RunMediatorGenerator(
         string[] sources,
         CSharpParseOptions? parseOptions = null,
         IEnumerable<MetadataReference>? additionalReferences = null,
-        bool includeRealRuntime = true)
+        bool includeRealRuntime = true,
+        bool allowUnsafe = false)
     {
         CSharpCompilation compilation = CreateCompilation(
             sources,
             parseOptions,
             additionalReferences ?? [],
-            includeRealRuntime: includeRealRuntime);
+            includeRealRuntime: includeRealRuntime,
+            allowUnsafe: allowUnsafe);
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(
             new MediatorementationGenerator().AsSourceGenerator());
@@ -220,15 +313,22 @@ internal static class GeneratorTestHost
     /// referenced class library.
     /// </summary>
     /// <param name="sources">The sources of the referenced library.</param>
+    /// <param name="assemblyName">The assembly name of the compiled library.</param>
+    /// <param name="additionalReferences">Optional extra metadata references (for example a stand-in runtime assembly).</param>
+    /// <param name="includeRealRuntime">Whether to reference the real RA.Utilities.Feature assembly.</param>
     /// <returns>The metadata reference of the compiled library.</returns>
-    public static MetadataReference CompileToReference(string[] sources)
+    public static MetadataReference CompileToReference(
+        string[] sources,
+        string assemblyName = "RA.Utilities.Feature.Generators.ReferencedAssembly",
+        IEnumerable<MetadataReference>? additionalReferences = null,
+        bool includeRealRuntime = true)
     {
         CSharpCompilation compilation = CreateCompilation(
             sources,
             parseOptions: null,
-            additionalReferences: [],
-            includeRealRuntime: true,
-            assemblyName: "RA.Utilities.Feature.Generators.ReferencedAssembly");
+            additionalReferences: additionalReferences ?? [],
+            includeRealRuntime: includeRealRuntime,
+            assemblyName: assemblyName);
 
         using var stream = new MemoryStream();
         Microsoft.CodeAnalysis.Emit.EmitResult emitResult = compilation.Emit(stream);
@@ -253,13 +353,15 @@ internal static class GeneratorTestHost
     /// <param name="additionalReferences">Optional extra metadata references.</param>
     /// <param name="includeRealRuntime">Whether to reference the real RA.Utilities.Feature assembly.</param>
     /// <param name="assemblyName">Optional assembly name.</param>
+    /// <param name="allowUnsafe">Whether unsafe source code is permitted.</param>
     /// <returns>The compilation.</returns>
     private static CSharpCompilation CreateCompilation(
         string[] sources,
         CSharpParseOptions? parseOptions = null,
         IEnumerable<MetadataReference>? additionalReferences = null,
         bool includeRealRuntime = false,
-        string assemblyName = "RA.Utilities.Feature.Generators.TestAssembly")
+        string assemblyName = "RA.Utilities.Feature.Generators.TestAssembly",
+        bool allowUnsafe = false)
     {
         SyntaxTree[] syntaxTrees = sources.Select(source => CSharpSyntaxTree.ParseText(source, parseOptions)).ToArray();
 
@@ -279,7 +381,51 @@ internal static class GeneratorTestHost
             assemblyName,
             syntaxTrees,
             references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, allowUnsafe: allowUnsafe));
+    }
+
+    /// <summary>
+    /// Creates a compilation that references only the netstandard2.1 reference assembly, which (like
+    /// any pre-.NET 5 target) does not define <c>ModuleInitializerAttribute</c>.
+    /// </summary>
+    /// <param name="sources">The input sources.</param>
+    /// <returns>The compilation, or <see langword="null"/> when the reference pack is unavailable.</returns>
+    private static CSharpCompilation? CreateNetStandardOnlyCompilation(string[] sources)
+    {
+        MetadataReference? netStandard = TryCreateNetStandardReference();
+
+        if (netStandard is null)
+        {
+            return null;
+        }
+
+        return CSharpCompilation.Create(
+            "RA.Utilities.Feature.Generators.NetStandardAssembly",
+            sources.Select(static source => CSharpSyntaxTree.ParseText(source)),
+            [netStandard],
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+    }
+
+    /// <summary>
+    /// Locates the netstandard reference assembly shipped with the .NET SDK.
+    /// </summary>
+    /// <returns>The metadata reference, or <see langword="null"/> when the pack is unavailable.</returns>
+    private static PortableExecutableReference? TryCreateNetStandardReference()
+    {
+        string dotnetRoot = Path.GetFullPath(
+            Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "..", "..", ".."));
+        string packRoot = Path.Combine(dotnetRoot, "packs", "NETStandard.Library.Ref");
+
+        if (!Directory.Exists(packRoot))
+        {
+            return null;
+        }
+
+        string? referencePath = Directory
+            .EnumerateFiles(packRoot, "netstandard.dll", SearchOption.AllDirectories)
+            .FirstOrDefault();
+
+        return referencePath is null ? null : MetadataReference.CreateFromFile(referencePath);
     }
 
     /// <summary>

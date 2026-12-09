@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -157,6 +158,48 @@ public class ValidationBehaviorTests
 
         result.IsSuccess.Should().BeTrue();
         TodoCreateHandler.InvocationCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task NullValidators_AreTreatedAsEmpty_ForResponseBehavior()
+    {
+        var behavior = new ValidationBehavior<CreateOrderCommand, CreateOrderResult>(null!);
+
+        Result<CreateOrderResult> result = await behavior.HandleAsync(
+            new CreateOrderCommand("Coffee", 1),
+            () => ValueTask.FromResult(Result.Success(new CreateOrderResult("Coffee"))),
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        result.Value!.Name.Should().Be("Coffee");
+    }
+
+    [Fact]
+    public async Task NullValidators_AreTreatedAsEmpty_ForVoidBehavior()
+    {
+        var behavior = new ValidationBehavior<DeleteOrderCommand>(null!);
+
+        Result result = await behavior.HandleAsync(
+            new DeleteOrderCommand(1),
+            () => ValueTask.FromResult(Result.Success()),
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task VoidBehavior_ContextOverload_RunsValidation()
+    {
+        var behavior = new ValidationBehavior<DeleteOrderCommand>([]);
+        var context = new PipelineContext<ValidationTestContext>();
+
+        Result result = await behavior.HandleAsync<ValidationTestContext>(
+            new DeleteOrderCommand(1),
+            received => ValueTask.FromResult(received == context ? Result.Success() : Result.Failure(new InvalidOperationException("wrong context"))),
+            context,
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
     }
 
     private static ServiceProvider CreateProvider()

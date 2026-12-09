@@ -117,6 +117,20 @@ public class SymbolUtilitiesTests
         SymbolUtilities.GetPipelineBehaviorOrder(GetType("Outer.Container+Ordered"), null).Should().Be(0);
     }
 
+    [Fact]
+    public void GetPipelineBehaviorOrder_WithMatchingAttributeOfDifferentShape_ReturnsZero()
+    {
+        // Arrange
+        INamedTypeSymbol? obsoleteAttribute =
+            TestCompilation.GetTypeByMetadataName("System.ObsoleteAttribute");
+
+        // Assert
+        // Same attribute class with no constructor arguments, then with a single non-int argument:
+        // both fail the shape checks even though the attribute class matches.
+        SymbolUtilities.GetPipelineBehaviorOrder(GetType("Outer.ObsoleteType"), obsoleteAttribute).Should().Be(0);
+        SymbolUtilities.GetPipelineBehaviorOrder(GetType("Outer.ObsoleteWithMessageType"), obsoleteAttribute).Should().Be(0);
+    }
+
     private static INamedTypeSymbol GetType(string metadataName) =>
         TestCompilation.GetTypeByMetadataName(metadataName)!;
 

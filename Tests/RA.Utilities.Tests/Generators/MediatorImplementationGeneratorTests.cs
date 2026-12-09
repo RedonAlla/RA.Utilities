@@ -385,6 +385,51 @@ public class MediatorementationGeneratorTests
                 }
 
                 internal record HiddenRequest : global::RA.Utilities.Feature.Abstractions.IRequest<string>;
+
+                public class GenericRequest<T> : global::RA.Utilities.Feature.Abstractions.IRequest<string>
+                {
+                }
+
+                public enum LibEnum
+                {
+                    Value,
+                }
+
+                public record LibVoidRequest : global::RA.Utilities.Feature.Abstractions.IRequest;
+
+                public record LibNote : global::RA.Utilities.Feature.Abstractions.INotification;
+
+                public class LibNoteHandler : global::RA.Utilities.Feature.Abstractions.INotificationHandler<LibNote>
+                {
+                    public Task HandleAsync(LibNote notification, CancellationToken cancellationToken) => Task.CompletedTask;
+                }
+
+                public class LibResponseBehavior : global::RA.Utilities.Feature.Abstractions.IPipelineBehavior<LibRequest, string>
+                {
+                    public Task<string> HandleAsync(LibRequest request, global::RA.Utilities.Feature.Models.RequestHandlerDelegate<string> next, CancellationToken cancellationToken) => next();
+                }
+
+                public class LibVoidBehavior : global::RA.Utilities.Feature.Abstractions.IPipelineBehavior<LibVoidRequest>
+                {
+                    public Task HandleAsync(LibVoidRequest request, global::RA.Utilities.Feature.Models.RequestHandlerDelegate next, CancellationToken cancellationToken) => next();
+                }
+
+                public class LibNoteBehavior : global::RA.Utilities.Feature.Abstractions.INotificationBehavior<LibNote>
+                {
+                    public Task HandleAsync(LibNote notification, global::RA.Utilities.Feature.Models.NotificationHandlerDelegate next, CancellationToken cancellationToken) => next();
+                }
+
+                public class Outer
+                {
+                    public class NestedRequest : global::RA.Utilities.Feature.Abstractions.IRequest<string>
+                    {
+                    }
+
+                    public class NestedHandler : global::RA.Utilities.Feature.Abstractions.IRequestHandler<NestedRequest, string>
+                    {
+                        public Task<string> HandleAsync(NestedRequest request, CancellationToken cancellationToken) => Task.FromResult("nested");
+                    }
+                }
             }
             """;
 
@@ -397,7 +442,46 @@ public class MediatorementationGeneratorTests
         string generated = GetGeneratedSource(runResult);
 
         generated.Should().Contain("public global::System.Threading.Tasks.Task<string> Send(global::Lib.LibRequest request");
+        generated.Should().Contain("public global::System.Threading.Tasks.Task<string> Send(global::Lib.Outer.NestedRequest request");
         generated.Should().NotContain("HiddenRequest");
+        generated.Should().NotContain("GenericRequest");
+        generated.Should().NotContain("LibEnum");
+        GetDiagnostics(runResult).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ReferencedAssembliesWithoutRuntimeContracts_AreSkippedSilently()
+    {
+        MetadataReference standInRuntime = GeneratorTestHost.CompileToReference(
+            ["""
+                namespace RA.Utilities.Feature.Placeholder
+                {
+                    public class Marker
+                    {
+                    }
+                }
+                """],
+            assemblyName: "RA.Utilities.Feature",
+            includeRealRuntime: false);
+
+        MetadataReference library = GeneratorTestHost.CompileToReference(
+            ["""
+                namespace Lib
+                {
+                    public class UsesPlaceholder : global::RA.Utilities.Feature.Placeholder.Marker
+                    {
+                    }
+                }
+                """],
+            additionalReferences: [standInRuntime],
+            includeRealRuntime: false);
+
+        (_, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunMediatorGenerator(
+            ["namespace App { public class Entry { } }"],
+            additionalReferences: [library],
+            includeRealRuntime: false);
+
+        runResult.Results.SelectMany(static result => result.GeneratedSources).Should().BeEmpty();
         GetDiagnostics(runResult).Should().BeEmpty();
     }
 
@@ -408,6 +492,323 @@ public class MediatorementationGeneratorTests
         (_, GeneratorDriverRunResult secondRun) = GeneratorTestHost.RunMediatorGenerator([BasicMessages]);
 
         GetGeneratedSource(firstRun).Should().Be(GetGeneratedSource(secondRun));
+    }
+
+    [Fact]
+    public void AbstractMessage_IsIgnored()
+    {
+        const string sources = """
+            using System.Threading;
+            using System.Threading.Tasks;
+
+            namespace Sample
+            {
+                public abstract record AbstractRequest : global::RA.Utilities.Feature.Abstractions.IRequest<string>;
+
+                public record Ping : global::RA.Utilities.Feature.Abstractions.IRequest<string>;
+
+                public class PingHandler : global::RA.Utilities.Feature.Abstractions.IRequestHandler<Ping, string>
+                {
+                    public Task<string> HandleAsync(Ping request, CancellationToken cancellationToken) => Task.FromResult("ok");
+                }
+            }
+            """;
+
+        (_, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunMediatorGenerator([sources]);
+
+        GetDiagnostics(runResult).Should().BeEmpty();
+        string generated = GetGeneratedSource(runResult);
+        generated.Should().Contain("Send(global::Sample.Ping request");
+        generated.Should().NotContain("AbstractRequest");
+    }
+
+    [Fact]
+    public void PointerResponse_ReportsFEAG008_AndExcludesTheMessage()
+    {
+        const string sources = """
+            namespace Sample
+            {
+                public unsafe class PointerRequest : global::RA.Utilities.Feature.Abstractions.IRequest<int*>
+                {
+                }
+            }
+            """;
+
+        (_, GeneratorDriverRunResult runResult) =
+            GeneratorTestHost.RunMediatorGenerator([sources], allowUnsafe: true);
+
+        Diagnostic diagnostic = GetDiagnostics(runResult).Should().ContainSingle().Which;
+        diagnostic.Id.Should().Be("FEAG008");
+        runResult.Results.SelectMany(static result => result.GeneratedSources).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void FunctionPointerResponse_ReportsFEAG008_AndExcludesTheMessage()
+    {
+        const string sources = """
+            namespace Sample
+            {
+                public unsafe class FunctionPointerRequest : global::RA.Utilities.Feature.Abstractions.IRequest<delegate*<void>>
+                {
+                }
+            }
+            """;
+
+        (_, GeneratorDriverRunResult runResult) =
+            GeneratorTestHost.RunMediatorGenerator([sources], allowUnsafe: true);
+
+        Diagnostic diagnostic = GetDiagnostics(runResult).Should().ContainSingle().Which;
+        diagnostic.Id.Should().Be("FEAG008");
+        runResult.Results.SelectMany(static result => result.GeneratedSources).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void StructVoidRequest_AndStructNotification_EmitOverloadsWithoutNullChecks()
+    {
+        const string sources = """
+            using System.Threading;
+            using System.Threading.Tasks;
+
+            namespace Sample
+            {
+                public struct StructVoidRequest : global::RA.Utilities.Feature.Abstractions.IRequest;
+
+                public class StructVoidHandler : global::RA.Utilities.Feature.Abstractions.IRequestHandler<StructVoidRequest>
+                {
+                    public Task HandleAsync(StructVoidRequest request, CancellationToken cancellationToken) => Task.CompletedTask;
+                }
+
+                public struct StructNotification : global::RA.Utilities.Feature.Abstractions.INotification;
+            }
+            """;
+
+        (_, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunMediatorGenerator([sources]);
+
+        string generated = GetGeneratedSource(runResult).ReplaceLineEndings("\n");
+
+        generated.Should().Contain("""
+            Send(global::Sample.StructVoidRequest request, global::System.Threading.CancellationToken cancellationToken = default)
+                    {
+                        global::Sample.StructVoidHandler handler =
+            """.ReplaceLineEndings("\n"));
+        generated.Should().Contain("""
+            Publish(global::Sample.StructNotification notification, global::System.Threading.CancellationToken cancellationToken = default)
+                    {
+                        global::System.Collections.Generic.List<global::RA.Utilities.Feature.Abstractions.INotificationHandler<global::Sample.StructNotification>> handlers =
+            """.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public void MissingHandlers_FallBackToTheHandlerInterface()
+    {
+        const string sources = """
+            namespace Sample
+            {
+                public record OrphanVoid : global::RA.Utilities.Feature.Abstractions.IRequest;
+
+                public record OrphanResponse : global::RA.Utilities.Feature.Abstractions.IRequest<string>;
+            }
+            """;
+
+        (_, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunMediatorGenerator([sources]);
+
+        GetDiagnostics(runResult).Where(static diagnostic => diagnostic.Id == "FEAG007").Should().HaveCount(2);
+
+        string generated = GetGeneratedSource(runResult);
+        generated.Should().Contain("global::RA.Utilities.Feature.Abstractions.IRequestHandler<global::Sample.OrphanResponse, string> handler =");
+        generated.Should().Contain("global::RA.Utilities.Feature.Abstractions.IRequestHandler<global::Sample.OrphanVoid> handler =");
+        generated.Should().Contain("handler.HandleAsync<TContext>(request, c, cancellationToken)");
+    }
+
+    [Fact]
+    public void SameSimpleMessageName_ReportsEachDiagnosticOnce()
+    {
+        const string sources = """
+            namespace First
+            {
+                public class Ambiguous : global::RA.Utilities.Feature.Abstractions.IRequest<int>, global::RA.Utilities.Feature.Abstractions.IRequest<string>;
+            }
+
+            namespace Second
+            {
+                public class Ambiguous : global::RA.Utilities.Feature.Abstractions.IRequest<int>, global::RA.Utilities.Feature.Abstractions.IRequest<string>;
+            }
+
+            namespace Third
+            {
+                public class Orphan : global::RA.Utilities.Feature.Abstractions.IRequest;
+            }
+
+            namespace Fourth
+            {
+                public class Orphan : global::RA.Utilities.Feature.Abstractions.IRequest;
+            }
+            """;
+
+        (_, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunMediatorGenerator([sources]);
+
+        GetDiagnostics(runResult).Should().ContainSingle(diagnostic => diagnostic.Id == "FEAG006");
+        GetDiagnostics(runResult).Should().ContainSingle(diagnostic => diagnostic.Id == "FEAG007");
+    }
+
+    [Fact]
+    public void MixedLargeProject_DictionariesCoverVoidAndNotificationMessages()
+    {
+        (_, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunMediatorGenerator([BuildMixedMessagesSource(17)]);
+
+        GetDiagnostics(runResult).Should().BeEmpty();
+
+        string generated = GetGeneratedSource(runResult);
+        generated.Should().Contain("[typeof(global::Sample.LargeRequest0)] = static (impl, request, cancellationToken) =>");
+        generated.Should().Contain("return BoxAsync(task);");
+        generated.Should().Contain("return global::System.Runtime.CompilerServices.Unsafe.As<global::System.Threading.Tasks.Task<string>, global::System.Threading.Tasks.Task<object?>>(ref task);");
+        generated.Should().Contain("[typeof(global::Sample.LargeVoid1)] = static async (impl, request, cancellationToken) =>");
+        generated.Should().Contain("[typeof(global::Sample.LargeNotification2)] = static (impl, notification, cancellationToken) => impl.Publish((global::Sample.LargeNotification2)notification, cancellationToken),");
+    }
+
+    [Fact]
+    public void GenericHandlerDiagnostics_DoNotDisturbFEAG009Detection()
+    {
+        const string sources = """
+            using System.Threading;
+            using System.Threading.Tasks;
+
+            namespace Sample
+            {
+                public record Ping : global::RA.Utilities.Feature.Abstractions.IRequest<int>;
+
+                public class GenericHandler<T> : global::RA.Utilities.Feature.Abstractions.IRequestHandler<Ping, int>
+                {
+                    public Task<int> HandleAsync(Ping request, CancellationToken cancellationToken) => Task.FromResult(1);
+                }
+
+                public record Note : global::RA.Utilities.Feature.Abstractions.INotification;
+
+                public class NoteHandler : global::RA.Utilities.Feature.Abstractions.INotificationHandler<Note>
+                {
+                    public Task HandleAsync(Note notification, CancellationToken cancellationToken) => Task.CompletedTask;
+                }
+
+                public record Both : global::RA.Utilities.Feature.Abstractions.IRequest, global::RA.Utilities.Feature.Abstractions.IRequest<int>;
+
+                public class BothHandler : global::RA.Utilities.Feature.Abstractions.IRequestHandler<Both>, global::RA.Utilities.Feature.Abstractions.IRequestHandler<Both, int>
+                {
+                    public Task HandleAsync(Both request, CancellationToken cancellationToken) => Task.CompletedTask;
+
+                    public Task<int> HandleAsync(Both request, CancellationToken cancellationToken) => Task.FromResult(1);
+                }
+            }
+            """;
+
+        (_, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunMediatorGenerator([sources]);
+
+        GetDiagnostics(runResult).Should().ContainSingle(diagnostic => diagnostic.Id == "FEAG009");
+    }
+
+    [Fact]
+    public void ReferencedAbstractAndInterfaceMessages_AreExcluded()
+    {
+        const string librarySources = """
+            using System.Threading;
+            using System.Threading.Tasks;
+
+            namespace Lib
+            {
+                public abstract record LibAbstractRequest : global::RA.Utilities.Feature.Abstractions.IRequest<string>;
+
+                public interface LibInterfaceRequest : global::RA.Utilities.Feature.Abstractions.IRequest<string>
+                {
+                }
+
+                public record LibRequest : global::RA.Utilities.Feature.Abstractions.IRequest<string>;
+
+                public class LibHandler : global::RA.Utilities.Feature.Abstractions.IRequestHandler<LibRequest, string>
+                {
+                    public Task<string> HandleAsync(LibRequest request, CancellationToken cancellationToken) => Task.FromResult("ok");
+                }
+            }
+            """;
+
+        MetadataReference library = GeneratorTestHost.CompileToReference([librarySources]);
+
+        (_, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunMediatorGenerator(
+            ["namespace App { public class Entry { } }"],
+            additionalReferences: [library]);
+
+        string generated = GetGeneratedSource(runResult);
+        generated.Should().Contain("Send(global::Lib.LibRequest request");
+        generated.Should().NotContain("LibAbstractRequest");
+        generated.Should().NotContain("LibInterfaceRequest");
+    }
+
+    [Fact]
+    public void ReferencedHandlerWithBothContracts_ReportsFEAG009_WithoutLocation()
+    {
+        const string librarySources = """
+            using System.Threading;
+            using System.Threading.Tasks;
+
+            namespace Lib
+            {
+                public class DualRequest : global::RA.Utilities.Feature.Abstractions.IRequest, global::RA.Utilities.Feature.Abstractions.IRequest<int>
+                {
+                }
+
+                public class DualHandlerBase
+                {
+                    public Task HandleAsync(DualRequest request, CancellationToken cancellationToken) => Task.CompletedTask;
+                }
+
+                public class DualHandler : DualHandlerBase, global::RA.Utilities.Feature.Abstractions.IRequestHandler<DualRequest>, global::RA.Utilities.Feature.Abstractions.IRequestHandler<DualRequest, int>
+                {
+                    public Task<int> HandleAsync(DualRequest request, CancellationToken cancellationToken) => Task.FromResult(1);
+                }
+            }
+            """;
+
+        MetadataReference library = GeneratorTestHost.CompileToReference([librarySources]);
+
+        (_, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunMediatorGenerator(
+            ["namespace App { public class Entry { } }"],
+            additionalReferences: [library]);
+
+        Diagnostic diagnostic = GetDiagnostics(runResult).Should().ContainSingle().Which;
+        diagnostic.Id.Should().Be("FEAG009");
+        diagnostic.Location.Should().Be(Location.None);
+        diagnostic.GetMessage().Should().Contain("Lib.DualRequest");
+    }
+
+    [Fact]
+    public void NoModuleInitializerSupport_ReportsWarning_FEAG001()
+    {
+        const string sources = """
+            using System.Threading;
+            using System.Threading.Tasks;
+
+            namespace Sample
+            {
+                public record Ping : global::RA.Utilities.Feature.Abstractions.IRequest<string>;
+
+                public class PingHandler : global::RA.Utilities.Feature.Abstractions.IRequestHandler<Ping, string>
+                {
+                    public Task<string> HandleAsync(Ping request, CancellationToken cancellationToken) => Task.FromResult("ok");
+                }
+            }
+            """;
+
+        (Compilation OutputCompilation, GeneratorDriverRunResult RunResult)? result =
+            GeneratorTestHost.RunMediatorGeneratorWithoutModuleInitializerSupport(
+                GeneratorTestHost.RuntimeSources,
+                GeneratorTestHost.MinimalMediatorContracts,
+                sources);
+
+        if (result is null)
+        {
+            return;
+        }
+
+        result.Value.RunResult.Diagnostics.Should().ContainSingle(diagnostic => diagnostic.Id == "FEAG001");
+        result.Value.RunResult.Results.SelectMany(static source => source.GeneratedSources).Should().BeEmpty();
     }
 
     private static string GetGeneratedSource(GeneratorDriverRunResult runResult) =>
@@ -434,6 +835,51 @@ public class MediatorementationGeneratorTests
             builder.AppendLine("    {");
             builder.AppendLine($"        public Task<string> HandleAsync(Request{i} request, CancellationToken cancellationToken) => Task.FromResult(\"ok\");");
             builder.AppendLine("    }");
+        }
+
+        builder.AppendLine("}");
+        return builder.ToString();
+    }
+
+    private static string BuildMixedMessagesSource(int count)
+    {
+        var builder = new StringBuilder();
+        builder.AppendLine("using System.Threading;");
+        builder.AppendLine("using System.Threading.Tasks;");
+        builder.AppendLine("namespace Sample");
+        builder.AppendLine("{");
+
+        for (int i = 0; i < count; i++)
+        {
+            switch (i % 3)
+            {
+                case 0:
+                    bool valueTypeResponse = i % 6 == 0;
+                    string responseType = valueTypeResponse ? "int" : "string";
+                    string responseValue = valueTypeResponse ? "1" : "\"ok\"";
+                    builder.AppendLine($"    public record LargeRequest{i} : global::RA.Utilities.Feature.Abstractions.IRequest<{responseType}>;");
+                    builder.AppendLine($"    public class LargeRequest{i}Handler : global::RA.Utilities.Feature.Abstractions.IRequestHandler<LargeRequest{i}, {responseType}>");
+                    builder.AppendLine("    {");
+                    builder.AppendLine($"        public Task<{responseType}> HandleAsync(LargeRequest{i} request, CancellationToken cancellationToken) => Task.FromResult({responseValue});");
+                    builder.AppendLine("    }");
+                    break;
+
+                case 1:
+                    builder.AppendLine($"    public record LargeVoid{i} : global::RA.Utilities.Feature.Abstractions.IRequest;");
+                    builder.AppendLine($"    public class LargeVoid{i}Handler : global::RA.Utilities.Feature.Abstractions.IRequestHandler<LargeVoid{i}>");
+                    builder.AppendLine("    {");
+                    builder.AppendLine($"        public Task HandleAsync(LargeVoid{i} request, CancellationToken cancellationToken) => Task.CompletedTask;");
+                    builder.AppendLine("    }");
+                    break;
+
+                default:
+                    builder.AppendLine($"    public record LargeNotification{i} : global::RA.Utilities.Feature.Abstractions.INotification;");
+                    builder.AppendLine($"    public class LargeNotification{i}Handler : global::RA.Utilities.Feature.Abstractions.INotificationHandler<LargeNotification{i}>");
+                    builder.AppendLine("    {");
+                    builder.AppendLine($"        public Task HandleAsync(LargeNotification{i} notification, CancellationToken cancellationToken) => Task.CompletedTask;");
+                    builder.AppendLine("    }");
+                    break;
+            }
         }
 
         builder.AppendLine("}");

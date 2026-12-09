@@ -3,6 +3,7 @@ using System.Linq;
 using System.Reflection;
 using FluentAssertions;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -227,6 +228,162 @@ public class HandlerRegistrationGeneratorTests
 
         runResult.Diagnostics.Should().BeEmpty();
         runResult.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Behaviors_AreRegisteredTransient_WithoutSelfRegistration()
+    {
+        const string sources = """
+            namespace Sample
+            {
+                public record VoidEvent : global::RA.Utilities.Feature.Abstractions.IRequest;
+
+                public record FanOutEvent : global::RA.Utilities.Feature.Abstractions.INotification;
+
+                public class TraceVoidBehavior : global::RA.Utilities.Feature.Abstractions.IPipelineBehavior<VoidEvent>
+                {
+                    public System.Threading.Tasks.Task HandleAsync(VoidEvent request, global::RA.Utilities.Feature.Models.RequestHandlerDelegate next, System.Threading.CancellationToken cancellationToken) => next();
+                }
+
+                public class TraceNotificationBehavior : global::RA.Utilities.Feature.Abstractions.INotificationBehavior<FanOutEvent>
+                {
+                    public System.Threading.Tasks.Task HandleAsync(FanOutEvent notification, global::RA.Utilities.Feature.Models.NotificationHandlerDelegate next, System.Threading.CancellationToken cancellationToken) => next();
+                }
+            }
+            """;
+
+        (Compilation _, GeneratorDriverRunResult runResult) =
+            GeneratorTestHost.RunGenerator(GeneratorTestHost.RuntimeSources, sources);
+
+        runResult.Diagnostics.Should().BeEmpty();
+        string generated = runResult.Results.Single().GeneratedSources.Single().SourceText.ToString();
+
+        generated.Should().Contain("AddTransient<global::RA.Utilities.Feature.Abstractions.IPipelineBehavior<global::Sample.VoidEvent>, global::Sample.TraceVoidBehavior>(services);");
+        generated.Should().Contain("AddTransient<global::RA.Utilities.Feature.Abstractions.INotificationBehavior<global::Sample.FanOutEvent>, global::Sample.TraceNotificationBehavior>(services);");
+        generated.Should().NotContain("AddTransient<global::Sample.TraceVoidBehavior>(services);");
+        generated.Should().NotContain("AddTransient<global::Sample.TraceNotificationBehavior>(services);");
+    }
+
+    [Fact]
+    public void HandlerImplementingMultipleContracts_IsSelfRegisteredOnce()
+    {
+        const string sources = """
+            namespace Sample
+            {
+                public record FirstRequest : global::RA.Utilities.Feature.Abstractions.IRequest<int>;
+
+                public record SecondRequest : global::RA.Utilities.Feature.Abstractions.IRequest<int>;
+
+                public class MultiHandler : global::RA.Utilities.Feature.Abstractions.IRequestHandler<FirstRequest, int>,
+                    global::RA.Utilities.Feature.Abstractions.IRequestHandler<SecondRequest, int>
+                {
+                    public System.Threading.Tasks.Task<int> HandleAsync(FirstRequest request, System.Threading.CancellationToken cancellationToken) =>
+                        System.Threading.Tasks.Task.FromResult(1);
+
+                    public System.Threading.Tasks.Task<int> HandleAsync(SecondRequest request, System.Threading.CancellationToken cancellationToken) =>
+                        System.Threading.Tasks.Task.FromResult(2);
+                }
+            }
+            """;
+
+        (Compilation _, GeneratorDriverRunResult runResult) =
+            GeneratorTestHost.RunGenerator(GeneratorTestHost.RuntimeSources, sources);
+
+        runResult.Diagnostics.Should().BeEmpty();
+        string generated = runResult.Results.Single().GeneratedSources.Single().SourceText.ToString();
+
+        generated.Split('\n')
+            .Where(static line => line.Contains("AddScoped<global::Sample.MultiHandler>(services);", StringComparison.Ordinal))
+            .Should()
+            .ContainSingle();
+        generated.Should().Contain("AddScoped<global::RA.Utilities.Feature.Abstractions.IRequestHandler<global::Sample.FirstRequest, int>, global::Sample.MultiHandler>(services);");
+        generated.Should().Contain("AddScoped<global::RA.Utilities.Feature.Abstractions.IRequestHandler<global::Sample.SecondRequest, int>, global::Sample.MultiHandler>(services);");
+    }
+
+    [Fact]
+    public void GenericBehavior_ReportsWarning_FEAG010()
+    {
+        const string sources = """
+            namespace Sample
+            {
+                public record BehaviorRequest : global::RA.Utilities.Feature.Abstractions.IRequest;
+
+                public class GenericBehavior<T> : global::RA.Utilities.Feature.Abstractions.IPipelineBehavior<BehaviorRequest>
+                {
+                    public System.Threading.Tasks.Task HandleAsync(BehaviorRequest request, global::RA.Utilities.Feature.Models.RequestHandlerDelegate next, System.Threading.CancellationToken cancellationToken) => next();
+                }
+            }
+            """;
+
+        (Compilation _, GeneratorDriverRunResult runResult) =
+            GeneratorTestHost.RunGenerator(GeneratorTestHost.RuntimeSources, sources);
+
+        runResult.Diagnostics.Should().ContainSingle(diagnostic => diagnostic.Id == "FEAG010");
+        runResult.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void SameSimpleTypeName_ReportsTheDiagnosticOnce()
+    {
+        const string sources = """
+            namespace First
+            {
+                public record Ping : global::RA.Utilities.Feature.Abstractions.IRequest;
+
+                public class GenericHandler<T> : global::RA.Utilities.Feature.Abstractions.IRequestHandler<Ping>
+                {
+                    public System.Threading.Tasks.Task HandleAsync(Ping request, System.Threading.CancellationToken cancellationToken) =>
+                        System.Threading.Tasks.Task.CompletedTask;
+                }
+            }
+
+            namespace Second
+            {
+                public record Ping : global::RA.Utilities.Feature.Abstractions.IRequest;
+
+                public class GenericHandler<T> : global::RA.Utilities.Feature.Abstractions.IRequestHandler<Ping>
+                {
+                    public System.Threading.Tasks.Task HandleAsync(Ping request, System.Threading.CancellationToken cancellationToken) =>
+                        System.Threading.Tasks.Task.CompletedTask;
+                }
+            }
+            """;
+
+        (Compilation _, GeneratorDriverRunResult runResult) =
+            GeneratorTestHost.RunGenerator(GeneratorTestHost.RuntimeSources, sources);
+
+        runResult.Diagnostics.Should().ContainSingle(diagnostic => diagnostic.Id == "FEAG002");
+        runResult.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void SeamDefine_DisablesRegistrationEmission()
+    {
+        CSharpParseOptions parseOptions = new CSharpParseOptions(LanguageVersion.Latest)
+            .WithPreprocessorSymbols(GeneratorTestHost.DisableModuleInitializerDefine);
+
+        (Compilation _, GeneratorDriverRunResult runResult) =
+            GeneratorTestHost.RunGenerator(parseOptions, GeneratorTestHost.RuntimeSources, HandlerSources);
+
+        runResult.Diagnostics.Should().BeEmpty();
+        runResult.Results.Single().GeneratedSources.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void NoModuleInitializerSupport_ReportsWarning_FEAG001()
+    {
+        (Compilation OutputCompilation, GeneratorDriverRunResult RunResult)? result =
+            GeneratorTestHost.RunHandlerGeneratorWithoutModuleInitializerSupport(
+                GeneratorTestHost.RuntimeSources,
+                HandlerSources);
+
+        if (result is null)
+        {
+            return;
+        }
+
+        result.Value.RunResult.Diagnostics.Should().ContainSingle(diagnostic => diagnostic.Id == "FEAG001");
+        result.Value.RunResult.Results.Single().GeneratedSources.Should().BeEmpty();
     }
 
     [Fact]

@@ -10,6 +10,7 @@ using RA.Utilities.Core.Results;
 using RA.Utilities.Dispatcher.Abstractions;
 using RA.Utilities.Dispatcher.Behaviors;
 using RA.Utilities.Dispatcher.Extensions;
+using RA.Utilities.Dispatcher.Models;
 
 namespace RA.Utilities.Dispatcher.Tests;
 
@@ -48,6 +49,87 @@ public class LoggingBehaviorTests
         logger.Entries.Should().Contain(entry => entry.Level == LogLevel.Warning && entry.Message.Contains("[Request Logging] Failed.", StringComparison.Ordinal));
     }
 
+    [Fact]
+    public void ResponseBehavior_Constructor_WithNullLogger_Throws()
+    {
+        Action act = () => _ = new LoggingBehavior<LoggingRequest, string>(null!);
+
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public async Task ResponseBehavior_ContextOverload_LogsAndPassesResultThrough()
+    {
+        var logger = new ListLogger<LoggingBehavior<LoggingRequest, string>>();
+        var behavior = new LoggingBehavior<LoggingRequest, string>(logger);
+        var context = new PipelineContext<LoggingTestContext>();
+
+        Result<string> result = await behavior.HandleAsync<LoggingTestContext>(
+            new LoggingRequest("ping"),
+            received => ValueTask.FromResult(Result.Success(received == context ? "ok" : "wrong")),
+            context,
+            CancellationToken.None);
+
+        result.Value.Should().Be("ok");
+        logger.Entries.Should().Contain(entry => entry.Message.Contains("[Request Logging] Finished.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void VoidBehavior_Constructor_WithNullLogger_Throws()
+    {
+        Action act = () => _ = new LoggingBehavior<VoidLoggingRequest>(null!);
+
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
+    public async Task VoidBehavior_Success_LogsStartAndFinished()
+    {
+        var logger = new ListLogger<LoggingBehavior<VoidLoggingRequest>>();
+        var behavior = new LoggingBehavior<VoidLoggingRequest>(logger);
+
+        Result result = await behavior.HandleAsync(
+            new VoidLoggingRequest(),
+            () => ValueTask.FromResult(Result.Success()),
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        logger.Entries.Should().Contain(entry => entry.Level == LogLevel.Information && entry.Message.Contains("[Request Logging] Start.", StringComparison.Ordinal));
+        logger.Entries.Should().Contain(entry => entry.Level == LogLevel.Information && entry.Message.Contains("[Request Logging] Finished.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task VoidBehavior_Failure_LogsWarning()
+    {
+        var logger = new ListLogger<LoggingBehavior<VoidLoggingRequest>>();
+        var behavior = new LoggingBehavior<VoidLoggingRequest>(logger);
+
+        Result result = await behavior.HandleAsync(
+            new VoidLoggingRequest(),
+            () => ValueTask.FromResult(Result.Failure(new NotFoundException("VoidLoggingRequest", "none"))),
+            CancellationToken.None);
+
+        result.IsFailure.Should().BeTrue();
+        logger.Entries.Should().Contain(entry => entry.Level == LogLevel.Warning && entry.Message.Contains("[Request Logging] Failed.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task VoidBehavior_ContextOverload_RunsThePipeline()
+    {
+        var logger = new ListLogger<LoggingBehavior<VoidLoggingRequest>>();
+        var behavior = new LoggingBehavior<VoidLoggingRequest>(logger);
+        var context = new PipelineContext<LoggingTestContext>();
+
+        Result result = await behavior.HandleAsync<LoggingTestContext>(
+            new VoidLoggingRequest(),
+            received => ValueTask.FromResult(received == context ? Result.Success() : Result.Failure(new InvalidOperationException("wrong context"))),
+            context,
+            CancellationToken.None);
+
+        result.IsSuccess.Should().BeTrue();
+        logger.Entries.Should().Contain(entry => entry.Message.Contains("[Request Logging] Finished.", StringComparison.Ordinal));
+    }
+
     private static ServiceProvider CreateProvider(ListLogger<LoggingBehavior<LoggingRequest, string>> logger)
     {
         var services = new ServiceCollection();
@@ -83,6 +165,19 @@ public class FailingLoggingHandler : IRequestHandler<FailingLoggingRequest, stri
 {
     public ValueTask<Result<string>> HandleAsync(FailingLoggingRequest request, CancellationToken cancellationToken) =>
         ValueTask.FromResult(Result.Failure<string>(new NotFoundException("FailingLoggingRequest", "none")));
+}
+
+public record VoidLoggingRequest : IRequest;
+
+public class VoidLoggingHandler : IRequestHandler<VoidLoggingRequest>
+{
+    public ValueTask<Result> HandleAsync(VoidLoggingRequest request, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Result.Success());
+}
+
+public class LoggingTestContext
+{
+    public string? CorrelationId { get; set; }
 }
 
 /// <summary>

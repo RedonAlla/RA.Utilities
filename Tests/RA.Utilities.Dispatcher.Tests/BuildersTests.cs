@@ -1,10 +1,14 @@
+using System.Threading;
+using System.Threading.Tasks;
 using FluentAssertions;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
+using RA.Utilities.Core.Results;
 using RA.Utilities.Dispatcher.Abstractions;
 using RA.Utilities.Dispatcher.Behaviors;
 using RA.Utilities.Dispatcher.Builders;
 using RA.Utilities.Dispatcher.Extensions;
+using RA.Utilities.Dispatcher.Models;
 
 namespace RA.Utilities.Dispatcher.Tests;
 
@@ -65,6 +69,24 @@ public class BuildersTests
     }
 
     [Fact]
+    public void AddDecoration_AndAddValidator_OnVoidBuilder_RegisterTransientServices()
+    {
+        var services = new ServiceCollection();
+
+        DispatcherBuilder<VoidPassthroughRequest> builder =
+            services.AddDispatcher<VoidPassthroughRequest, VoidPassthroughHandler>();
+        DispatcherBuilder<VoidPassthroughRequest> chained = builder
+            .AddDecoration<VoidPassthroughBehavior>()
+            .AddValidator<VoidPassthroughValidator>();
+
+        builder.Services.Should().BeSameAs(services);
+        chained.Should().BeSameAs(builder);
+        services.Should().ContainSingle(IsDescriptor<IPipelineBehavior<VoidPassthroughRequest>, VoidPassthroughBehavior>(ServiceLifetime.Transient));
+        services.Should().ContainSingle(IsDescriptor<IValidator<VoidPassthroughRequest>, VoidPassthroughValidator>(ServiceLifetime.Transient));
+        services.Should().ContainSingle(IsDescriptor<IPipelineBehavior<VoidPassthroughRequest>, ValidationBehavior<VoidPassthroughRequest>>(ServiceLifetime.Transient));
+    }
+
+    [Fact]
     public void AddNotification_AddHandler_AddDecoration_RegisterTransientServices()
     {
         var services = new ServiceCollection();
@@ -85,4 +107,14 @@ public class BuildersTests
             descriptor.ServiceType == typeof(TService)
             && descriptor.ImplementationType == typeof(TImplementation)
             && descriptor.Lifetime == lifetime;
+}
+
+public class VoidPassthroughBehavior : IPipelineBehavior<VoidPassthroughRequest>
+{
+    public ValueTask<Result> HandleAsync(VoidPassthroughRequest request, RequestHandlerDelegate next, CancellationToken cancellationToken) =>
+        next();
+}
+
+public class VoidPassthroughValidator : AbstractValidator<VoidPassthroughRequest>
+{
 }

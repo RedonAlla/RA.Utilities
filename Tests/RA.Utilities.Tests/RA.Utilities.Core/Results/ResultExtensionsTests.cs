@@ -418,6 +418,34 @@ public class ResultExtensionsTests
         failureFuncCalled.Should().BeTrue();
     }
 
+    [Fact]
+    public void Match_Action_ShouldInvokeTheMatchingAction()
+    {
+        // Arrange
+        var successResult = Result.Success();
+        var failureResult = Result.Failure(_exception);
+        bool successCalled = false;
+        Exception? observedException = null;
+
+        Action success = () => successCalled = true;
+        Action<Exception> failure = ex => observedException = ex;
+
+        // Act
+        successResult.Match(success, failure);
+
+        // Assert
+        successCalled.Should().BeTrue();
+        observedException.Should().BeNull();
+
+        // Act 2
+        successCalled = false;
+        failureResult.Match(success, failure);
+
+        // Assert 2
+        successCalled.Should().BeFalse();
+        observedException.Should().BeSameAs(_exception);
+    }
+
     #endregion
 
     #region OnSuccessAsync
@@ -987,6 +1015,27 @@ public class ResultExtensionsTests
         // Assert
         receivedValue.Should().BeNull();
         returnedResult.IsSuccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task BindAsync_ShouldPropagateFailure_WhenResultIsFailure()
+    {
+        // Arrange
+        var result = Result.Failure(_exception);
+        bool bindExecuted = false;
+
+        // Act
+        Result returnedResult = await result.BindAsync(async () =>
+        {
+            await Task.Delay(1);
+            bindExecuted = true;
+            return Result.Success();
+        });
+
+        // Assert
+        bindExecuted.Should().BeFalse();
+        returnedResult.IsFailure.Should().BeTrue();
+        returnedResult.Exception.Should().BeSameAs(_exception);
     }
 
     #endregion
