@@ -281,6 +281,86 @@ public class BaseHttpClientTests
     }
 
     /// <summary>
+    /// Verifies that constructing the client without settings throws.
+    /// </summary>
+    [Fact]
+    public void Constructor_WithNullSettings_ShouldThrowArgumentNullException()
+    {
+        // Arrange
+        using var httpClient = new HttpClient();
+
+        // Act
+        Action act = () => _ = new BaseHttpClient(httpClient, null!);
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>().WithParameterName("settings");
+    }
+
+    /// <summary>
+    /// Verifies that constructing the client without an <see cref="HttpClient"/> throws.
+    /// </summary>
+    [Fact]
+    public void Constructor_WithNullHttpClient_ShouldThrowArgumentNullException()
+    {
+        // Arrange
+        Microsoft.Extensions.Options.IOptions<IIntegrationSettings> settings =
+            Microsoft.Extensions.Options.Options.Create<IIntegrationSettings>(new TestIntegrationSettings());
+
+        // Act
+        Action act = () => _ = new BaseHttpClient(null!, settings);
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>().WithParameterName("httpClient");
+    }
+
+    /// <summary>
+    /// Verifies that the typed DELETE overload sends a DELETE request and deserializes the response.
+    /// </summary>
+    [Fact]
+    public async Task DeleteAsync_WithResponseType_ShouldDeserializeResponse()
+    {
+        // Arrange
+        using var context = new TestClientContext(
+            new StubHttpMessageHandler { ResponseBody = """{"id": 4, "name": "deleted"}""" });
+
+        // Act
+        Product? product = await context.Client.DeleteAsync<Product>(
+            "products/4",
+            new ProductQuery { CategoryId = 4 });
+
+        // Assert
+        context.Handler.Method.Should().Be(HttpMethod.Delete);
+        GetRequestUri(context).Should().Be("https://api.example.com/v1/products/4?CategoryId=4");
+
+        Assert.NotNull(product);
+        product.Name.Should().Be("deleted");
+    }
+
+    /// <summary>
+    /// Verifies that the typed PUT overload sends a JSON body and deserializes the response.
+    /// </summary>
+    [Fact]
+    public async Task PutAsync_WithResponseType_ShouldSendJsonBodyAndDeserializeResponse()
+    {
+        // Arrange
+        using var context = new TestClientContext(
+            new StubHttpMessageHandler { ResponseBody = """{"id": 8, "name": "saved"}""" });
+
+        // Act
+        Product? product = await context.Client.PutAsync<Product, Product>(
+            "products/8",
+            new Product { Id = 8, Name = "draft" });
+
+        // Assert
+        context.Handler.Method.Should().Be(HttpMethod.Put);
+        GetRequestUri(context).Should().Be("https://api.example.com/v1/products/8");
+        context.Handler.Body.Should().Contain("\"name\": \"draft\"");
+
+        Assert.NotNull(product);
+        product.Name.Should().Be("saved");
+    }
+
+    /// <summary>
     /// Gets the request URI captured by the stub handler as it was constructed.
     /// </summary>
     /// <param name="context">The test context.</param>
