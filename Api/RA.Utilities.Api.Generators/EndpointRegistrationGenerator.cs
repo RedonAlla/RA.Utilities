@@ -192,21 +192,14 @@ public sealed class EndpointRegistrationGenerator : IIncrementalGenerator
         SemanticModel semanticModel,
         CancellationToken cancellationToken)
     {
-        IPropertySymbol? groupNameProperty = typeSymbol.GetMembers(KnownMetadataNames.GroupNameMember)
+        // HasPublicStaticMember already proved a public static property of this name exists.
+        IPropertySymbol groupNameProperty = typeSymbol.GetMembers(KnownMetadataNames.GroupNameMember)
             .OfType<IPropertySymbol>()
-            .FirstOrDefault(property => property.IsStatic && property.DeclaredAccessibility == Accessibility.Public);
-
-        if (groupNameProperty is null)
-        {
-            return null;
-        }
+            .First(property => property.DeclaredAccessibility == Accessibility.Public);
 
         foreach (SyntaxReference reference in groupNameProperty.DeclaringSyntaxReferences)
         {
-            if (reference.GetSyntax(cancellationToken) is not PropertyDeclarationSyntax declaration)
-            {
-                continue;
-            }
+            var declaration = (PropertyDeclarationSyntax)reference.GetSyntax(cancellationToken);
 
             ExpressionSyntax? valueExpression = GetValueExpression(declaration);
             if (valueExpression is null)
@@ -240,7 +233,8 @@ public sealed class EndpointRegistrationGenerator : IIncrementalGenerator
             return declaration.Initializer.Value;
         }
 
-        AccessorDeclarationSyntax? getter = declaration.AccessorList?.Accessors
+        // A property without an expression body or initializer always has an accessor list.
+        AccessorDeclarationSyntax? getter = declaration.AccessorList!.Accessors
             .FirstOrDefault(accessor => accessor.IsKind(SyntaxKind.GetAccessorDeclaration));
         if (getter?.ExpressionBody is not null)
         {

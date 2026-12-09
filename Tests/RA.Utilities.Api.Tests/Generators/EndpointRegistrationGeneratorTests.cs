@@ -435,4 +435,418 @@ public class EndpointRegistrationGeneratorTests
         runResult.Results[0].Diagnostics.Should().BeEmpty();
         outputCompilation.GetDiagnostics().Should().NotContain(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
     }
+
+    /// <summary>
+    /// Verifies that the generator emits nothing when the compilation does not reference the runtime
+    /// contracts at all.
+    /// </summary>
+    [Fact]
+    public void WithoutRuntimeContracts_ShouldNotGenerateSource()
+    {
+        // Act
+        (Compilation _, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGeneratorWithoutRuntimePackage(
+            "internal sealed class Plain { }");
+
+        // Assert
+        runResult.Results[0].GeneratedSources.Should().BeEmpty();
+        runResult.Results[0].Diagnostics.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Verifies that the generator emits nothing when only one of the two runtime contracts is present.
+    /// </summary>
+    [Fact]
+    public void WithoutEndpointContract_ShouldNotGenerateSource()
+    {
+        // Arrange
+        const string groupContractOnly = """
+            namespace RA.Utilities.Api.Abstractions
+            {
+                public interface IEndpointGroup
+                {
+                    static abstract string GroupName { get; }
+                }
+            }
+            """;
+
+        // Act
+        (Compilation _, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGeneratorWithoutRuntimePackage(groupContractOnly);
+
+        // Assert
+        runResult.Results[0].GeneratedSources.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Verifies that declarations with a base list that can never implement the contracts (interfaces)
+    /// are ignored.
+    /// </summary>
+    [Fact]
+    public void InterfaceWithBaseList_ShouldBeIgnored()
+    {
+        // Arrange
+        const string source = """
+            namespace Sample;
+
+            internal interface IExtendedContract : RA.Utilities.Api.Abstractions.IEndpoint
+            {
+            }
+            """;
+
+        // Act
+        (Compilation _, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.RuntimeSources,
+            source);
+
+        // Assert
+        string generatedSource = runResult.Results[0].GeneratedSources[0].SourceText.ToString();
+
+        generatedSource.Should().NotContain("AddGroup");
+        generatedSource.Should().NotContain("GetGroup");
+        runResult.Results[0].Diagnostics.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Verifies that abstract and static implementations are never registered.
+    /// </summary>
+    [Fact]
+    public void AbstractAndStaticImplementations_ShouldBeIgnored()
+    {
+        // Arrange
+        const string source = """
+            using Microsoft.AspNetCore.Builder;
+
+            namespace Sample;
+
+            internal abstract class AbstractGroup : RA.Utilities.Api.Abstractions.IEndpointGroup
+            {
+                public static string GroupName => "Todos";
+                public static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapGroup(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => app.MapGroup("api/todos");
+            }
+
+            internal static class StaticEndpoint : RA.Utilities.Api.Abstractions.IEndpoint
+            {
+                public static string GroupName => "Todos";
+                public static void MapEndpoint(Microsoft.AspNetCore.Routing.RouteGroupBuilder group, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => group.MapGet("/", () => "[]");
+            }
+            """;
+
+        // Act
+        (Compilation _, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.RuntimeSources,
+            source);
+
+        // Assert
+        string generatedSource = runResult.Results[0].GeneratedSources[0].SourceText.ToString();
+
+        generatedSource.Should().NotContain("AbstractGroup");
+        generatedSource.Should().NotContain("StaticEndpoint");
+        runResult.Results[0].Diagnostics.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Verifies that struct implementations are registered alongside class implementations.
+    /// </summary>
+    [Fact]
+    public void StructImplementation_ShouldBeRegistered()
+    {
+        // Arrange
+        const string source = """
+            using Microsoft.AspNetCore.Builder;
+
+            namespace Sample;
+
+            internal readonly struct StructEndpoint : RA.Utilities.Api.Abstractions.IEndpoint
+            {
+                public static string GroupName => typeof(StructEndpoint).Name;
+                public static void MapEndpoint(Microsoft.AspNetCore.Routing.RouteGroupBuilder group, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => group.MapGet("/", () => "[]");
+            }
+            """;
+
+        // Act
+        (Compilation _, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.RuntimeSources,
+            source);
+
+        // Assert
+        string generatedSource = runResult.Results[0].GeneratedSources[0].SourceText.ToString();
+
+        generatedSource.Should().Contain("global::Sample.StructEndpoint.MapEndpoint");
+        runResult.Results[0].Diagnostics.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Verifies that types declared outside a namespace are referenced with the <c>global::</c> prefix only.
+    /// </summary>
+    [Fact]
+    public void GlobalNamespaceTypes_ShouldBeRegisteredWithGlobalQualifiedName()
+    {
+        // Arrange
+        const string source = """
+            using Microsoft.AspNetCore.Builder;
+
+            internal sealed class GlobalGroup : RA.Utilities.Api.Abstractions.IEndpointGroup
+            {
+                public static string GroupName => "Global";
+                public static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapGroup(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => app.MapGroup("api/global");
+            }
+
+            internal sealed class GlobalEndpoint : RA.Utilities.Api.Abstractions.IEndpoint
+            {
+                public static string GroupName => "Global";
+                public static void MapEndpoint(Microsoft.AspNetCore.Routing.RouteGroupBuilder group, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => group.MapGet("/", () => "[]");
+            }
+            """;
+
+        // Act
+        (Compilation _, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.RuntimeSources,
+            source);
+
+        // Assert
+        string generatedSource = runResult.Results[0].GeneratedSources[0].SourceText.ToString();
+
+        generatedSource.Should().Contain("AddGroup(groups, global::GlobalGroup.GroupName, global::GlobalGroup.MapGroup(builder, apiVersionSet));");
+        generatedSource.Should().Contain("global::GlobalEndpoint.MapEndpoint");
+        runResult.Results[0].Diagnostics.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Verifies that every way of not declaring the static members implicitly (wrong member kind,
+    /// instance members) is reported with EPMG005.
+    /// </summary>
+    [Fact]
+    public void MissingImplicitStaticMembers_ShouldReportDiagnosticForEachVariant()
+    {
+        // Arrange
+        const string source = """
+            using Microsoft.AspNetCore.Builder;
+
+            namespace Sample;
+
+            internal sealed class FieldGroupName : RA.Utilities.Api.Abstractions.IEndpointGroup
+            {
+                public const string GroupName = "Todos";
+                public static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapGroup(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => app.MapGroup("api/todos");
+            }
+
+            internal sealed class InstanceGroupName : RA.Utilities.Api.Abstractions.IEndpointGroup
+            {
+                public string GroupName => "Todos";
+                public static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapGroup(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => app.MapGroup("api/todos");
+            }
+
+            internal sealed class PropertyMapGroup : RA.Utilities.Api.Abstractions.IEndpointGroup
+            {
+                public static string GroupName => "Todos";
+                public static int MapGroup => 0;
+            }
+
+            internal sealed class InstanceMapGroup : RA.Utilities.Api.Abstractions.IEndpointGroup
+            {
+                public static string GroupName => "Todos";
+                public void MapGroup(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => app.MapGroup("api/todos");
+            }
+            """;
+
+        // Act
+        (Compilation _, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.RuntimeSources,
+            source);
+
+        // Assert
+        runResult.Results[0].Diagnostics.Should().HaveCount(4)
+            .And.OnlyContain(diagnostic => diagnostic.Id == "EPMG005");
+    }
+
+    /// <summary>
+    /// Verifies that constant group names are resolved from the initializer and from every getter form.
+    /// </summary>
+    [Fact]
+    public void InitializerAndAccessorForms_ShouldResolveConstantGroupName()
+    {
+        // Arrange
+        const string source = """
+            using Microsoft.AspNetCore.Builder;
+
+            namespace Sample;
+
+            internal sealed class InitializerGroup : RA.Utilities.Api.Abstractions.IEndpointGroup
+            {
+                public static string GroupName { get; } = "Initializer";
+                public static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapGroup(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => app.MapGroup("api/initializer");
+            }
+
+            internal sealed class BlockGetterGroup : RA.Utilities.Api.Abstractions.IEndpointGroup
+            {
+                public static string GroupName { get { return "BlockGetter"; } }
+                public static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapGroup(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => app.MapGroup("api/block");
+            }
+
+            internal sealed class ExpressionBodiedGetterGroup : RA.Utilities.Api.Abstractions.IEndpointGroup
+            {
+                public static string GroupName { get => "ExpressionBodied"; }
+                public static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapGroup(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => app.MapGroup("api/expression");
+            }
+            """;
+
+        // Act
+        (Compilation _, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.RuntimeSources,
+            source);
+
+        // Assert
+        runResult.Results[0].Diagnostics.Should().BeEmpty();
+        runResult.Results[0].GeneratedSources[0].SourceText.ToString().Should()
+            .Contain("global::Sample.InitializerGroup.MapGroup")
+            .And.Contain("global::Sample.BlockGetterGroup.MapGroup")
+            .And.Contain("global::Sample.ExpressionBodiedGetterGroup.MapGroup");
+    }
+
+    /// <summary>
+    /// Verifies that group name properties without a readable constant declaration (auto property,
+    /// set-only property, getter without a return statement) are treated as run-time resolved and are
+    /// not validated at compile time.
+    /// </summary>
+    [Fact]
+    public void NonConstantGroupNameForms_ShouldNotBeValidated()
+    {
+        // Arrange
+        const string source = """
+            using Microsoft.AspNetCore.Builder;
+
+            namespace Sample;
+
+            internal sealed class AutoPropertyGroup : RA.Utilities.Api.Abstractions.IEndpointGroup
+            {
+                static AutoPropertyGroup() => GroupName = "AutoProperty";
+                public static string GroupName { get; set; }
+                public static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapGroup(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => app.MapGroup("api/auto");
+            }
+
+            internal sealed class WriteOnlyGroup : RA.Utilities.Api.Abstractions.IEndpointGroup
+            {
+                public static string GroupName { set { } }
+                public static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapGroup(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => app.MapGroup("api/write-only");
+            }
+
+            internal sealed class ThrowingGetterGroup : RA.Utilities.Api.Abstractions.IEndpointGroup
+            {
+                public static string GroupName { get { throw new System.NotSupportedException(); } }
+                public static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapGroup(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => app.MapGroup("api/throwing");
+            }
+
+            internal sealed class NullNameGroup : RA.Utilities.Api.Abstractions.IEndpointGroup
+            {
+                public static string GroupName => null!;
+                public static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapGroup(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => app.MapGroup("api/null");
+            }
+
+            internal sealed class EmptyNameGroup : RA.Utilities.Api.Abstractions.IEndpointGroup
+            {
+                public static string GroupName => "";
+                public static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapGroup(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => app.MapGroup("api/empty");
+            }
+            """;
+
+        // Act
+        (Compilation _, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.RuntimeSources,
+            source);
+
+        // Assert
+        runResult.Results[0].Diagnostics.Should().BeEmpty();
+        runResult.Results[0].GeneratedSources[0].SourceText.ToString().Should()
+            .Contain("global::Sample.AutoPropertyGroup.MapGroup")
+            .And.Contain("global::Sample.WriteOnlyGroup.MapGroup")
+            .And.Contain("global::Sample.ThrowingGetterGroup.MapGroup")
+            .And.Contain("global::Sample.NullNameGroup.MapGroup")
+            .And.Contain("global::Sample.EmptyNameGroup.MapGroup");
+    }
+
+    /// <summary>
+    /// Verifies that the group name constant is resolved from a declaration in a different file of a
+    /// partial type.
+    /// </summary>
+    [Fact]
+    public void PartialType_ShouldResolveConstantGroupNameDeclaredInAnotherFile()
+    {
+        // Arrange
+        const string declarationPart = """
+            using Microsoft.AspNetCore.Builder;
+
+            namespace Sample;
+
+            internal sealed partial class SplitGroup : RA.Utilities.Api.Abstractions.IEndpointGroup
+            {
+                public static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapGroup(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => app.MapGroup("api/split");
+            }
+            """;
+
+        const string memberPart = """
+            namespace Sample;
+
+            internal sealed partial class SplitGroup
+            {
+                public static string GroupName => "Split";
+            }
+
+            internal sealed class GetSplitEndpoint : RA.Utilities.Api.Abstractions.IEndpoint
+            {
+                public static string GroupName => "Split";
+                public static void MapEndpoint(Microsoft.AspNetCore.Routing.RouteGroupBuilder group, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => group.MapGet("/", () => "[]");
+            }
+            """;
+
+        // Act
+        (Compilation _, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.RuntimeSources,
+            declarationPart,
+            memberPart);
+
+        // Assert: the endpoint's constant name matches the group's name from the other file.
+        runResult.Results[0].Diagnostics.Should().BeEmpty();
+    }
+
+    /// <summary>
+    /// Verifies that an explicit interface implementation sharing the member name with a public static
+    /// member does not hide the public member from constant resolution.
+    /// </summary>
+    [Fact]
+    public void ExplicitMemberAlongsidePublicMember_ShouldUsePublicMember()
+    {
+        // Arrange
+        const string source = """
+            using Microsoft.AspNetCore.Builder;
+
+            namespace Sample;
+
+            public interface IOtherContract
+            {
+                static abstract string GroupName { get; }
+            }
+
+            internal sealed class DualGroup : RA.Utilities.Api.Abstractions.IEndpointGroup, IOtherContract
+            {
+                static string IOtherContract.GroupName => "Other";
+                public static string GroupName => "Todos";
+                public static Microsoft.AspNetCore.Routing.RouteGroupBuilder MapGroup(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder app, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => app.MapGroup("api/todos");
+            }
+
+            internal sealed class GetTodosEndpoint : RA.Utilities.Api.Abstractions.IEndpoint
+            {
+                public static string GroupName => "Todos";
+                public static void MapEndpoint(Microsoft.AspNetCore.Routing.RouteGroupBuilder group, Asp.Versioning.Builder.ApiVersionSet? apiVersionSet = null) => group.MapGet("/", () => "[]");
+            }
+            """;
+
+        // Act
+        (Compilation _, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.RuntimeSources,
+            source);
+
+        // Assert
+        runResult.Results[0].Diagnostics.Should().BeEmpty();
+        runResult.Results[0].GeneratedSources[0].SourceText.ToString().Should()
+            .Contain("AddGroup(groups, global::Sample.DualGroup.GroupName");
+    }
 }

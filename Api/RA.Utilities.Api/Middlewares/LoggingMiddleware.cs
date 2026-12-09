@@ -84,7 +84,10 @@ public class LoggingMiddleware(
                 context.Request.Method, context.Request.Path, stopwatch.Elapsed.TotalMilliseconds
             );
 
+            // Response logging may have consumed the buffer; rewind so the client still receives it.
+            responseBody.Position = 0;
             await responseBody.CopyToAsync(originalBodyStream, context.RequestAborted);
+            context.Response.Body = originalBodyStream;
         }
     }
 

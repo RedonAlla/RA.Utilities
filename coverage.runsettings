@@ -6,7 +6,7 @@
         <Configuration>
           <!-- Source-generator output cannot be exercised directly by tests; exclude it
                so coverage reflects authored code only. -->
-          <ExcludeByFile>**/RegexGenerator.g.cs,**/OpenApiXmlCommentSupport.generated.cs</ExcludeByFile>
+          <ExcludeByFile>**/RegexGenerator.g.cs,**/OpenApiXmlCommentSupport.generated.cs,**/HttpLoggingJsonContext*.g.cs</ExcludeByFile>
         </Configuration>
       </DataCollector>
     </DataCollectors>

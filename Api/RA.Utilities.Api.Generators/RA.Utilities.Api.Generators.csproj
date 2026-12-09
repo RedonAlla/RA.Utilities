@@ -26,4 +26,8 @@
     <PackageReference Include="Microsoft.CodeAnalysis.Analyzers" PrivateAssets="all" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="RA.Utilities.Api.Tests" />
+  </ItemGroup>
+
 </Project>

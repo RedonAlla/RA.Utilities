@@ -48,9 +48,23 @@ internal static class GeneratorTestHost
     /// </summary>
     /// <param name="sources">The input sources, including the runtime contracts and the endpoint types.</param>
     /// <returns>The output compilation and the driver run result.</returns>
-    public static (Compilation OutputCompilation, GeneratorDriverRunResult RunResult) RunGenerator(params string[] sources)
+    public static (Compilation OutputCompilation, GeneratorDriverRunResult RunResult) RunGenerator(params string[] sources) =>
+        RunGeneratorCore(includeRuntimePackageReferences: true, sources);
+
+    /// <summary>
+    /// Runs the generator over the given sources with every <c>RA.Utilities.Api</c> metadata reference
+    /// removed, simulating an analyzer used without the runtime package.
+    /// </summary>
+    /// <param name="sources">The input sources, which may declare their own contract types.</param>
+    /// <returns>The output compilation and the driver run result.</returns>
+    public static (Compilation OutputCompilation, GeneratorDriverRunResult RunResult) RunGeneratorWithoutRuntimePackage(params string[] sources) =>
+        RunGeneratorCore(includeRuntimePackageReferences: false, sources);
+
+    private static (Compilation OutputCompilation, GeneratorDriverRunResult RunResult) RunGeneratorCore(
+        bool includeRuntimePackageReferences,
+        string[] sources)
     {
-        Compilation compilation = CreateCompilation(sources);
+        Compilation compilation = CreateCompilation(sources, includeRuntimePackageReferences);
 
         GeneratorDriver driver = CSharpGeneratorDriver.Create(new EndpointRegistrationGenerator().AsSourceGenerator());
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out Compilation outputCompilation, out _);
@@ -85,15 +99,16 @@ internal static class GeneratorTestHost
     /// <c>Microsoft.AspNetCore.Routing</c>, which the generated code and the inlined contracts need).
     /// </summary>
     /// <param name="sources">The input sources.</param>
+    /// <param name="includeRuntimePackageReferences">Whether to reference the <c>RA.Utilities.Api</c> assemblies.</param>
     /// <returns>The compilation.</returns>
-    private static CSharpCompilation CreateCompilation(string[] sources)
+    private static CSharpCompilation CreateCompilation(string[] sources, bool includeRuntimePackageReferences)
     {
         SyntaxTree[] syntaxTrees = sources.Select(source => CSharpSyntaxTree.ParseText(source)).ToArray();
 
         return CSharpCompilation.Create(
             "RA.Utilities.Api.Generators.TestAssembly",
             syntaxTrees,
-            GetMetadataReferences(),
+            GetMetadataReferences(includeRuntimePackageReferences),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
     }
 
@@ -101,8 +116,9 @@ internal static class GeneratorTestHost
     /// Gets the metadata references for the in-memory compilation: all trusted platform assemblies
     /// (the runtime implementation assemblies).
     /// </summary>
+    /// <param name="includeRuntimePackageReferences">Whether to include the <c>RA.Utilities.Api</c> assemblies.</param>
     /// <returns>The metadata references.</returns>
-    private static IEnumerable<MetadataReference> GetMetadataReferences()
+    private static IEnumerable<MetadataReference> GetMetadataReferences(bool includeRuntimePackageReferences)
     {
         string trustedPlatformAssemblies = (string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!;
 
@@ -112,6 +128,12 @@ internal static class GeneratorTestHost
             // the list can contain non-managed files.
             if (path.Contains("Microsoft.NETCore.App.Ref", StringComparison.Ordinal)
                 || path.Contains("Microsoft.AspNetCore.App.Ref", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            if (!includeRuntimePackageReferences
+                && Path.GetFileNameWithoutExtension(path).StartsWith("RA.Utilities.Api", StringComparison.Ordinal))
             {
                 continue;
             }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -15,6 +16,16 @@ namespace RA.Utilities.Tests.RA.Utilities.Api.Middlewares;
 /// </summary>
 public class DefaultHeadersMiddlewareTests
 {
+    [Fact]
+    public void Constructor_WithNullOptions_ShouldThrow()
+    {
+        // Act
+        Action act = () => _ = new DefaultHeadersMiddleware(null!);
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>();
+    }
+
     private static DefaultHttpContext CreateContext(string path = "/api/test")
     {
         var context = new DefaultHttpContext();
@@ -333,5 +344,38 @@ public class DefaultHeadersMiddlewareTests
 
         // Assert
         nextCalled.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WithEmptyRequestPath_ShouldNotTreatItAsIgnored()
+    {
+        // Arrange
+        DefaultHeadersMiddleware middleware = CreateMiddleware();
+        var context = new DefaultHttpContext();
+        context.Response.Body = new MemoryStream();
+
+        // Act
+        await middleware.InvokeAsync(context, _ => Task.CompletedTask);
+
+        // Assert
+        context.Response.StatusCode.Should().Be(StatusCodes.Status200OK);
+        context.Response.Headers.Should().ContainKey("x-request-id");
+    }
+
+    [Fact]
+    public async Task InvokeAsync_WithNonMatchingIgnorePrefix_ShouldEnforceHeaders()
+    {
+        // Arrange
+        var options = new DefaultHeadersOptions();
+        options.PathsToIgnore.Add("/health");
+        DefaultHeadersMiddleware middleware = CreateMiddleware(options);
+        DefaultHttpContext context = CreateContext("/api/test");
+
+        // Act
+        await middleware.InvokeAsync(context, _ => Task.CompletedTask);
+
+        // Assert
+        context.Response.StatusCode.Should().Be(StatusCodes.Status200OK);
+        context.Response.Headers.Should().ContainKey("x-request-id");
     }
 }
