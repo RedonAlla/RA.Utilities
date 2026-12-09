@@ -79,6 +79,20 @@ public class HealthChecksDocumentTransformerTests
     }
 
     [Fact]
+    public async Task TransformAsync_WithNullPaths_ShouldInitializePaths()
+    {
+        // Arrange
+        var transformer = new HealthChecksDocumentTransformer();
+        var document = new OpenApiDocument { Paths = null! };
+
+        // Act
+        await transformer.TransformAsync(document, OpenApiTestHelpers.CreateDocumentContext(), default);
+
+        // Assert
+        document.Paths.Should().ContainKeys("/health", "/alive");
+    }
+
+    [Fact]
     public async Task TransformAsync_WithNullDocument_ShouldThrow()
     {
         // Arrange

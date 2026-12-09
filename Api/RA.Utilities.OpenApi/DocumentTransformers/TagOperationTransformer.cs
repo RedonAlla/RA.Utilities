@@ -33,7 +33,7 @@ internal sealed class TagOperationTransformer : IOpenApiDocumentTransformer
     /// <returns>A <see cref="Task"/> that completes when the transformation is finished.</returns>
     public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
     {
-        if (_tagDetails is null || _tagDetails.Count == 0)
+        if (_tagDetails.Count == 0)
         {
             return Task.CompletedTask;
         }

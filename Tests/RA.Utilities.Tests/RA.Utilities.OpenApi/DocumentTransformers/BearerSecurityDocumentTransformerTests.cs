@@ -123,6 +123,39 @@ public class BearerSecurityDocumentTransformerTests
         operation.Security.Should().BeNull();
     }
 
+    [Fact]
+    public async Task TransformAsync_WithNullContext_ShouldDoNothing()
+    {
+        // Arrange
+        var transformer = new BearerSecurityDocumentTransformer();
+        OpenApiDocument document = OpenApiTestHelpers.CreateDocumentWithGetOperation();
+
+        // Act
+        await transformer.TransformAsync(document, null!, default);
+
+        // Assert
+        document.Components!.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TransformAsync_WithNullOperations_ShouldSkipIt()
+    {
+        // Arrange
+        var transformer = new BearerSecurityDocumentTransformer();
+        OpenApiDocument document = OpenApiTestHelpers.CreateDocumentWithGetOperation();
+        OpenApiOperation operation = document.Paths["/api/test"].Operations![HttpMethod.Get];
+        document.Paths["/no-operations"] = new OpenApiPathItem { Operations = null! };
+
+        using ServiceProvider provider = CreateProviderWithSchemes("Bearer");
+
+        // Act
+        await transformer.TransformAsync(document, OpenApiTestHelpers.CreateDocumentContext(provider), default);
+
+        // Assert
+        document.Components!.SecuritySchemes.Should().ContainKey("Bearer");
+        operation.Security.Should().ContainSingle();
+    }
+
     private static ServiceProvider CreateProviderWithSchemes(params string[] schemeNames)
     {
         var schemeProvider = new AuthenticationSchemeProvider(Options.Create(new AuthenticationOptions()));

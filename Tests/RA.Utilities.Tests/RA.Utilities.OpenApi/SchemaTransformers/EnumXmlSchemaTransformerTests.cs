@@ -1,7 +1,10 @@
 using Microsoft.AspNetCore.OpenApi;
 using System;
 using System.IO;
+using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
+using System.Xml.Linq;
 using FluentAssertions;
 using Microsoft.OpenApi;
 using RA.Utilities.OpenApi.SchemaTransformers;
@@ -137,6 +140,92 @@ public class EnumXmlSchemaTransformerTests
             // Assert
             descriptionAfterFirstCall.Should().Contain("| Pending | Awaiting payment. |");
             schema.Description.Should().Contain("| Pending | Awaiting payment. |");
+        }
+        finally
+        {
+            File.Delete(xmlPath);
+        }
+    }
+
+    [Fact]
+    public async Task TransformAsync_WithMemberWithoutNameAttribute_ShouldSkipIt()
+    {
+        // Arrange
+        string xmlPath = CreateXmlFile($"""
+            <?xml version="1.0" encoding="utf-8"?>
+            <doc>
+              <members>
+                <member><summary>Nameless member.</summary></member>
+                <member name="F:{PaymentStatusId}.Pending"><summary>Awaiting payment.</summary></member>
+              </members>
+            </doc>
+            """);
+
+        try
+        {
+            var transformer = new EnumXmlSchemaTransformer(xmlPath);
+            var schema = new OpenApiSchema();
+
+            // Act
+            await transformer.TransformAsync(schema, OpenApiTestHelpers.CreateSchemaContext(typeof(PaymentStatus)), default);
+
+            // Assert
+            schema.Description.Should().Contain("| Pending | Awaiting payment. |");
+            schema.Description.Should().NotContain("Nameless member.");
+        }
+        finally
+        {
+            File.Delete(xmlPath);
+        }
+    }
+
+    [Fact]
+    public async Task TransformAsync_WhenCacheIsFilledBeforeLock_ShouldReturnTheCachedDocument()
+    {
+        // Arrange
+        string xmlPath = CreateXmlFile($"""
+            <?xml version="1.0" encoding="utf-8"?>
+            <doc>
+              <members>
+                <member name="F:{PaymentStatusId}.Pending"><summary>Awaiting payment.</summary></member>
+              </members>
+            </doc>
+            """);
+
+        try
+        {
+            var transformer = new EnumXmlSchemaTransformer(xmlPath);
+            FieldInfo cacheField = typeof(EnumXmlSchemaTransformer)
+                .GetField("_xmlDocCache", BindingFlags.NonPublic | BindingFlags.Instance)!;
+            var xmlLock = (Lock)typeof(EnumXmlSchemaTransformer)
+                .GetField("_xmlDocLock", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .GetValue(transformer)!;
+
+            OpenApiSchemaTransformerContext context = OpenApiTestHelpers.CreateSchemaContext(typeof(PaymentStatus));
+            var schema = new OpenApiSchema();
+            Task? transformTask = null;
+
+            // The worker reads an empty cache, then blocks on the lock; the cache is
+            // populated while it is blocked so the double-checked read must hit.
+            var worker = new Thread(() => transformTask = transformer.TransformAsync(schema, context, default));
+
+            xmlLock.Enter();
+            try
+            {
+                worker.Start();
+                SpinWait.SpinUntil(() => (worker.ThreadState & ThreadState.WaitSleepJoin) != 0, TimeSpan.FromSeconds(5));
+                cacheField.SetValue(transformer, XDocument.Parse("<doc><members /></doc>"));
+            }
+            finally
+            {
+                xmlLock.Exit();
+            }
+
+            worker.Join();
+            await transformTask!;
+
+            // Assert
+            schema.Description.Should().Contain("| Value | Description |");
         }
         finally
         {

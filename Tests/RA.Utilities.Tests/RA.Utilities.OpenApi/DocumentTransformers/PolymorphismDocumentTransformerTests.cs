@@ -30,6 +30,19 @@ public class PolymorphismDocumentTransformerTests
     }
 
     [Fact]
+    public async Task TransformAsync_WithNullDocument_ShouldDoNothing()
+    {
+        // Arrange
+        var transformer = new PolymorphismDocumentTransformer("BaseModel", new Dictionary<string, Type>());
+
+        // Act
+        Func<Task> act = () => transformer.TransformAsync(null!, OpenApiTestHelpers.CreateDocumentContext(), default);
+
+        // Assert
+        await act.Should().NotThrowAsync();
+    }
+
+    [Fact]
     public async Task TransformAsync_WithoutComponents_ShouldDoNothing()
     {
         // Arrange

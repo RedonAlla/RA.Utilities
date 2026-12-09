@@ -203,7 +203,7 @@ internal sealed class FluentValidationSchemaTransformer(IServiceProvider service
 
     private string ToCamelCase(string name)
     {
-        if (string.IsNullOrEmpty(name) || !char.IsUpper(name[0]))
+        if (!char.IsUpper(name[0]))
             return name;
 
         return char.ToLowerInvariant(name[0]) + name[1..];

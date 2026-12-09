@@ -219,6 +219,27 @@ public class GroupTagsDocumentTransformerTests
         document.Tags.Should().Contain(tag => tag.Name == "Shipping" && tag.Description == "Orders");
     }
 
+    [Fact]
+    public async Task TransformAsync_WhenEndpointMetadataIsNull_ShouldDoNothing()
+    {
+        // Arrange
+        var transformer = new GroupTagsDocumentTransformer();
+        var document = new OpenApiDocument();
+        var description = new ApiDescription
+        {
+            ActionDescriptor = new ActionDescriptor { EndpointMetadata = null! },
+        };
+        var group = new ApiDescriptionGroup("v1", [description]);
+
+        using ServiceProvider provider = OpenApiTestHelpers.CreateServiceProvider();
+
+        // Act
+        await transformer.TransformAsync(document, OpenApiTestHelpers.CreateDocumentContext(provider, [group]), default);
+
+        // Assert
+        document.Tags.Should().BeNull();
+    }
+
     private static ApiDescriptionGroup CreateGroup(params object[] metadata)
     {
         var description = new ApiDescription

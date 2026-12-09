@@ -195,6 +195,53 @@ public class HeadersParameterTransformerTests
         operation.Parameters.Should().ContainSingle(parameter => parameter.Name == "x-request-id");
     }
 
+    [Fact]
+    public async Task TransformAsync_WithNullOperation_ShouldSkipIt()
+    {
+        // Arrange
+        var transformer = new HeadersParameterTransformer(Options.Create(new HeadersParameterSettings
+        {
+            RequestHeaders = [new HeaderDefinition { Name = "x-request-id" }],
+            ResponseHeaders = [new HeaderDefinition { Name = "x-response" }],
+        }));
+
+        var document = new OpenApiDocument();
+        document.Paths["/api/test"] = new OpenApiPathItem
+        {
+            Operations = new Dictionary<HttpMethod, OpenApiOperation>
+            {
+                [HttpMethod.Get] = null!,
+            },
+        };
+
+        // Act
+        await transformer.TransformAsync(document, OpenApiTestHelpers.CreateDocumentContext(), default);
+
+        // Assert
+        document.Paths["/api/test"].Operations![HttpMethod.Get].Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TransformAsync_WithNullOperations_ShouldSkipIt()
+    {
+        // Arrange
+        var transformer = new HeadersParameterTransformer(Options.Create(new HeadersParameterSettings
+        {
+            RequestHeaders = [new HeaderDefinition { Name = "x-request-id" }],
+            ResponseHeaders = [],
+        }));
+
+        OpenApiDocument document = CreateDocumentWithResponse();
+        OpenApiOperation operation = document.Paths["/api/test"].Operations![HttpMethod.Get];
+        document.Paths["/no-operations"] = new OpenApiPathItem { Operations = null! };
+
+        // Act
+        await transformer.TransformAsync(document, OpenApiTestHelpers.CreateDocumentContext(), default);
+
+        // Assert
+        operation.Parameters.Should().ContainSingle(parameter => parameter.Name == "x-request-id");
+    }
+
     private static OpenApiDocument CreateDocumentWithResponse()
     {
         var operation = new OpenApiOperation

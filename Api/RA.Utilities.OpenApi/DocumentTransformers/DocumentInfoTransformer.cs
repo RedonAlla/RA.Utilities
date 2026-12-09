@@ -38,18 +38,18 @@ internal sealed class DocumentInfoTransformer : IOpenApiDocumentTransformer
         document.Info.Description = _openApiInfoSettings?.Description ?? document.Info.Description;
         document.Info.Summary = _openApiInfoSettings?.Summary ?? document.Info.Summary;
         document.Info.TermsOfService = _openApiInfoSettings?.TermsOfService ?? document.Info.TermsOfService;
-        if (_openApiInfoSettings?.Contact is not null)
+        if (_openApiInfoSettings?.Contact is OpenApiContactSettings contact)
         {
             document.Info.Contact ??= new OpenApiContact();
-            document.Info.Contact.Name = _openApiInfoSettings?.Contact.Name ?? document.Info.Contact.Name;
-            document.Info.Contact.Email = _openApiInfoSettings?.Contact.Email ?? document.Info.Contact.Email;
-            document.Info.Contact.Url = _openApiInfoSettings?.Contact.Url ?? document.Info.Contact.Url;
+            document.Info.Contact.Name = contact.Name ?? document.Info.Contact.Name;
+            document.Info.Contact.Email = contact.Email ?? document.Info.Contact.Email;
+            document.Info.Contact.Url = contact.Url ?? document.Info.Contact.Url;
         }
-        if (_openApiInfoSettings?.License is not null)
+        if (_openApiInfoSettings?.License is OpenApiLicenseSettings license)
         {
             document.Info.License ??= new OpenApiLicense();
-            document.Info.License.Name = _openApiInfoSettings?.License.Name ?? document.Info.License.Name;
-            document.Info.License.Url = _openApiInfoSettings?.License.Url ?? document.Info.License.Url;
+            document.Info.License.Name = license.Name ?? document.Info.License.Name;
+            document.Info.License.Url = license.Url ?? document.Info.License.Url;
         }
 
         return Task.CompletedTask;

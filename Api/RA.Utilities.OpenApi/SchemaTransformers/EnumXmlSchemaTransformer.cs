@@ -89,11 +89,7 @@ internal sealed class EnumXmlSchemaTransformer : IOpenApiSchemaTransformer
             }
         }
 
-        if (enumDescriptions.Length > 2)
-        {
-            schema.Description = (schema.Description ?? "") +
-                "\n\n" + enumDescriptions;
-        }
+        schema.Description = $"{schema.Description}\n\n{enumDescriptions}";
 
         return Task.CompletedTask;
     }

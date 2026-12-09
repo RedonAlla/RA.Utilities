@@ -37,7 +37,7 @@ internal sealed class HeadersParameterTransformer : IOpenApiDocumentTransformer
     /// <returns>A <see cref="Task"/> that completes when the transformation is finished.</returns>
     public Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
     {
-        foreach (OpenApiOperation? operation in document.Paths.Values.SelectMany(path => path?.Operations?.Values))
+        foreach (OpenApiOperation? operation in document.Paths.Values.SelectMany(path => path.Operations?.Values ?? Enumerable.Empty<OpenApiOperation>()))
         {
             if (operation is null)
             {

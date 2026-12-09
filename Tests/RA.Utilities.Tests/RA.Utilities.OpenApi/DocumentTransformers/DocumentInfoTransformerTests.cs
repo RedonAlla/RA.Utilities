@@ -117,4 +117,40 @@ public class DocumentInfoTransformerTests
         document.Info.License.Name.Should().Be("Existing license");
         document.Info.License.Url.Should().Be(settings.License.Url);
     }
+
+    [Fact]
+    public async Task TransformAsync_WithMissingContactAndLicenseValues_ShouldKeepExistingValues()
+    {
+        // Arrange
+        var document = new OpenApiDocument();
+        document.Info.Contact = new OpenApiContact
+        {
+            Name = "Existing contact",
+            Email = "existing@example.com",
+            Url = new Uri("https://existing.example.com"),
+        };
+        document.Info.License = new OpenApiLicense
+        {
+            Name = "Existing license",
+            Url = new Uri("https://existing-license.example.com"),
+        };
+
+        var settings = new OpenApiInfoSettings
+        {
+            Contact = new OpenApiContactSettings(),
+            License = new OpenApiLicenseSettings(),
+        };
+
+        var transformer = new DocumentInfoTransformer(Options.Create(settings));
+
+        // Act
+        await transformer.TransformAsync(document, OpenApiTestHelpers.CreateDocumentContext(), default);
+
+        // Assert
+        document.Info.Contact.Name.Should().Be("Existing contact");
+        document.Info.Contact.Email.Should().Be("existing@example.com");
+        document.Info.Contact.Url.Should().Be(new Uri("https://existing.example.com"));
+        document.Info.License.Name.Should().Be("Existing license");
+        document.Info.License.Url.Should().Be(new Uri("https://existing-license.example.com"));
+    }
 }

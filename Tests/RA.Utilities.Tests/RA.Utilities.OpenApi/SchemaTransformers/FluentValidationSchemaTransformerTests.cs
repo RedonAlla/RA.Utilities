@@ -1,10 +1,18 @@
+using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Linq;
+using System.Linq.Expressions;
+using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
 using FluentValidation;
+using FluentValidation.Internal;
+using FluentValidation.Results;
 using FluentValidation.Validators;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.OpenApi;
@@ -180,6 +188,205 @@ public class FluentValidationSchemaTransformerTests
         score.Maximum.Should().BeNull();
     }
 
+    [Fact]
+    public async Task TransformAsync_WhenDescriptorHasNoRulesForMember_ShouldSkipProperty()
+    {
+        // Arrange
+        var validator = new StubValidator(new StubDescriptor(_ => null));
+        var transformer = new FluentValidationSchemaTransformer(new FixedServiceProvider(validator));
+        OpenApiSchema schema = CreateSinglePropertySchema();
+
+        // Act
+        await transformer.TransformAsync(schema, OpenApiTestHelpers.CreateSchemaContext(typeof(StubModel)), default);
+
+        // Assert
+        schema.Required.Should().BeNull();
+        ((OpenApiSchema)schema.Properties!["code"]).MinLength.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TransformAsync_WhenRuleHasNullComponents_ShouldSkipRule()
+    {
+        // Arrange
+        var validator = new StubValidator(new StubDescriptor(_ => [new StubRule(null)]));
+        var transformer = new FluentValidationSchemaTransformer(new FixedServiceProvider(validator));
+        OpenApiSchema schema = CreateSinglePropertySchema();
+
+        // Act
+        await transformer.TransformAsync(schema, OpenApiTestHelpers.CreateSchemaContext(typeof(StubModel)), default);
+
+        // Assert
+        schema.Required.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TransformAsync_WhenRuleContainsNullComponent_ShouldSkipComponent()
+    {
+        // Arrange
+        var validator = new StubValidator(new StubDescriptor(_ => [new StubRule([null!])]));
+        var transformer = new FluentValidationSchemaTransformer(new FixedServiceProvider(validator));
+        OpenApiSchema schema = CreateSinglePropertySchema();
+
+        // Act
+        await transformer.TransformAsync(schema, OpenApiTestHelpers.CreateSchemaContext(typeof(StubModel)), default);
+
+        // Assert
+        schema.Required.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TransformAsync_WithCustomMinimumLengthValidator_ShouldUseMinProperty()
+    {
+        // Arrange & Act
+        OpenApiSchema schema = await TransformWithValidator(new CustomMinimumLengthWithMinValidator());
+
+        // Assert
+        ((OpenApiSchema)schema.Properties!["code"]).MinLength.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task TransformAsync_WithCustomMinimumLengthValidator_ShouldFallBackToLengthProperty()
+    {
+        // Arrange & Act
+        OpenApiSchema schema = await TransformWithValidator(new CustomMinimumLengthWithLengthValidator());
+
+        // Assert
+        ((OpenApiSchema)schema.Properties!["code"]).MinLength.Should().Be(6);
+    }
+
+    [Fact]
+    public async Task TransformAsync_WithCustomMinimumLengthValidatorWithoutLengthProperties_ShouldDoNothing()
+    {
+        // Arrange & Act
+        OpenApiSchema schema = await TransformWithValidator(new CustomMinimumLengthWithoutLengthValidator());
+
+        // Assert
+        ((OpenApiSchema)schema.Properties!["code"]).MinLength.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TransformAsync_WithCustomMaximumLengthValidator_ShouldUseMaxProperty()
+    {
+        // Arrange & Act
+        OpenApiSchema schema = await TransformWithValidator(new CustomMaximumLengthWithMaxValidator());
+
+        // Assert
+        ((OpenApiSchema)schema.Properties!["code"]).MaxLength.Should().Be(7);
+    }
+
+    [Fact]
+    public async Task TransformAsync_WithCustomMaximumLengthValidator_ShouldFallBackToLengthProperty()
+    {
+        // Arrange & Act
+        OpenApiSchema schema = await TransformWithValidator(new CustomMaximumLengthWithLengthValidator());
+
+        // Assert
+        ((OpenApiSchema)schema.Properties!["code"]).MaxLength.Should().Be(9);
+    }
+
+    [Fact]
+    public async Task TransformAsync_WithCustomMaximumLengthValidatorWithoutLengthProperties_ShouldDoNothing()
+    {
+        // Arrange & Act
+        OpenApiSchema schema = await TransformWithValidator(new CustomMaximumLengthWithoutLengthValidator());
+
+        // Assert
+        ((OpenApiSchema)schema.Properties!["code"]).MaxLength.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TransformAsync_WithLowercasePropertyName_ShouldLookUpNameWithoutCasingIt()
+    {
+        // Arrange
+        Type modelType = new { lowerValue = 1 }.GetType();
+        var validator = new StubValidator(new StubDescriptor(_ => null));
+        var transformer = new FluentValidationSchemaTransformer(new FixedServiceProvider(validator));
+        var schema = new OpenApiSchema
+        {
+            Properties = new Dictionary<string, IOpenApiSchema>
+            {
+                ["lowerValue"] = new OpenApiSchema { Type = JsonSchemaType.Integer },
+            },
+        };
+
+        // Act
+        await transformer.TransformAsync(schema, OpenApiTestHelpers.CreateSchemaContext(modelType), default);
+
+        // Assert
+        schema.Required.Should().BeNull();
+        ((OpenApiSchema)schema.Properties["lowerValue"]).Minimum.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TransformAsync_WithComparisonValidatorWithoutValue_ShouldIgnoreRule()
+    {
+        // Arrange
+        using ServiceProvider provider = OpenApiTestHelpers.CreateServiceProvider(services => services.AddSingleton<IValidator<BrokenRulesModel>, NullComparisonRuleValidator>());
+        var transformer = new FluentValidationSchemaTransformer(provider);
+        var schema = new OpenApiSchema
+        {
+            Properties = new Dictionary<string, IOpenApiSchema>
+            {
+                ["score"] = new OpenApiSchema { Type = JsonSchemaType.Integer },
+            },
+        };
+
+        // Act
+        await transformer.TransformAsync(schema, OpenApiTestHelpers.CreateSchemaContext(typeof(BrokenRulesModel)), default);
+
+        // Assert
+        var score = (OpenApiSchema)schema.Properties["score"];
+        score.Minimum.Should().BeNull();
+        score.ExclusiveMinimum.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task TransformAsync_WithComparisonValidatorOnNonNumericSchema_ShouldIgnoreRule()
+    {
+        // Arrange
+        using ServiceProvider provider = OpenApiTestHelpers.CreateServiceProvider(services => services.AddSingleton<IValidator<BrokenRulesModel>, BrokenComparisonValidator>());
+        var transformer = new FluentValidationSchemaTransformer(provider);
+        var schema = new OpenApiSchema
+        {
+            Properties = new Dictionary<string, IOpenApiSchema>
+            {
+                ["score"] = new OpenApiSchema { Type = JsonSchemaType.String },
+            },
+        };
+
+        // Act
+        await transformer.TransformAsync(schema, OpenApiTestHelpers.CreateSchemaContext(typeof(BrokenRulesModel)), default);
+
+        // Assert
+        var score = (OpenApiSchema)schema.Properties["score"];
+        score.Minimum.Should().BeNull();
+        score.ExclusiveMinimum.Should().BeNull();
+        score.Maximum.Should().BeNull();
+        score.ExclusiveMaximum.Should().BeNull();
+    }
+
+    private static OpenApiSchema CreateSinglePropertySchema()
+    {
+        return new OpenApiSchema
+        {
+            Properties = new Dictionary<string, IOpenApiSchema>
+            {
+                ["code"] = new OpenApiSchema { Type = JsonSchemaType.String },
+            },
+        };
+    }
+
+    private static async Task<OpenApiSchema> TransformWithValidator(IPropertyValidator propertyValidator)
+    {
+        var validator = new StubValidator(new StubDescriptor(_ => [new StubRule([new StubComponent(propertyValidator)])]));
+        var transformer = new FluentValidationSchemaTransformer(new FixedServiceProvider(validator));
+        OpenApiSchema schema = CreateSinglePropertySchema();
+
+        await transformer.TransformAsync(schema, OpenApiTestHelpers.CreateSchemaContext(typeof(StubModel)), default);
+
+        return schema;
+    }
+
     private static JsonObject SerializeAsJson(OpenApiSchema schema)
     {
         var output = new StringBuilder();
@@ -303,6 +510,14 @@ public class FluentValidationSchemaTransformerTests
         }
     }
 
+    public sealed class NullComparisonRuleValidator : AbstractValidator<BrokenRulesModel>
+    {
+        public NullComparisonRuleValidator()
+        {
+            RuleFor(model => model.Score).SetValidator(new NullValueComparisonValidator());
+        }
+    }
+
     private sealed class ThrowingBetweenValidator : IPropertyValidator<BrokenRulesModel, int>, IBetweenValidator
     {
         public object From => "not-a-number";
@@ -329,5 +544,153 @@ public class FluentValidationSchemaTransformerTests
         public string GetDefaultMessageTemplate(string errorCode) => string.Empty;
 
         public bool IsValid(ValidationContext<BrokenRulesModel> context, int value) => true;
+    }
+
+    private sealed class NullValueComparisonValidator : IPropertyValidator<BrokenRulesModel, int>, IComparisonValidator
+    {
+        public Comparison Comparison => Comparison.GreaterThan;
+
+        public System.Reflection.MemberInfo? MemberToCompare => null;
+
+        public object? ValueToCompare => null;
+
+        public string Name => nameof(NullValueComparisonValidator);
+
+        public string GetDefaultMessageTemplate(string errorCode) => string.Empty;
+
+        public bool IsValid(ValidationContext<BrokenRulesModel> context, int value) => true;
+    }
+
+    /// <summary>
+    /// A model used to exercise the stubbed descriptor paths.
+    /// </summary>
+    public class StubModel
+    {
+        public string? Code { get; set; }
+    }
+
+    private sealed class FixedServiceProvider(object service) : IServiceProvider
+    {
+        public object GetService(Type serviceType) => service;
+    }
+
+    private sealed class StubValidator(IValidatorDescriptor descriptor) : IValidator
+    {
+        public ValidationResult Validate(FluentValidation.IValidationContext context) => new();
+
+        public Task<ValidationResult> ValidateAsync(FluentValidation.IValidationContext context, CancellationToken cancellation = default)
+            => Task.FromResult(new ValidationResult());
+
+        public IValidatorDescriptor CreateDescriptor() => descriptor;
+
+        public bool CanValidateInstancesOfType(Type type) => true;
+    }
+
+    private sealed class StubDescriptor(Func<string, IEnumerable<IValidationRule>?> resolve) : IValidatorDescriptor
+    {
+        public IEnumerable<IValidationRule> Rules => [];
+
+        public string GetName(string property) => property;
+
+        public ILookup<string, (IPropertyValidator Validator, IRuleComponent Options)> GetMembersWithValidators()
+            => Array.Empty<(IPropertyValidator, IRuleComponent)>().ToLookup(_ => string.Empty);
+
+        public IEnumerable<(IPropertyValidator Validator, IRuleComponent Options)> GetValidatorsForMember(string name) => [];
+
+        public IEnumerable<IValidationRule> GetRulesForMember(string name) => resolve(name)!;
+    }
+
+    private sealed class StubRule(IEnumerable<IRuleComponent>? components) : IValidationRule
+    {
+        public IEnumerable<IRuleComponent> Components => components!;
+
+        public string[] RuleSets { get; set; } = [];
+
+        public string PropertyName { get; set; } = string.Empty;
+
+        public MemberInfo Member => null!;
+
+        public Type TypeToValidate => typeof(object);
+
+        public bool HasCondition => false;
+
+        public bool HasAsyncCondition => false;
+
+        public LambdaExpression Expression => null!;
+
+        public IEnumerable<IValidationRule> DependentRules => [];
+
+        public string GetDisplayName(FluentValidation.IValidationContext context) => PropertyName;
+
+        public void SetDisplayName(string name)
+        {
+        }
+    }
+
+    private sealed class StubComponent(IPropertyValidator? validator) : IRuleComponent
+    {
+        public bool HasCondition => false;
+
+        public bool HasAsyncCondition => false;
+
+        public IPropertyValidator Validator => validator!;
+
+        public string ErrorCode => string.Empty;
+
+        public string GetUnformattedErrorMessage() => string.Empty;
+    }
+
+    private sealed class CustomMinimumLengthWithMinValidator : IPropertyValidator
+    {
+        [SuppressMessage("Major Code Smell", "S1144:Unused private types or members should be removed", Justification = "Read via reflection by the transformer.")]
+        public int Min => 4;
+
+        public string Name => nameof(CustomMinimumLengthWithMinValidator);
+
+        public string GetDefaultMessageTemplate(string errorCode) => string.Empty;
+    }
+
+    private sealed class CustomMinimumLengthWithLengthValidator : IPropertyValidator
+    {
+        [SuppressMessage("Major Code Smell", "S1144:Unused private types or members should be removed", Justification = "Read via reflection by the transformer.")]
+        public int Length => 6;
+
+        public string Name => nameof(CustomMinimumLengthWithLengthValidator);
+
+        public string GetDefaultMessageTemplate(string errorCode) => string.Empty;
+    }
+
+    private sealed class CustomMinimumLengthWithoutLengthValidator : IPropertyValidator
+    {
+        public string Name => nameof(CustomMinimumLengthWithoutLengthValidator);
+
+        public string GetDefaultMessageTemplate(string errorCode) => string.Empty;
+    }
+
+    private sealed class CustomMaximumLengthWithMaxValidator : IPropertyValidator
+    {
+        [SuppressMessage("Major Code Smell", "S1144:Unused private types or members should be removed", Justification = "Read via reflection by the transformer.")]
+        public int Max => 7;
+
+        public string Name => nameof(CustomMaximumLengthWithMaxValidator);
+
+        public string GetDefaultMessageTemplate(string errorCode) => string.Empty;
+    }
+
+    private sealed class CustomMaximumLengthWithLengthValidator : IPropertyValidator
+    {
+        [SuppressMessage("Major Code Smell", "S1144:Unused private types or members should be removed", Justification = "Read via reflection by the transformer.")]
+        public int Length => 9;
+
+        public string Name => nameof(CustomMaximumLengthWithLengthValidator);
+
+        public string GetDefaultMessageTemplate(string errorCode) => string.Empty;
+    }
+
+    private sealed class CustomMaximumLengthWithoutLengthValidator : IPropertyValidator
+    {
+        public string Name => nameof(CustomMaximumLengthWithoutLengthValidator);
+
+        public string GetDefaultMessageTemplate(string errorCode) => string.Empty;
     }
 }

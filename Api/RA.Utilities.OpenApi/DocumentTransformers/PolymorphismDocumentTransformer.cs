@@ -99,10 +99,10 @@ internal sealed class PolymorphismDocumentTransformer : IOpenApiDocumentTransfor
     /// <param name="schemaName">The name of the schema to retrieve.</param>
     /// <param name="schema">When this method returns, contains the schema if found; otherwise, <c>null</c>.</param>
     /// <returns><c>true</c> if the schema was found; otherwise, <c>false</c>.</returns>
-    private bool TryGetSchema(OpenApiComponents? components, string schemaName, out IOpenApiSchema? schema)
+    private static bool TryGetSchema(OpenApiComponents components, string schemaName, out IOpenApiSchema? schema)
     {
         schema = null;
-        return components?.Schemas != null && components.Schemas.TryGetValue(schemaName, out schema);
+        return components.Schemas!.TryGetValue(schemaName, out schema);
     }
 
     private Dictionary<string, OpenApiSchemaReference> DiscriminatorMapping(string[] types)

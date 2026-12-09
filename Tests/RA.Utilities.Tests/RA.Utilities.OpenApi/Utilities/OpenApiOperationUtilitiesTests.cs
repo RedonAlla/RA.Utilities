@@ -170,6 +170,75 @@ public class OpenApiOperationUtilitiesTests
         example.Value.Should().NotBeNull();
     }
 
+    [Fact]
+    public void AddRequestExample_WithoutContent_ShouldDoNothing()
+    {
+        // Arrange
+        var operation = new OpenApiOperation { RequestBody = new OpenApiRequestBody() };
+
+        // Act
+        OpenApiOperationUtilities.AddRequestExample(operation, "first", new OpenApiExample());
+
+        // Assert
+        operation.RequestBody.Content.Should().BeNull();
+    }
+
+    [Fact]
+    public void AddRequestExample_WhenExamplesAlreadyExist_ShouldAppend()
+    {
+        // Arrange
+        OpenApiOperation operation = CreateOperation();
+        OpenApiMediaType mediaType = operation.RequestBody!.Content![MediaTypeNames.Application.Json];
+        mediaType.Examples = new Dictionary<string, IOpenApiExample> { ["existing"] = new OpenApiExample() };
+
+        // Act
+        OpenApiOperationUtilities.AddRequestExample(operation, "second", new OpenApiExample());
+
+        // Assert
+        mediaType.Examples.Should().ContainKeys("existing", "second");
+    }
+
+    [Fact]
+    public void AddResponseExample_WhenExamplesAlreadyExist_ShouldAppend()
+    {
+        // Arrange
+        OpenApiOperation operation = CreateOperation();
+        OpenApiMediaType mediaType = operation.Responses!["200"].Content![MediaTypeNames.Application.Json];
+        mediaType.Examples = new Dictionary<string, IOpenApiExample> { ["existing"] = new OpenApiExample() };
+
+        // Act
+        OpenApiOperationUtilities.AddResponseExample(operation, 200, "second", new OpenApiExample());
+
+        // Assert
+        mediaType.Examples.Should().ContainKeys("existing", "second");
+    }
+
+    [Fact]
+    public void AddRequestExamples_WithEmptyArray_ShouldDoNothing()
+    {
+        // Arrange
+        OpenApiOperation operation = CreateOperation();
+
+        // Act
+        OpenApiOperationUtilities.AddRequestExamples(operation, []);
+
+        // Assert
+        operation.RequestBody!.Content![MediaTypeNames.Application.Json].Examples.Should().BeNull();
+    }
+
+    [Fact]
+    public void AddResponseExamples_WithEmptyArray_ShouldDoNothing()
+    {
+        // Arrange
+        OpenApiOperation operation = CreateOperation();
+
+        // Act
+        OpenApiOperationUtilities.AddResponseExamples(operation, []);
+
+        // Assert
+        operation.Responses!["200"].Content![MediaTypeNames.Application.Json].Examples.Should().BeNull();
+    }
+
     private static OpenApiOperation CreateOperation()
     {
         var operation = new OpenApiOperation

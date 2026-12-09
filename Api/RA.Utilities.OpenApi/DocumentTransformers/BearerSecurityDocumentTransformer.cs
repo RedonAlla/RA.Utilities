@@ -46,7 +46,7 @@ internal sealed class BearerSecurityDocumentTransformer : IOpenApiDocumentTransf
             if (document.Components.SecuritySchemes.TryAdd(BearerSchemeName, DefaultSecurityScheme()))
             {
                 // Apply the security requirement to all operations.
-                foreach (OpenApiOperation? operation in document.Paths.Values.SelectMany(path => path?.Operations?.Values))
+                foreach (OpenApiOperation? operation in document.Paths.Values.SelectMany(path => path.Operations?.Values ?? Enumerable.Empty<OpenApiOperation>()))
                 {
                     if (operation is not null)
                     {
