@@ -22,9 +22,7 @@ internal sealed class FluentValidationSchemaTransformer(IServiceProvider service
         Type validatorType = typeof(IValidator<>).MakeGenericType(context.JsonTypeInfo.Type);
 
         if (serviceProvider.GetService(validatorType) is not IValidator validator)
-        {
             return Task.CompletedTask;
-        }
 
         IValidatorDescriptor descriptor = validator.CreateDescriptor();
         ExtractValidationRules(schema, context.JsonTypeInfo.Type, descriptor);
@@ -37,9 +35,7 @@ internal sealed class FluentValidationSchemaTransformer(IServiceProvider service
         IDictionary<string, IOpenApiSchema>? schemaProperties = schema.Properties;
 
         if (schemaProperties == null || properties.Length == 0)
-        {
             return;
-        }
 
         foreach (PropertyInfo property in properties)
         {
@@ -48,15 +44,12 @@ internal sealed class FluentValidationSchemaTransformer(IServiceProvider service
 
             if (!schemaProperties.TryGetValue(camelCasePropertyName, out IOpenApiSchema? propertySchema) ||
                 propertySchema is not OpenApiSchema openApiPropertySchema)
-            {
                 continue;
-            }
 
             IEnumerable<IValidationRule>? rules = descriptor.GetRulesForMember(propertyName);
+
             if (rules == null)
-            {
                 continue;
-            }
 
             ApplyRulesToProperty(schema, openApiPropertySchema, camelCasePropertyName, rules);
         }
@@ -67,16 +60,12 @@ internal sealed class FluentValidationSchemaTransformer(IServiceProvider service
         foreach (IValidationRule rule in rules)
         {
             if (rule.Components == null)
-            {
                 continue;
-            }
 
             foreach (IRuleComponent? component in rule.Components)
             {
                 if (component is null)
-                {
                     continue;
-                }
 
                 ApplyValidationRule(parentSchema, propertySchema, propertyName, component.Validator);
             }
@@ -93,14 +82,10 @@ internal sealed class FluentValidationSchemaTransformer(IServiceProvider service
 
             case ILengthValidator lengthValidator:
                 if (lengthValidator.Min > 0)
-                {
                     propertySchema.MinLength = lengthValidator.Min;
-                }
 
                 if (lengthValidator.Max is > 0 and < int.MaxValue)
-                {
                     propertySchema.MaxLength = lengthValidator.Max;
-                }
 
                 break;
 
@@ -136,6 +121,7 @@ internal sealed class FluentValidationSchemaTransformer(IServiceProvider service
         {
             string minValue = Convert.ToDecimal(betweenValidator.From, System.Globalization.CultureInfo.InvariantCulture)
                 .ToString(System.Globalization.CultureInfo.InvariantCulture);
+
             string maxValue = Convert.ToDecimal(betweenValidator.To, System.Globalization.CultureInfo.InvariantCulture)
                 .ToString(System.Globalization.CultureInfo.InvariantCulture);
 
@@ -198,18 +184,14 @@ internal sealed class FluentValidationSchemaTransformer(IServiceProvider service
             PropertyInfo? lengthProperty = validatorType.GetProperty("Min") ?? validatorType.GetProperty("Length");
 
             if (lengthProperty?.GetValue(validator) is int intLength)
-            {
                 propertySchema.MinLength = intLength;
-            }
         }
         else if (validatorName.Contains("MaximumLength"))
         {
             PropertyInfo? lengthProperty = validatorType.GetProperty("Max") ?? validatorType.GetProperty("Length");
 
             if (lengthProperty?.GetValue(validator) is int intLength)
-            {
                 propertySchema.MaxLength = intLength;
-            }
         }
     }
 
@@ -222,9 +204,7 @@ internal sealed class FluentValidationSchemaTransformer(IServiceProvider service
     private string ToCamelCase(string name)
     {
         if (string.IsNullOrEmpty(name) || !char.IsUpper(name[0]))
-        {
             return name;
-        }
 
         return char.ToLowerInvariant(name[0]) + name[1..];
     }
