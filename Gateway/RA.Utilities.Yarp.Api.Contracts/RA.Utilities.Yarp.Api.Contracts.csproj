@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+		<Version>10.0.0</Version>
+		<Title>RA Utilities Yarp Api Contracts</Title>
+		<Description>Provides the shared API contracts for the RA.Utilities YARP (Yet Another Reverse Proxy) gateway packages, so the gateway and its clients exchange the same strongly typed request and response models.</Description>
+		<PackageTags>RA;Utilities;Yarp;ReverseProxy;Api;Contracts;Gateway</PackageTags>
+		<PackageIcon>yarp.png</PackageIcon>
+		<PackageId>RA.Utilities.Yarp.Api.Contracts</PackageId>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageReleaseNotesFile>releasenotes.md</PackageReleaseNotesFile>
+
+		<NoWarn>$(NoWarn);CS1574</NoWarn>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="RA.Utilities.Yarp.Api.Contracts.Tests" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="../../Assets/Images/yarp.png" Pack="true" PackagePath="\" />
+		<None Include="README.md" Pack="true" PackagePath="\" />
+		<None Include="releasenotes.md" Pack="true" PackagePath="\" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Yarp.ReverseProxy" />
+	  <PackageReference Include="FluentValidation" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../RA.Utilities.Yarp.Entities/RA.Utilities.Yarp.Entities.csproj" />
+	</ItemGroup>
+
+</Project>

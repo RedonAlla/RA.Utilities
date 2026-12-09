@@ -8,6 +8,7 @@ The Gateway layer contains packages for running [YARP](https://microsoft.github.
 - **`RA.Utilities.Yarp.Entities`** — A strongly typed EF Core entity model for YARP configuration: routes, clusters, destinations, health checks, session affinity, and the `IYarpDataStore` contract. Start here.
 - **`RA.Utilities.Yarp.EfSqlite`** — A ready-to-use SQLite persistence layer: a `DbContext` implementing `IYarpDataStore`, DI registration, schema creation, and sample-data seeding.
 - **`RA.Utilities.Yarp.Persistence`** — The bridge to YARP: `LoadFromDataBase()` registers a configuration provider that loads routes and clusters from any `IYarpDataStore` at runtime.
+- **`RA.Utilities.Yarp.Api.Contracts`** — Shared API contract models for the gateway administration API: route matching, destinations, session affinity, health checks, HTTP client, and forwarder request settings.
 
 ### Where to Start
 

@@ -1,0 +1,85 @@
+---
+title: Troubleshooting & FAQ
+sidebar_position: 3
+sidebar_class_name: nav_session ra_utilities_yarp_api_contracts
+---
+
+# Troubleshooting & FAQ
+
+## Common Issues
+
+### `JsonException`: required properties are missing when a payload is deserialized
+
+**Cause**: `DestinationBaseContract.Name` and `Address`, `RouteHeaderBaseContract.Name`, `RouteQueryParameterBaseContract.Name`, `SessionAffinityBaseContract.AffinityKeyName`, and `DestinationMetadataContract.Value` are declared `required`. `System.Text.Json` (.NET 8 and later) enforces `required` members and throws when they are absent.
+
+**Fix**: Always send those members. When updating an existing entry, use the update contracts where they exist — they omit `Name` because the entry is already identified — instead of trying to send a partial base contract.
+
+### `CS9035`: Required member must be set in the object initializer
+
+**Cause**: Creating a contract without setting its `required` members fails at compile time.
+
+**Fix**: Set every required member in the initializer:
+
+```csharp showLineNumbers
+var destination = new DestinationBaseContract
+{
+    Name = "catalog-1",
+    Address = "https://catalog-1.internal/",
+};
+```
+
+### `NotSupportedException`: Serialization and deserialization of `System.Version` is not supported
+
+**Cause**: `ForwarderRequestBaseContract.Version` is a `System.Version`, which `System.Text.Json` does not handle by default.
+
+**Fix**: Register a converter for `Version` on the `JsonSerializerOptions` shared by the gateway and its clients, so the value travels as a string such as `"2.0"`. Alternatively, carry the version as a string in your transport layer and map it to `Version` yourself.
+
+### `ArgumentException`: encoding name is not supported
+
+**Cause**: `HttpClientBaseContract.RequestHeaderEncoding` and `ResponseHeaderEncoding` are parsed with `Encoding.GetEncoding(string)` by the consumer. .NET ships only a small set of encodings (UTF-8, UTF-16, UTF-32, ASCII, and Latin1); code pages such as `"windows-1252"` need an extra provider.
+
+**Fix**: For encodings beyond the built-in set, register the provider once at startup — `Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);` — or stick to built-in names such as `"utf-8"` and `"iso-8859-1"`.
+
+### Enums are sent as numbers, and clients break when members change
+
+**Cause**: `HeaderMatchMode`, `QueryParameterMatchMode`, `SecurePolicy`, `SameSite`, `SslProtocols`, and `HttpVersionPolicy` are enums. With default `System.Text.Json` options they serialize as numeric values, coupling clients to member order.
+
+**Fix**: Register `JsonStringEnumConverter` on the shared options so the wire format uses names. The converter matches names case-insensitively and throws for unknown names, so only use values defined in `RA.Utilities.Yarp.Entities.Enums`.
+
+### `HeaderMatchMode.Exists` / `NotExists` ignore `Values`
+
+**Cause**: `RouteHeaderBaseContract.Values` is ignored by `HeaderMatchMode.Exists` and `HeaderMatchMode.NotExists`, and `RouteQueryParameterBaseContract.Values` is ignored by `QueryParameterMatchMode.Exists` — the mode only checks presence.
+
+**Fix**: Leave `Values` unset for those modes. Use `ExactHeader` or `Exact` when the values matter.
+
+### A health check policy becomes `null` or empty after a round trip
+
+**Cause**: `HealthCheckBaseContract.AvailableDestinationsPolicy` and `ActiveHealthCheckBaseContract.Policy` are non-nullable and initialized to YARP's defaults (`HealthyOrPanic` and `ConsecutiveFailures`). Explicitly sending `null` overwrites the initializer, because `System.Text.Json` does not reject `null` for non-nullable reference members unless `RespectNullableAnnotations` is enabled.
+
+**Fix**: Omit the property to keep the YARP default, or always send a valid policy name. On .NET 9 and later you can enable `RespectNullableAnnotations` on the options to reject explicit `null`.
+
+### Session affinity conflicts between clusters
+
+**Cause**: `SessionAffinityBaseContract.AffinityKeyName` is the cookie or header name used by session affinity and must be unique across clusters. Two clusters that reuse the same key can misroute affinitized requests.
+
+**Fix**: Give every cluster a distinct `AffinityKeyName`, especially when several clusters are served by the same gateway.
+
+### Update contracts can't create a new entry
+
+**Cause**: `RouteHeaderUpdateContract` and `RouteQueryParameterUpdateContract` intentionally omit `Name`. They describe only the replacement values, mode, and case sensitivity of an already-identified entry.
+
+**Fix**: Use `RouteHeaderBaseContract` or `RouteQueryParameterBaseContract` when adding an entry; use the update variants only to replace an existing one.
+
+## Known Limitations
+
+- **Transport models only**: The contracts carry no validation attributes. Length and range limits live in internal `RA.Utilities.Yarp.Api.Contracts.Constants` classes and must be enforced by the consuming API.
+- **Nullable by design**: Every property is optional unless marked `required`. A missing collection is `null`, not an empty array, so consumers must handle both.
+- **Partial configuration graph**: The package currently covers route matching leaves and the cluster-side sections. There are no top-level route or cluster request contracts yet.
+- **Runtime mapping is application code**: Converting contracts to YARP `RouteConfig`/`ClusterConfig` or to the `RA.Utilities.Yarp.Entities` model is not part of this package.
+
+## Performance Tips
+
+- **Cache the serializer options**: Construct `JsonSerializerOptions` (with the enum and `Version` converters) once and reuse it; building options per request is expensive.
+- **Prefer source generation**: Use a `JsonSerializerContext` so serialization stays fast and works in trimmed or AOT deployments.
+- **Keep metadata small**: `DestinationBaseContract.Metadata` round-trips with every destination payload; move large payloads elsewhere.
+- **Match on presence when possible**: `HeaderMatchMode.Exists` and `QueryParameterMatchMode.Exists` avoid shipping long `Values` arrays when only presence matters.
