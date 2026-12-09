@@ -108,6 +108,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RA.Utilities.Yarp.Persisten
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RA.Utilities.Yarp.Persistence.Tests", "Tests\RA.Utilities.Yarp.Persistence.Tests\RA.Utilities.Yarp.Persistence.Tests.csproj", "{ED80058E-AAEA-477E-A2C5-99A380052373}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RA.Utilities.Logging.Shared.Tests", "Tests\RA.Utilities.Logging.Shared.Tests\RA.Utilities.Logging.Shared.Tests.csproj", "{86F0A007-52C2-4769-9591-8FDCA1E826EE}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -550,6 +552,18 @@ Global
 		{ED80058E-AAEA-477E-A2C5-99A380052373}.Release|x64.Build.0 = Release|Any CPU
 		{ED80058E-AAEA-477E-A2C5-99A380052373}.Release|x86.ActiveCfg = Release|Any CPU
 		{ED80058E-AAEA-477E-A2C5-99A380052373}.Release|x86.Build.0 = Release|Any CPU
+		{86F0A007-52C2-4769-9591-8FDCA1E826EE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{86F0A007-52C2-4769-9591-8FDCA1E826EE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{86F0A007-52C2-4769-9591-8FDCA1E826EE}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{86F0A007-52C2-4769-9591-8FDCA1E826EE}.Debug|x64.Build.0 = Debug|Any CPU
+		{86F0A007-52C2-4769-9591-8FDCA1E826EE}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{86F0A007-52C2-4769-9591-8FDCA1E826EE}.Debug|x86.Build.0 = Debug|Any CPU
+		{86F0A007-52C2-4769-9591-8FDCA1E826EE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{86F0A007-52C2-4769-9591-8FDCA1E826EE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{86F0A007-52C2-4769-9591-8FDCA1E826EE}.Release|x64.ActiveCfg = Release|Any CPU
+		{86F0A007-52C2-4769-9591-8FDCA1E826EE}.Release|x64.Build.0 = Release|Any CPU
+		{86F0A007-52C2-4769-9591-8FDCA1E826EE}.Release|x86.ActiveCfg = Release|Any CPU
+		{86F0A007-52C2-4769-9591-8FDCA1E826EE}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -592,5 +606,6 @@ Global
 		{1B63F465-CCF5-4DBF-BC08-C63C4912F4CD} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 		{5DEE8580-9A11-495E-8711-5E597A311F6A} = {E7BDDBC6-9FD1-D1D7-ACD8-2C4F8E3D2461}
 		{ED80058E-AAEA-477E-A2C5-99A380052373} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{86F0A007-52C2-4769-9591-8FDCA1E826EE} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal
