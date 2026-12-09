@@ -1,8 +1,5 @@
-using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Linq;
 
 namespace RA.Utilities.Integrations.Generators;
 
@@ -11,7 +8,11 @@ namespace RA.Utilities.Integrations.Generators;
 /// so that the pipeline can cache and compare inputs by value instead of by reference.
 /// </summary>
 /// <typeparam name="T">The type of the elements, which must support value equality.</typeparam>
-internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IReadOnlyList<T>
+/// <remarks>
+/// Initializes a new instance of the <see cref="EquatableArray{T}"/> struct.
+/// </remarks>
+/// <param name="array">The immutable array to wrap.</param>
+internal readonly struct EquatableArray<T>(ImmutableArray<T> array) : IEquatable<EquatableArray<T>>, IReadOnlyList<T>
     where T : IEquatable<T>
 {
     /// <summary>
@@ -22,16 +23,7 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IRea
     /// <summary>
     /// The underlying immutable array.
     /// </summary>
-    private readonly ImmutableArray<T> _array;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="EquatableArray{T}"/> struct.
-    /// </summary>
-    /// <param name="array">The immutable array to wrap.</param>
-    public EquatableArray(ImmutableArray<T> array)
-    {
-        _array = array;
-    }
+    private readonly ImmutableArray<T> _array = array;
 
     /// <summary>
     /// Gets a value indicating whether the array is default or empty.
@@ -39,7 +31,7 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IRea
     public bool IsDefaultOrEmpty => _array.IsDefaultOrEmpty;
 
     /// <inheritdoc/>
-    public int Count => _array.Length;
+    public int Count => _array.IsDefault ? 0 : _array.Length;
 
     /// <inheritdoc/>
     public T this[int index] => _array[index];
@@ -57,7 +49,10 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IRea
     IEnumerator IEnumerable.GetEnumerator() => ((IEnumerable)_array).GetEnumerator();
 
     /// <inheritdoc/>
-    public bool Equals(EquatableArray<T> other) => _array.SequenceEqual(other._array);
+    public bool Equals(EquatableArray<T> other) =>
+        IsDefaultOrEmpty || other.IsDefaultOrEmpty
+            ? IsDefaultOrEmpty == other.IsDefaultOrEmpty
+            : _array.SequenceEqual(other._array);
 
     /// <inheritdoc/>
     public override bool Equals(object? obj) => obj is EquatableArray<T> other && Equals(other);
@@ -67,10 +62,11 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IRea
     {
         int hash = 0;
 
+        if (_array.IsDefault)
+            return hash;
+
         foreach (T item in _array)
-        {
             hash = (hash * 397) ^ item.GetHashCode();
-        }
 
         return hash;
     }

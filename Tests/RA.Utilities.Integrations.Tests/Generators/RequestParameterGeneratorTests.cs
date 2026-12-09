@@ -180,4 +180,303 @@ public class RequestParameterGeneratorTests
 
         outputCompilation.GetDiagnostics().Should().NotContain(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
     }
+
+    /// <summary>
+    /// Verifies that a class in the global namespace gets a hint name without a namespace prefix
+    /// and a generated declaration without a namespace block.
+    /// </summary>
+    [Fact]
+    public void GlobalNamespaceClass_ShouldGenerateWithoutNamespace()
+    {
+        // Arrange
+        const string source = """
+            [RA.Utilities.Integrations.Attributes.QueryParametersAttribute]
+            public partial class GlobalQuery
+            {
+                public int Page { get; set; }
+            }
+            """;
+
+        // Act
+        (Compilation outputCompilation, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.AttributeSources,
+            source);
+
+        // Assert
+        runResult.Results.Should().ContainSingle()
+            .Which.GeneratedSources.Should().ContainSingle()
+            .Which.HintName.Should().Be("GlobalQuery.QueryParameters.g.cs");
+
+        string generatedSource = runResult.Results[0].GeneratedSources[0].SourceText.ToString();
+        generatedSource.Should().NotContain("namespace ");
+        generatedSource.Should().Contain("values.Add(\"Page\", pageValue);");
+
+        outputCompilation.GetDiagnostics().Should().NotContain(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    }
+
+    /// <summary>
+    /// Verifies that name overrides with empty or whitespace values, and unrelated property
+    /// attributes, fall back to the property name.
+    /// </summary>
+    [Fact]
+    public void InvalidNameOverrides_ShouldFallBackToPropertyName()
+    {
+        // Arrange
+        const string source = """
+            namespace Sample;
+
+            [RA.Utilities.Integrations.Attributes.QueryParametersAttribute]
+            public partial class InvalidOverridesQuery
+            {
+                [RA.Utilities.Integrations.Attributes.QueryParameterNameAttribute("")]
+                public string? Empty { get; set; }
+
+                [RA.Utilities.Integrations.Attributes.QueryParameterNameAttribute("   ")]
+                public string? Whitespace { get; set; }
+
+                [System.Obsolete]
+                public string? Legacy { get; set; }
+            }
+            """;
+
+        // Act
+        (Compilation outputCompilation, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.AttributeSources,
+            source);
+
+        // Assert
+        string generatedSource = runResult.Results[0].GeneratedSources[0].SourceText.ToString();
+        generatedSource.Should().Contain("values.Add(\"Empty\", emptyValue);");
+        generatedSource.Should().Contain("values.Add(\"Whitespace\", whitespaceValue);");
+        generatedSource.Should().Contain("values.Add(\"Legacy\", legacyValue);");
+
+        outputCompilation.GetDiagnostics().Should().NotContain(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    }
+
+    /// <summary>
+    /// Verifies that a parameterless name-override attribute usage is ignored and falls back
+    /// to the property name.
+    /// </summary>
+    [Fact]
+    public void ParameterlessNameOverrideAttribute_ShouldBeIgnored()
+    {
+        // Arrange
+        const string attributeSources = """
+            namespace RA.Utilities.Integrations.Attributes
+            {
+                [System.AttributeUsage(System.AttributeTargets.Class)]
+                public sealed class QueryParametersAttribute : System.Attribute
+                {
+                }
+
+                [System.AttributeUsage(System.AttributeTargets.Property)]
+                public sealed class QueryParameterNameAttribute : System.Attribute
+                {
+                    public QueryParameterNameAttribute()
+                    {
+                    }
+
+                    public QueryParameterNameAttribute(string name) => Name = name;
+
+                    public string? Name { get; }
+                }
+            }
+            """;
+        const string source = """
+            namespace Sample;
+
+            [RA.Utilities.Integrations.Attributes.QueryParametersAttribute]
+            public partial class ParameterlessOverrideQuery
+            {
+                [RA.Utilities.Integrations.Attributes.QueryParameterNameAttribute]
+                public string? Value { get; set; }
+            }
+            """;
+
+        // Act
+        (Compilation outputCompilation, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            attributeSources,
+            source);
+
+        // Assert
+        string generatedSource = runResult.Results[0].GeneratedSources[0].SourceText.ToString();
+        generatedSource.Should().Contain("values.Add(\"Value\", valueValue);");
+
+        outputCompilation.GetDiagnostics().Should().NotContain(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    }
+
+    /// <summary>
+    /// Verifies that an override attribute type that cannot be resolved is still matched by its
+    /// written name, so the override is applied.
+    /// </summary>
+    [Fact]
+    public void UnresolvedNameOverrideAttribute_ShouldStillApplyOverride()
+    {
+        // Arrange
+        const string attributeSources = """
+            namespace RA.Utilities.Integrations.Attributes
+            {
+                [System.AttributeUsage(System.AttributeTargets.Class)]
+                public sealed class QueryParametersAttribute : System.Attribute
+                {
+                }
+            }
+            """;
+        const string source = """
+            namespace Sample;
+
+            [RA.Utilities.Integrations.Attributes.QueryParametersAttribute]
+            public partial class UnresolvedOverrideQuery
+            {
+                [RA.Utilities.Integrations.Attributes.QueryParameterNameAttribute("missing")]
+                public string? Value { get; set; }
+            }
+            """;
+
+        // Act
+        (Compilation _, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            attributeSources,
+            source);
+
+        // Assert
+        string generatedSource = runResult.Results[0].GeneratedSources[0].SourceText.ToString();
+        generatedSource.Should().Contain("values.Add(\"missing\", valueValue);");
+    }
+
+    /// <summary>
+    /// Verifies that properties named after C# keywords are escaped in the generated code.
+    /// </summary>
+    [Fact]
+    public void KeywordPropertyNames_ShouldBeEscaped()
+    {
+        // Arrange
+        const string source = """
+            namespace Sample;
+
+            [RA.Utilities.Integrations.Attributes.QueryParametersAttribute]
+            public partial class KeywordQuery
+            {
+                public string? @class { get; set; }
+                public string? @record { get; set; }
+            }
+            """;
+
+        // Act
+        (Compilation outputCompilation, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.AttributeSources,
+            source);
+
+        // Assert
+        string generatedSource = runResult.Results[0].GeneratedSources[0].SourceText.ToString();
+        generatedSource.Should().Contain("FormatQueryParameterValue(this.@class)");
+        generatedSource.Should().Contain("values.Add(\"class\", classValue);");
+        generatedSource.Should().Contain("FormatQueryParameterValue(this.@record)");
+        generatedSource.Should().Contain("values.Add(\"record\", recordValue);");
+
+        outputCompilation.GetDiagnostics().Should().NotContain(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    }
+
+    /// <summary>
+    /// Verifies that properties typed as the collection contracts themselves (not just types
+    /// implementing them) are classified as dictionary and enumerable properties.
+    /// </summary>
+    [Fact]
+    public void DirectlyTypedCollectionContracts_ShouldBeMappedAsCollections()
+    {
+        // Arrange
+        const string source = """
+            namespace Sample;
+
+            [RA.Utilities.Integrations.Attributes.QueryParametersAttribute]
+            public partial class CollectionQuery
+            {
+                public System.Collections.Generic.IReadOnlyDictionary<string, string> Items { get; set; } =
+                    new System.Collections.Generic.Dictionary<string, string>();
+
+                public System.Collections.Generic.IEnumerable<int> Rows { get; set; } = System.Array.Empty<int>();
+            }
+            """;
+
+        // Act
+        (Compilation outputCompilation, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.AttributeSources,
+            source);
+
+        // Assert
+        string generatedSource = runResult.Results[0].GeneratedSources[0].SourceText.ToString();
+        generatedSource.Should().Contain("values.Add(FormatQueryParameterKey(itemsEntry.Key), itemsValue);");
+        generatedSource.Should().Contain("foreach (var rowsItem in rowsSequence)");
+
+        outputCompilation.GetDiagnostics().Should().NotContain(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    }
+
+    /// <summary>
+    /// Verifies that static properties, indexers and non-readable properties are not mapped.
+    /// </summary>
+    [Fact]
+    public void NonReadableMembers_ShouldBeSkipped()
+    {
+        // Arrange
+        const string source = """
+            namespace Sample;
+
+            [RA.Utilities.Integrations.Attributes.QueryParametersAttribute]
+            public partial class SkippedMembersQuery
+            {
+                public static int Constant { get; set; }
+
+                public int this[int index] => index;
+
+                public string? WriteOnly
+                {
+                    set { }
+                }
+
+                public string? Included { get; set; }
+            }
+            """;
+
+        // Act
+        (Compilation outputCompilation, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.AttributeSources,
+            source);
+
+        // Assert
+        string generatedSource = runResult.Results[0].GeneratedSources[0].SourceText.ToString();
+        generatedSource.Should().Contain("values.Add(\"Included\", includedValue);");
+        generatedSource.Should().NotContain("Constant");
+        generatedSource.Should().NotContain("WriteOnly");
+        generatedSource.Should().NotContain("this[");
+
+        outputCompilation.GetDiagnostics().Should().NotContain(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+    }
+
+    /// <summary>
+    /// Verifies that the attribute syntax predicate ignores member kinds other than classes and
+    /// records, leaving the compilation untouched.
+    /// </summary>
+    [Fact]
+    public void StructWithAttribute_ShouldBeIgnoredByTheSyntaxPredicate()
+    {
+        // Arrange
+        const string source = """
+            namespace Sample;
+
+            [RA.Utilities.Integrations.Attributes.QueryParametersAttribute]
+            public partial struct NotAClass
+            {
+                public int Id { get; set; }
+            }
+            """;
+
+        // Act
+        (Compilation _, GeneratorDriverRunResult runResult) = GeneratorTestHost.RunGenerator(
+            GeneratorTestHost.AttributeSources,
+            source);
+
+        // Assert
+        runResult.Results.Should().ContainSingle()
+            .Which.GeneratedSources.Should().BeEmpty();
+        runResult.Results[0].Diagnostics.Should().BeEmpty();
+    }
 }
