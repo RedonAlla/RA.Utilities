@@ -60,6 +60,26 @@ public sealed class HealthCheckContractValidatorTests
     }
 
     [Fact]
+    public void ActiveHealthCheck_ShouldRejectNonPositiveTimeout()
+    {
+        var contract = new HealthCheckBaseContract
+        {
+            Active = new() { Timeout = TimeSpan.Zero },
+        };
+
+        CreateValidator().TestValidate(contract)
+            .ShouldHaveValidationErrorFor("Active.Timeout");
+    }
+
+    [Fact]
+    public void ActiveHealthCheck_WithUnsetOptionalValues_ShouldPass()
+    {
+        var contract = new HealthCheckBaseContract { Active = new() };
+
+        CreateValidator().TestValidate(contract).ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
     public void ActiveHealthCheck_ShouldRejectQueryWithoutQuestionMark()
     {
         var contract = new HealthCheckBaseContract
@@ -109,6 +129,29 @@ public sealed class HealthCheckContractValidatorTests
 
         CreateValidator().TestValidate(contract)
             .ShouldHaveValidationErrorFor("Passive.ReactivationPeriod");
+    }
+
+    [Fact]
+    public void PassiveHealthCheck_ShouldRejectZeroReactivationPeriod()
+    {
+        var contract = new HealthCheckBaseContract
+        {
+            Passive = new() { ReactivationPeriod = TimeSpan.Zero },
+        };
+
+        CreateValidator().TestValidate(contract)
+            .ShouldHaveValidationErrorFor("Passive.ReactivationPeriod");
+    }
+
+    [Fact]
+    public void PassiveHealthCheck_WithDefaultPolicyAndPositiveReactivationPeriod_ShouldPass()
+    {
+        var contract = new HealthCheckBaseContract
+        {
+            Passive = new() { ReactivationPeriod = TimeSpan.FromSeconds(5) },
+        };
+
+        CreateValidator().TestValidate(contract).ShouldNotHaveAnyValidationErrors();
     }
 
     private static HealthCheckContractValidator CreateValidator() => new(

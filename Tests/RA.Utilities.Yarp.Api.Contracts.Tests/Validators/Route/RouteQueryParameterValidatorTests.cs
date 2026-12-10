@@ -49,6 +49,34 @@ public sealed class RouteQueryParameterValidatorTests
     }
 
     [Fact]
+    public void DefaultMode_WithEmptyValues_ShouldFail()
+    {
+        var parameter = new RouteQueryParameterBaseContract
+        {
+            Name = "version",
+            Values = [],
+        };
+
+        new RouteQueryParameterValidator("route-1")
+            .TestValidate(parameter)
+            .ShouldHaveValidationErrorFor(p => p.Values);
+    }
+
+    [Fact]
+    public void ExistsMode_WithoutValues_ShouldPass()
+    {
+        var parameter = new RouteQueryParameterBaseContract
+        {
+            Name = "version",
+            Mode = QueryParameterMatchMode.Exists,
+        };
+
+        new RouteQueryParameterValidator("route-1")
+            .TestValidate(parameter)
+            .ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
     public void ExistsMode_WithValues_ShouldFail()
     {
         var parameter = new RouteQueryParameterBaseContract

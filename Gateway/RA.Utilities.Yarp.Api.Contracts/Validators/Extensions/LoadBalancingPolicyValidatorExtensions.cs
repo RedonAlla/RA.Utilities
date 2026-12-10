@@ -15,13 +15,11 @@ internal static class LoadBalancingPolicyValidatorExtensions
         {
             return ruleBuilder.Custom((value, context) =>
             {
-                if (!string.IsNullOrWhiteSpace(value))
-                {
-                    bool exist = loadBalancingPolicies.Any(x => x.Name == value);
+                // The caller only applies this rule when the value is not null or whitespace.
+                bool exist = loadBalancingPolicies.Any(x => x.Name == value);
 
-                    if (!exist)
-                        context.AddFailure(new ValidationFailure(context.PropertyPath, "{PropertyName} must be registered."));
-                }
+                if (!exist)
+                    context.AddFailure(new ValidationFailure(context.PropertyPath, "{PropertyName} must be registered."));
             });
         }
     }

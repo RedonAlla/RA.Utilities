@@ -16,9 +16,8 @@ internal sealed class RouteTransformsUpdateValidator : AbstractValidator<RouteTr
             .WithMessage("Position and Key combinations must be unique.");
     }
 
-    private static bool HaveUniqueEntries(RouteTransformContract[]? transforms) =>
-        transforms is null
-        || transforms
+    private static bool HaveUniqueEntries(RouteTransformContract[] transforms) =>
+        transforms
             .Select(transform => (transform.Position, transform.Key))
             .Distinct()
             .Count() == transforms.Length;

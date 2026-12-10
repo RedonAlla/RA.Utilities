@@ -97,6 +97,38 @@ public sealed class ClusterContractValidatorTests
     }
 
     [Fact]
+    public async Task HttpClient_ShouldBeValidated()
+    {
+        using var fixture = TestDataStoreFixture.Create();
+
+        var cluster = new ClusterContract
+        {
+            ClusterId = "cluster-1",
+            HttpClient = new() { MaxConnectionsPerServer = 0 },
+        };
+
+        TestValidationResult<ClusterContract> result = await CreateValidator(fixture.Context).TestValidateAsync(cluster);
+
+        result.ShouldHaveValidationErrorFor("HttpClient.MaxConnectionsPerServer");
+    }
+
+    [Fact]
+    public async Task HttpRequest_ShouldBeValidated()
+    {
+        using var fixture = TestDataStoreFixture.Create();
+
+        var cluster = new ClusterContract
+        {
+            ClusterId = "cluster-1",
+            HttpRequest = new() { Version = new("9.9") },
+        };
+
+        TestValidationResult<ClusterContract> result = await CreateValidator(fixture.Context).TestValidateAsync(cluster);
+
+        result.ShouldHaveValidationErrorFor("HttpRequest.Version");
+    }
+
+    [Fact]
     public async Task ClusterId_ShouldFailUniqueness_WhenStoreContainsAnotherCluster()
     {
         using var fixture = TestDataStoreFixture.Create();

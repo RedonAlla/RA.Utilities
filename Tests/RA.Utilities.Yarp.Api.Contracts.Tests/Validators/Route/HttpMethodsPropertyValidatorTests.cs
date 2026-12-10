@@ -1,3 +1,4 @@
+using System.Reflection;
 using FluentAssertions;
 using FluentValidation;
 using FluentValidation.TestHelper;
@@ -56,6 +57,25 @@ public sealed class HttpMethodsPropertyValidatorTests
 
         result.Errors.Should().ContainSingle(error =>
             error.ErrorMessage.Contains("Unsupported HTTP method 'POST'"));
+    }
+
+    [Fact]
+    public void Name_ShouldBeHttpMethodsValidator()
+    {
+        new HttpMethodsPropertyValidator<TestModel>("route-1").Name.Should().Be("HttpMethodsValidator");
+    }
+
+    [Fact]
+    public void DefaultMessageTemplate_ShouldNameTheRoutePlaceholder()
+    {
+        MethodInfo method = typeof(HttpMethodsPropertyValidator<TestModel>)
+            .GetMethod("GetDefaultMessageTemplate", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
+        string? template = (string?)method.Invoke(
+            new HttpMethodsPropertyValidator<TestModel>("route-1"),
+            ["HttpMethodsValidator"]);
+
+        template.Should().Be("HTTP methods for route '{RouteId}' are invalid.");
     }
 
     private static InlineValidator<TestModel> CreateValidator()

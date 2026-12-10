@@ -54,6 +54,16 @@ public sealed class HttpClientContractValidatorTests
     }
 
     [Fact]
+    public void ResponseHeaderEncoding_ShouldRejectUnknownEncoding()
+    {
+        var contract = new HttpClientBaseContract { ResponseHeaderEncoding = "no-such-encoding" };
+
+        new HttpClientContractValidator()
+            .TestValidate(contract)
+            .ShouldHaveValidationErrorFor(c => c.ResponseHeaderEncoding);
+    }
+
+    [Fact]
     public void WebProxyAddress_ShouldRequireAbsoluteHttpUri()
     {
         var contract = new HttpClientBaseContract

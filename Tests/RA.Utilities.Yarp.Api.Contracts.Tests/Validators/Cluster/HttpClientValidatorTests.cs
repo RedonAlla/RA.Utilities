@@ -25,6 +25,27 @@ public sealed class HttpClientValidatorTests
     }
 
     [Fact]
+    public void RequestHeaderEncoding_ShouldRejectUnknownEncoding()
+    {
+        var contract = new HttpClientBaseContract { RequestHeaderEncoding = "no-such-encoding" };
+
+        CreateValidator().TestValidate(contract)
+            .ShouldHaveValidationErrorFor(c => c.RequestHeaderEncoding);
+    }
+
+    [Fact]
+    public void KnownEncodings_ShouldPass()
+    {
+        var contract = new HttpClientBaseContract
+        {
+            RequestHeaderEncoding = "utf-8",
+            ResponseHeaderEncoding = "iso-8859-1",
+        };
+
+        CreateValidator().TestValidate(contract).ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
     public void MaxConnectionsPerServer_ShouldBePositive()
     {
         var contract = new HttpClientBaseContract { MaxConnectionsPerServer = -1 };

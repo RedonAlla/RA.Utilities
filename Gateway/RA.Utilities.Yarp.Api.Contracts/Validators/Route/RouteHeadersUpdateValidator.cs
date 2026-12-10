@@ -17,9 +17,8 @@ internal sealed class RouteHeadersUpdateValidator : AbstractValidator<RouteHeade
             .WithMessage("Header names must be unique (case-insensitive).");
     }
 
-    private static bool HaveUniqueNames(RouteHeaderBaseContract[]? headers) =>
-        headers is null
-        || headers
+    private static bool HaveUniqueNames(RouteHeaderBaseContract[] headers) =>
+        headers
             .Select(header => header.Name)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Count() == headers.Length;

@@ -47,11 +47,11 @@ internal sealed class HealthCheckContractValidator : AbstractValidator<HealthChe
                     $"'{Effective(policy, HealthCheckConstants.ActivePolicy.ConsecutiveFailures)}'.");
 
             RuleFor(h => h.Active!.Interval)
-                .Must(interval => interval is null || interval > TimeSpan.Zero)
+                .Must(interval => interval is null || interval.Value > TimeSpan.Zero)
                 .WithMessage("Destination probing interval must be positive.");
 
             RuleFor(h => h.Active!.Timeout)
-                .Must(timeout => timeout is null || timeout > TimeSpan.Zero)
+                .Must(timeout => timeout is null || timeout.Value > TimeSpan.Zero)
                 .WithMessage("Destination probing timeout must be positive.");
 
             RuleFor(h => h.Active!.Path)
@@ -76,7 +76,7 @@ internal sealed class HealthCheckContractValidator : AbstractValidator<HealthChe
                     $"'{Effective(policy, HealthCheckConstants.PassivePolicy.TransportFailureRate)}'.");
 
             RuleFor(h => h.Passive!.ReactivationPeriod)
-                .Must(period => period is null || period > TimeSpan.Zero)
+                .Must(period => period is null || period.Value > TimeSpan.Zero)
                 .WithMessage("Unhealthy destination reactivation period must be positive.");
         });
     }

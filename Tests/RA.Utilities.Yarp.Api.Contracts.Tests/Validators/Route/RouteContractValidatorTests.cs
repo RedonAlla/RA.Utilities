@@ -143,6 +143,22 @@ public sealed class RouteContractValidatorTests
     }
 
     [Fact]
+    public async Task TransformWithoutName_ShouldFail()
+    {
+        TestValidationResult<RouteContract> result = await CreateValidator().TestValidateAsync(new RouteContract
+        {
+            RouteId = "route-1",
+            Match = new() { Path = "/api" },
+            Transforms =
+            [
+                new Dictionary<string, string> { [""] = "/api" },
+            ],
+        });
+
+        result.ShouldHaveValidationErrorFor("Transforms[0]");
+    }
+
+    [Fact]
     public async Task ValidTransforms_ShouldPass()
     {
         TestValidationResult<RouteContract> result = await CreateValidator().TestValidateAsync(new RouteContract

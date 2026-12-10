@@ -80,6 +80,30 @@ public sealed class SessionAffinityContractValidatorTests
             .ShouldHaveValidationErrorFor("Cookie.MaxAge");
     }
 
+    [Fact]
+    public void Cookie_WithUnsetDurations_ShouldPass()
+    {
+        var contract = new SessionAffinityBaseContract
+        {
+            AffinityKeyName = "affinity",
+            Cookie = new(),
+        };
+
+        CreateValidator().TestValidate(contract).ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void Cookie_WithPositiveDurations_ShouldPass()
+    {
+        var contract = new SessionAffinityBaseContract
+        {
+            AffinityKeyName = "affinity",
+            Cookie = new() { Expiration = TimeSpan.FromMinutes(5), MaxAge = TimeSpan.FromMinutes(5) },
+        };
+
+        CreateValidator().TestValidate(contract).ShouldNotHaveAnyValidationErrors();
+    }
+
     private static SessionAffinityContractValidator CreateValidator() =>
         new([new FakeAffinityFailurePolicy("Redistribute")]);
 }

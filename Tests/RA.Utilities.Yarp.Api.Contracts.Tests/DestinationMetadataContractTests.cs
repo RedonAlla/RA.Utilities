@@ -1,3 +1,5 @@
+using FluentAssertions;
+
 namespace RA.Utilities.Yarp.Api.Contracts.Tests;
 
 /// <summary>
@@ -13,5 +15,16 @@ public sealed class DestinationMetadataContractTests
     {
         ContractAssertions.AssertRequired<DestinationMetadataContract>(
             nameof(DestinationMetadataContract.Value));
+    }
+
+    /// <summary>
+    /// Verifies that the metadata value round-trips.
+    /// </summary>
+    [Fact]
+    public void Value_ShouldRoundTrip()
+    {
+        var contract = new DestinationMetadataContract { Value = "production" };
+
+        contract.Value.Should().Be("production");
     }
 }
