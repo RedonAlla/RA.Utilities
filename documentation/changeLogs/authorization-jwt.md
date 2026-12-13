@@ -1,8 +1,20 @@
 ---
 title: RA.Utilities.Authentication.JwtBearer
 authors: [RedonAlla]
-date: 2026-10-19
+date: 2026-12-13
 ---
+
+## Version 10.0.4
+![Date Badge](https://img.shields.io/badge/Publish-13%20December%202026-lightblue?logo=fastly&logoColor=white)
+[![NuGet version](https://img.shields.io/badge/NuGet-10.0.4-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Authentication.JwtBearer/10.0.4)
+
+Maintenance release pinning the patched `Microsoft.Bcl.Cryptography` build to resolve CVE-2026-128145 / GHSA-jhxf-6qff-p2jg. No API or behavior changes.
+
+<!-- truncate -->
+
+### 📝 Improvements
+
+* **Microsoft.Bcl.Cryptography 10.0.16**: the package now declares the patched version directly, so the vulnerable 10.0.2 transitive dependency of `Microsoft.IdentityModel.Tokens` is no longer resolved.
 
 ## Version 10.0.3
 ![Date Badge](https://img.shields.io/badge/Publish-19%20October%202026-lightblue?logo=fastly&logoColor=white)

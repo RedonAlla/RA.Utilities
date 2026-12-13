@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Version>10.0.3</Version>
+    <Version>10.0.4</Version>
     <Title>JwtBearer Authentication</Title>
     <Description>This library simplifies JWT Bearer authentication setup to a few lines of code in your `Program.cs` (or `Startup.cs`).</Description>
     <Summary>This package provides a streamlined way to configure JWT Bearer authentication in ASP.NET Core applications.
@@ -22,6 +22,8 @@ It simplifies the setup process by using strongly-typed configuration settings f
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <!-- Pin Microsoft.Bcl.Cryptography to fix CVE-2026-128145 / GHSA-jhxf-6qff-p2jg. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
   </ItemGroup>
 
 </Project>
