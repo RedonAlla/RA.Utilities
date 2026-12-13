@@ -3,7 +3,7 @@ using RA.Utilities.Yarp.Entities;
 
 namespace RA.Utilities.Yarp.UI.Services.Tests;
 
-internal sealed class TestYarpDataStore(DbContextOptions<TestYarpDataStore> options) : DbContext(options), IYarpDataStore
+public sealed class TestYarpDataStore(DbContextOptions<TestYarpDataStore> options) : DbContext(options), IYarpDataStore
 {
     public DbSet<ClusterEntity> Clusters => Set<ClusterEntity>();
 
