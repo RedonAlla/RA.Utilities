@@ -1,0 +1,225 @@
+---
+title: RA.Utilities.Yarp.UI.Services
+sidebar_class_name: nav_session ra_utilities_yarp_ui_services
+---
+
+import DocCardList from '@theme/DocCardList';
+import LogoSvg from '../../../../Assets/Images/yarp.svg';
+
+<p align="center">
+  <LogoSvg width={'12rem'} height={'12rem'} className="header_icon header_icon_stroke header_ico_stroke" />
+</p>
+
+# RA.Utilities.Yarp.UI.Services
+
+[![NuGet version](https://img.shields.io/nuget/v/RA.Utilities.Yarp.UI.Services.svg?logo=nuget&label=NuGet)](https://www.nuget.org/packages/RA.Utilities.Yarp.UI.Services/)
+[![NuGet Downloads](https://img.shields.io/nuget/dt/RA.Utilities.Yarp.UI.Services.svg?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.UI.Services/)
+[![Publish NuGet](https://github.com/RedonAlla/RA.Utilities/actions/workflows/publish-nuget.yml/badge.svg)](https://github.com/RedonAlla/RA.Utilities/actions)
+[![GitHub license](https://github.com/RedonAlla/RA.Utilities/blob/main/LICENSE)](https://github.com/RedonAlla/RA.Utilities/blob/main/LICENSE)
+
+The **application-service layer for the RA.Utilities
+[YARP](https://microsoft.github.io/reverse-proxy/) gateway administration UI**. It turns the persisted gateway
+configuration into a set of typed, injectable services, so UI components and API endpoints depend on interfaces instead
+of writing EF Core queries against
+[`IYarpDataStore`](../RA.Utilities.Yarp.Entities/IYarpDataStore.md).
+
+Every operation is expressed with the package's `Result` / `Result<T>` types: failures such as a missing cluster, a
+duplicate destination name, or an import conflict are returned as an `Error` with an `ErrorKind` instead of being thrown.
+Cluster and route configuration is read and written through the
+[`RA.Utilities.Yarp.Api.Contracts`](../RA.Utilities.Yarp.Api.Contracts/index.mdx) models, so the same contracts flow
+from the administration API down to the database.
+
+## ✨ Key Features
+
+- **Store-agnostic** — all services work with any [`IYarpDataStore`](../RA.Utilities.Yarp.Entities/IYarpDataStore.md)
+  implementation, such as [`RA.Utilities.Yarp.EfSqlite`](../RA.Utilities.Yarp.EfSqlite/index.mdx).
+- **Result-based failures** — `Result` / `Result<T>` carry an `Error` classified as `NotFound`, `Conflict`,
+  `Validation`, or `Invalid`; nothing in the normal failure path throws for expected errors.
+- **Complete configuration surface** — clusters, destinations, metadata, session affinity, health checks, HTTP client,
+  forwarder request, routes, header/query parameter matches, and transforms, each with the same CRUD shape.
+- **Configuration import/export** — read and write standard YARP JSON configuration files, with FluentValidation,
+  cross-reference checks, and all-or-nothing conflict detection.
+- **Topology snapshot** — a compact route/cluster/destination graph for rendering the gateway structure in a UI.
+- **One-line registration** — `services.AddYarpUiServices()` registers every service and the contract validators.
+- **Internal implementations** — the services are `internal sealed`; consumers only depend on the abstractions.
+
+## 🛠️ Getting Started
+
+```bash
+dotnet add package RA.Utilities.Yarp.UI.Services
+dotnet add package RA.Utilities.Yarp.EfSqlite # or your own IYarpDataStore implementation
+```
+
+Register a data store and the UI services at startup:
+
+```csharp showLineNumbers
+using RA.Utilities.Yarp.EfSqlite.Extensions;
+using RA.Utilities.Yarp.UI.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddYarpSqliteDbContext("Data Source=yarp.db");
+// highlight-next-line
+builder.Services.AddYarpUiServices();
+
+var app = builder.Build();
+
+app.Services.EnsureProxyConfigDatabaseCreated();
+```
+
+Inject a service and handle the result:
+
+```csharp showLineNumbers
+using RA.Utilities.Yarp.Api.Contracts.Cluster;
+using RA.Utilities.Yarp.UI.Services;
+using RA.Utilities.Yarp.UI.Services.Abstractions.Clusters;
+
+app.MapGet("/api/clusters", async (IClusterService clusters, CancellationToken ct) =>
+{
+    Result<IReadOnlyList<ClusterContract>> result = await clusters.ListAsync(ct);
+
+    return result.Succeeded
+        ? Results.Ok(result.Value)
+        : Results.Problem(result.Error!.Message, statusCode: 500);
+});
+```
+
+Requires **.NET 10.0**. The package depends on
+[`RA.Utilities.Yarp.Api.Contracts`](../RA.Utilities.Yarp.Api.Contracts/index.mdx) for the request models and on
+[`RA.Utilities.Yarp.Entities`](../RA.Utilities.Yarp.Entities/index.mdx) (transitively) for the data store and entity model.
+
+## 🧠 Core Concepts
+
+| Member | Kind | Role |
+|---|---|---|
+| `AddYarpUiServices()` | Extension on `IServiceCollection` | Registers the 15 scoped services and the contract validators. |
+| `Result`, `Result<T>` | Readonly structs | Outcome of an operation, with an optional `Error`. |
+| `Error`, `ErrorKind` | Record and enum | Why an operation failed, and its category. |
+| `IYarpDataStore` | Interface (from Yarp.Entities) | The persistence abstraction every service writes through. |
+| `I*Service` interfaces | Abstractions | The injectable API for clusters, routes, definitions, and topology. |
+
+The data flow is deliberately narrow:
+
+```text
+UI component / endpoint
+        ↓
+I{Cluster,Route,...}Service      (Abstractions)
+        ↓
+internal service implementation  (EF Core queries)
+        ↓
+IYarpDataStore
+        ↓
+SQLite / any EF Core relational provider
+```
+
+### Service map
+
+| Group | Interfaces | Manages |
+|---|---|---|
+| Clusters | [`IClusterService`](./Abstractions/Clusters/IClusterService.md), [`IClusterMetadataService`](./Abstractions/Clusters/IClusterMetadataService.md), [`IDestinationService`](./Abstractions/Clusters/IDestinationService.md), [`IDestinationMetadataService`](./Abstractions/Clusters/IDestinationMetadataService.md) | The cluster graph and its metadata. |
+| Cluster policies | [`ISessionAffinityService`](./Abstractions/Clusters/ISessionAffinityService.md), [`IHealthCheckService`](./Abstractions/Clusters/IHealthCheckService.md), [`IHttpClientConfigService`](./Abstractions/Clusters/IHttpClientConfigService.md), [`IHttpRequestConfigService`](./Abstractions/Clusters/IHttpRequestConfigService.md) | The optional one-to-one configuration blocks of a cluster. |
+| Routes | [`IRouteService`](./Abstractions/Routes/IRouteService.md), [`IRouteMatchHeaderService`](./Abstractions/Routes/IRouteMatchHeaderService.md), [`IRouteMatchQueryParameterService`](./Abstractions/Routes/IRouteMatchQueryParameterService.md), [`IRouteMetadataService`](./Abstractions/Routes/IRouteMetadataService.md), [`IRouteTransformService`](./Abstractions/Routes/IRouteTransformService.md) | Routes, their match criteria, metadata, and transforms. |
+| Definitions | [`IConfigurationTransferService`](./Abstractions/Definitions/IConfigurationTransferService.md) | Import and export of YARP JSON configuration files. |
+| Topology | [`ITopologyService`](./Abstractions/Topology/ITopologyService.md) | A read-only snapshot of routes, clusters, and destinations. |
+
+## 🔁 Handling Failures
+
+`ErrorKind` maps cleanly to HTTP responses in an administration API:
+
+| `ErrorKind` | Typical HTTP status | Meaning |
+|---|---|---|
+| `NotFound` | `404` | The cluster, route, configuration block, or entry does not exist. |
+| `Conflict` | `409` | The operation clashes with existing state, e.g. a duplicate cluster rename or a second health check. |
+| `Validation` | `400` | The request breaks a rule; `Error.Errors` contains field-level messages. |
+| `Invalid` | `400` | The input is malformed for another reason, e.g. an unreadable import file. |
+
+```csharp showLineNumbers
+Result<ClusterContract> result = await clusters.GetAsync("orders-cluster", ct);
+
+if (!result.Succeeded)
+{
+    Error error = result.Error!;
+
+    IResult problem = error.Kind switch
+    {
+        ErrorKind.NotFound => Results.NotFound(),
+        ErrorKind.Conflict => Results.Conflict(error.Message),
+        ErrorKind.Validation => Results.ValidationProblem(
+            error.Errors!.ToDictionary(pair => pair.Key, pair => pair.Value)),
+        _ => Results.BadRequest(error.Message),
+    };
+
+    return problem;
+}
+
+return Results.Ok(result.Value);
+```
+
+:::warning
+On a failed `Result<T>`, `Value` is `default(T)` — usually `null`. Check `Succeeded` (or `Error is null`) before reading
+`Value`. See [Result](./Results/Result.md) for the full contract.
+:::
+
+### Validation is opt-in
+
+`AddYarpUiServices()` registers the FluentValidation validators from
+[`RA.Utilities.Yarp.Api.Contracts`](../RA.Utilities.Yarp.Api.Contracts/index.mdx) as `IValidator<T>`, but the CRUD
+services do **not** run them automatically. Validate a request in your endpoint or UI layer before calling a service;
+`IConfigurationTransferService.ImportAsync()` is the exception and validates every imported cluster and route.
+
+## 📖 Import and Export
+
+`IConfigurationTransferService` reads and writes the standard YARP JSON configuration shape
+(`ReverseProxy.Routes` / `ReverseProxy.Clusters`):
+
+```csharp showLineNumbers
+using RA.Utilities.Yarp.Api.Contracts.Definitions;
+using RA.Utilities.Yarp.UI.Services.Abstractions.Definitions;
+
+app.MapGet("/api/config/export", async (IConfigurationTransferService transfer, CancellationToken ct) =>
+{
+    Result<byte[]> result = await transfer.ExportAsync(ct);
+    return result.Succeeded
+        ? Results.File(result.Value, "application/json", "yarp-config.json")
+        : Results.Problem(result.Error!.Message);
+});
+
+app.MapPost("/api/config/import", async (IFormFile file, IConfigurationTransferService transfer, CancellationToken ct) =>
+{
+    await using Stream stream = file.OpenReadStream();
+    Result<ImportResultContract> result = await transfer.ImportAsync(stream, ct);
+    return result.Succeeded ? Results.Ok(result.Value) : Results.BadRequest(result.Error);
+})
+.DisableAntiforgery();
+```
+
+An import fails as a whole — a conflict with an existing cluster or route ID, a validation error, or an unknown
+cluster reference prevents that call from showing any of the file's definitions in storage. See
+[`IConfigurationTransferService`](./Abstractions/Definitions/IConfigurationTransferService.md) for the exact rules.
+
+## 🔗 Related Packages
+
+| Package | Role |
+|---|---|
+| [RA.Utilities.Yarp.Api.Contracts](../RA.Utilities.Yarp.Api.Contracts/index.mdx) | The cluster, route, definition, and topology models consumed by these services, plus their validators. |
+| [RA.Utilities.Yarp.Entities](../RA.Utilities.Yarp.Entities/index.mdx) | The EF Core entity model and `IYarpDataStore` that the services read and write. |
+| [RA.Utilities.Yarp.EfSqlite](../RA.Utilities.Yarp.EfSqlite/index.mdx) | A ready-to-use SQLite implementation of `IYarpDataStore`. |
+| [RA.Utilities.Yarp.Persistence](../RA.Utilities.Yarp.Persistence/index.mdx) | Serves the persisted configuration to the YARP runtime. |
+
+## 🙌 Contributing & Support
+
+### Found a bug or have a suggestion?
+- **GitHub Issues**: [Open an issue](https://github.com/RedonAlla/RA.Utilities/issues)
+- **Discussions**: [Join the discussion](https://github.com/RedonAlla/RA.Utilities/discussions)
+
+### Links
+| Resource | URL |
+|---|---|
+| **NuGet** | [RA.Utilities.Yarp.UI.Services on NuGet](https://www.nuget.org/packages/RA.Utilities.Yarp.UI.Services/) |
+| **Source** | [GitHub — RedonAlla/RA.Utilities](https://github.com/RedonAlla/RA.Utilities) |
+| **License** | [MIT License](https://github.com/RedonAlla/RA.Utilities/blob/main/LICENSE) |
+| **Documentation** | [Official Documentation](https://redonalla.github.io/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.UI.Services/) |
+
+---
+
+<DocCardList />

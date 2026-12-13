@@ -1,0 +1,178 @@
+---
+title: Troubleshooting & FAQ
+sidebar_position: 4
+sidebar_class_name: nav_session ra_utilities_yarp_ui_services
+---
+
+# Troubleshooting & FAQ
+
+## Common Issues
+
+### `InvalidOperationException`: No service for type `IYarpDataStore` has been registered
+
+**Cause**: Every UI service is registered as scoped and depends on `IYarpDataStore`, but `AddYarpUiServices()` does not
+register a store.
+
+**Fix**: Register a store such as [`RA.Utilities.Yarp.EfSqlite`](../RA.Utilities.Yarp.EfSqlite/index.mdx) before
+resolving any service:
+
+```csharp showLineNumbers
+builder.Services.AddYarpSqliteDbContext("Data Source=yarp.db");
+builder.Services.AddYarpUiServices();
+```
+
+### `InvalidOperationException`: No service for type `IOptions<JsonOptions>` has been registered
+
+**Cause**: `IConfigurationTransferService` needs `Microsoft.AspNetCore.Http.Json.JsonOptions` for import/export. A
+web host registers options automatically, but a plain `ServiceCollection` (console app, tests) does not.
+
+**Fix**: Register options services and, optionally, choose the serializer settings used by import/export:
+
+```csharp showLineNumbers
+using Microsoft.AspNetCore.Http.Json;
+using Microsoft.Extensions.DependencyInjection;
+
+var services = new ServiceCollection();
+services.AddOptions();
+services.Configure<JsonOptions>(options =>
+{
+    options.SerializerOptions.PropertyNameCaseInsensitive = true;
+});
+services.AddYarpUiServices();
+```
+
+Only `IConfigurationTransferService` uses `JsonOptions`; the other services resolve without it.
+
+### A service accepts invalid input that the validators would reject
+
+**Cause**: `AddYarpUiServices()` registers the FluentValidation validators, but the CRUD services do not invoke them.
+Validation is the caller's responsibility; only `ImportAsync()` validates automatically.
+
+**Fix**: Resolve `IValidator<T>` and validate before calling the service, or validate in your API pipeline:
+
+```csharp showLineNumbers
+using FluentValidation;
+using FluentValidation.Results;
+using RA.Utilities.Yarp.Api.Contracts.Cluster;
+
+ValidationResult validation = await validator.ValidateAsync(request, ct);
+
+if (!validation.IsValid)
+    return Results.ValidationProblem(validation.ToDictionary());
+
+Result<string> created = await clusters.CreateAsync(request, ct);
+```
+
+### Bulk reads or deletes return `NotFound` when nothing is stored
+
+**Cause**: Bulk operations are strict. These calls return `NotFound` when the route or cluster exists but the collection
+is **empty**:
+
+- `IClusterMetadataService.GetAsync` and `ReplaceAsync`
+- `IRouteMetadataService.GetAsync` and `ReplaceAsync`
+- `IRouteMatchHeaderService.ListAsync`, `ReplaceAllAsync`, and `DeleteAllAsync`
+- `IRouteTransformService.ListAsync`, `ReplaceAllAsync`, and `DeleteAllAsync`
+
+**Fix**: Treat `NotFound` on a read as "no entries yet". Seed the first entry with a create/merge operation
+(`MergeAsync` for metadata, `CreateAsync` for headers and transforms) before replacing or deleting all.
+
+### Conflict when creating a second session affinity, health check, HTTP client, or forwarder request
+
+**Cause**: These configuration blocks are one-to-one with a cluster. `CreateAsync` returns `Conflict` when the block
+already exists.
+
+**Fix**: Use `ReplaceAsync` to change an existing block. Fetch it with `GetAsync` first when the UI must render the
+current values.
+
+### `Validation` error: `Name must be unique (case-sensitive)`
+
+**Cause**: Destination names are unique **case-sensitively** within a cluster, so `catalog-1` and `Catalog-1` are
+different destinations, but a second `catalog-1` is rejected.
+
+**Fix**: Choose a different name, or replace the existing destination with
+`IDestinationService.ReplaceAsync(clusterId, destinationName, request, ct)`.
+
+### `Validation` error: `Name in the body must match ...` or `RouteId in the body must match ...`
+
+**Cause**: Replace operations enforce that the identifier in the body matches the identifier in the route.
+
+**Fix**: Send the same name/ID in both places. Renaming is only supported for clusters, through
+`IClusterService.PatchAsync` or `IClusterService.ReplaceAsync` with a different `ClusterId`.
+
+### `DbUpdateException` escapes `CreateAsync`
+
+**Cause**: Expected business conflicts are returned as `Error`, but database constraint violations are not wrapped.
+For example, `IClusterService.CreateAsync` does not pre-check for a duplicate cluster ID, and duplicate header or query
+parameter names may hit a unique index.
+
+**Fix**: Validate first (the registered validators or your own checks), or catch `DbUpdateException` at the endpoint and
+translate it to a `409 Conflict`. Route creation does pre-check duplicate route IDs and returns `Conflict` instead.
+
+### Import fails with `Conflict` even though only some definitions exist
+
+**Cause**: Imports are all-or-nothing. If any cluster ID or route ID in the file already exists, nothing is imported.
+
+**Fix**: Rename or delete the conflicting definitions, then retry. The conflict message lists the offending cluster and
+route IDs.
+
+### Import fails with a validation error for a route's `ClusterId`
+
+**Cause**: The route references a cluster that is neither in the same file nor already stored.
+
+**Fix**: Add the cluster to the import file or create it before importing the route. A route may also omit `ClusterId`
+entirely.
+
+### The imported file is rejected as not valid JSON
+
+**Cause**: The stream is empty, is not positioned at the beginning, or does not contain a `ReverseProxy` section.
+`ImportAsync` only accepts the standard YARP JSON configuration shape.
+
+**Fix**: Pass a non-empty stream positioned at `0` and wrap definitions in `ReverseProxy`:
+
+```json showLineNumbers
+{
+  "ReverseProxy": {
+    "Routes": {
+      "orders-api": {
+        "ClusterId": "orders-cluster",
+        "Match": { "Path": "/api/orders/{**catch-all}" }
+      }
+    },
+    "Clusters": {
+      "orders-cluster": {
+        "Destinations": {
+          "orders-a": { "Address": "https://orders-a.internal/" }
+        }
+      }
+    }
+  }
+}
+```
+
+### `Result.Value` is `null` after a failure
+
+**Cause**: `Result<T>.Fail` stores `default(T)` as the value.
+
+**Fix**: Check `result.Succeeded` (or `result.Error is null`) before reading `Value`, and handle `result.Error` instead.
+
+## Known Limitations
+
+- **No automatic validation** — CRUD services trust their input; only import validates.
+- **No transactions across calls** — each operation calls `SaveChangesAsync` once. A multi-step UI flow (create a
+  cluster, then a destination) is not atomic unless the caller manages its own transaction.
+- **No optimistic concurrency** — there is no row version or ETag; concurrent replacements use last-write-wins.
+- **No pagination** — list operations return every cluster or route with their full configuration graph.
+- **EF exceptions are not translated** — unique-index and foreign-key violations surface as `DbUpdateException`.
+- **Import/export is limited to the proxy section** — only `ReverseProxy.Routes` and `ReverseProxy.Clusters` are
+  supported, not other configuration sections.
+- **Internal implementations** — service classes and mappers are `internal`; extend behavior through the abstractions.
+
+## Performance Tips
+
+- **Prefer `GetAsync` over `ListAsync`** — list operations load the whole configuration graph (destinations, policies,
+  metadata, transforms) for every row.
+- **Keep metadata and transforms small** — they are loaded with their parent cluster or route.
+- **Reuse a scope per request** — services and the data store are scoped; resolve them once per request instead of
+  creating scopes per operation.
+- **Batch imports** — a configuration file is imported in a single `SaveChangesAsync` call and is cheaper than many
+  individual service calls.

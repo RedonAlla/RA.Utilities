@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<Version>10.0.0</Version>
+		<Title>RA Utilities Yarp UI Services</Title>
+		<Description>Provides the service layer for the RA.Utilities YARP (Yet Another Reverse Proxy) gateway administration UI.</Description>
+		<PackageTags>RA;Utilities;Yarp;ReverseProxy;UI;Services;Gateway</PackageTags>
+		<PackageIcon>yarp.png</PackageIcon>
+		<PackageId>RA.Utilities.Yarp.UI.Services</PackageId>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageReleaseNotesFile>releasenotes.md</PackageReleaseNotesFile>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="RA.Utilities.Yarp.UI.Services.Tests" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="../RA.Utilities.Yarp.Api.Contracts/RA.Utilities.Yarp.Api.Contracts.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="../../Assets/Images/yarp.png" Pack="true" PackagePath="\" />
+		<None Include="README.md" Pack="true" PackagePath="\" />
+		<None Include="releasenotes.md" Pack="true" PackagePath="\" />
+	</ItemGroup>
+
+</Project>

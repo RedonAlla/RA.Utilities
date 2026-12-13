@@ -9,12 +9,15 @@ The Gateway layer contains packages for running [YARP](https://microsoft.github.
 - **`RA.Utilities.Yarp.EfSqlite`** — A ready-to-use SQLite persistence layer: a `DbContext` implementing `IYarpDataStore`, DI registration, schema creation, and sample-data seeding.
 - **`RA.Utilities.Yarp.Persistence`** — The bridge to YARP: `LoadFromDataBase()` registers a configuration provider that loads routes and clusters from any `IYarpDataStore` at runtime.
 - **`RA.Utilities.Yarp.Api.Contracts`** — Shared API contract models for the gateway administration API: route matching, destinations, session affinity, health checks, HTTP client, and forwarder request settings.
+- **`RA.Utilities.Yarp.UI.Services`** — The service layer for the gateway administration UI: typed, result-based CRUD for clusters, destinations, policies, routes, import/export, and topology, backed by `IYarpDataStore`.
 
 ### Where to Start
 
 **[RA.Utilities.Yarp.Entities →](/nuget-packages/Gateway/RA.Utilities.Yarp.Entities/)** — Learn the entity model that every Gateway package builds on.
 
 **[RA.Utilities.Yarp.Persistence →](/nuget-packages/Gateway/RA.Utilities.Yarp.Persistence/)** — See how the persisted configuration is served to YARP with `AddReverseProxy().LoadFromDataBase()`.
+
+**[RA.Utilities.Yarp.UI.Services →](/nuget-packages/Gateway/RA.Utilities.Yarp.UI.Services/)** — Build the administration UI on typed services with `Result`-based error handling.
 
 import DocCardList from '@theme/DocCardList';
 

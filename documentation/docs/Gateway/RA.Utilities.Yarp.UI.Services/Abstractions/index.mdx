@@ -1,0 +1,37 @@
+---
+title: Abstractions
+sidebar_position: 1
+---
+
+# Abstractions
+
+`RA.Utilities.Yarp.UI.Services.Abstractions` contains the interfaces that the UI depends on. Each interface maps to one
+internal implementation that reads and writes through
+[`IYarpDataStore`](../../RA.Utilities.Yarp.Entities/IYarpDataStore.md); the implementations are not part of the public
+API.
+
+| Folder | Namespace | Covers |
+|---|---|---|
+| [Clusters](./Clusters/index.mdx) | `RA.Utilities.Yarp.UI.Services.Abstractions.Clusters` | Clusters, destinations, metadata, and the one-to-one cluster policy blocks. |
+| [Routes](./Routes/index.mdx) | `RA.Utilities.Yarp.UI.Services.Abstractions.Routes` | Routes, header/query parameter matches, metadata, and transforms. |
+| [Definitions](./Definitions/index.mdx) | `RA.Utilities.Yarp.UI.Services.Abstractions.Definitions` | Import and export of YARP configuration files. |
+| [Topology](./Topology/index.mdx) | `RA.Utilities.Yarp.UI.Services.Abstractions.Topology` | A read-only topology snapshot. |
+
+## Common Semantics
+
+All interfaces share the same conventions:
+
+- **Results, not exceptions** — expected failures are returned as `Result` / `Result<T>` with an
+  [`Error`](../Results/Error.md). See [Handling Failures](../index.mdx#-handling-failures).
+- **Scoped services** — resolve them per request; they share the data store and change tracker with the rest of the
+  scope.
+- **Cancellation** — every method takes a `CancellationToken` and passes it to EF Core.
+- **Validation is the caller's job** — the services enforce identity and uniqueness rules only where noted; use the
+  registered `IValidator<T>` implementations before calling write operations.
+- **Immediate persistence** — each successful call performs exactly one `SaveChangesAsync`.
+
+## Related
+
+- [Package overview](../index.mdx) — features, service map, and getting started.
+- [Results](../Results/index.mdx) — the result types returned here.
+- [Troubleshooting & FAQ](../troubleshooting.mdx) — common `NotFound` and `Conflict` cases.

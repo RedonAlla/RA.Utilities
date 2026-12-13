@@ -1,0 +1,23 @@
+---
+title: Definitions
+sidebar_position: 3
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.UI.Services.Abstractions.Definitions
+```
+
+# Definitions
+
+Provides import and export of gateway configuration as a standard YARP JSON file. Export reads the persisted routes and
+clusters; import validates, checks for conflicts, and writes nothing unless the whole file can be applied.
+
+| Page | Provides |
+|---|---|
+| [`IConfigurationTransferService`](./IConfigurationTransferService.md) | `ExportAsync` and `ImportAsync`, with the exact validation and conflict rules. |
+
+## Related
+
+- [Clusters](../Clusters/index.mdx) and [Routes](../Routes/index.mdx) — the configuration moved by import/export.
+- [Package overview](../../index.mdx) — getting started and failure handling.
+- [Troubleshooting & FAQ](../../troubleshooting.mdx) — import conflicts and malformed files.

@@ -1,0 +1,42 @@
+---
+title: RA.Utilities.Yarp.UI.Services
+authors: [RedonAlla]
+date: 2026-12-13
+---
+
+## Version 10.0.0
+
+![Date Badge](https://img.shields.io/badge/Publish-13%20December%202026-lightblue?logo=fastly&logoColor=white)
+[![NuGet version](https://img.shields.io/badge/NuGet-10.0.0-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.UI.Services/10.0.0)
+
+Initial release of `RA.Utilities.Yarp.UI.Services`, the application-service layer for the YARP gateway administration UI.
+
+<!-- truncate -->
+
+### ✨ New Features
+
+* **Cluster services**: `IClusterService` for the cluster aggregate (list, get, create, replace, patch, delete), `IClusterMetadataService`, `IDestinationService`, and `IDestinationMetadataService` in `RA.Utilities.Yarp.UI.Services.Abstractions.Clusters`.
+* **Cluster policy services**: one-to-one services for session affinity (`ISessionAffinityService`), health checks (`IHealthCheckService`), the HTTP client (`IHttpClientConfigService`), and the forwarder request (`IHttpRequestConfigService`). A second create returns `Conflict`; use replace to change an existing block.
+* **Route services**: `IRouteService`, `IRouteMatchHeaderService`, `IRouteMatchQueryParameterService`, `IRouteMetadataService`, and `IRouteTransformService` in `RA.Utilities.Yarp.UI.Services.Abstractions.Routes`, including bulk replace/delete for headers and transforms.
+* **Result-based failures**: `Result`, `Result<T>`, `Error`, and `ErrorKind` (`NotFound`, `Conflict`, `Validation`, `Invalid`) in the root namespace. Validation errors carry field-level messages keyed by contract property.
+* **Configuration transfer**: `IConfigurationTransferService` imports and exports standard YARP JSON configuration files, with FluentValidation, cross-reference checks, conflict detection, and all-or-nothing persistence. Route cluster references are resolved before any entity is added, so a failed import leaves nothing tracked.
+* **Topology snapshot**: `ITopologyService` returns the compact route → cluster → destination graph used to render the gateway map.
+* **DI registration**: `AddYarpUiServices()` registers all 15 services as scoped services and registers the contract validators from `RA.Utilities.Yarp.Api.Contracts`.
+
+### 📚 Documentation
+
+* [Package documentation](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.UI.Services/): features, service map, getting started, failure handling, and import/export.
+* [Cluster services](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.UI.Services/Abstractions/Clusters/): index page plus one page per interface, with method tables, error semantics, and examples.
+* [Route services](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.UI.Services/Abstractions/Routes/): route, match criteria, metadata, and transform pages.
+* [Definitions](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.UI.Services/Abstractions/Definitions/): import/export rules, JSON shape, and examples.
+* [Topology](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.UI.Services/Abstractions/Topology/): the read-only topology snapshot.
+* [Results](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.UI.Services/Results/): `Result`, `Error`, `ErrorKind`, and their HTTP mapping.
+* [Extensions](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.UI.Services/Extensions/): what `AddYarpUiServices()` registers and what it requires.
+* [Troubleshooting & FAQ](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.UI.Services/troubleshooting): registration, validation, empty-collection, and import issues.
+
+### 📝 Notes
+
+* Requires .NET 10.0 and an `IYarpDataStore` implementation such as `RA.Utilities.Yarp.EfSqlite`. The package does not register a store or create the schema.
+* The CRUD services do not run validators automatically; use the registered `IValidator<T>` implementations before writing. Configuration import validates automatically.
+* `IConfigurationTransferService` requires `Microsoft.AspNetCore.Http.Json.JsonOptions`. Web hosts provide it; other hosts must call `AddOptions()`.
+* Infrastructure failures such as unique-key violations surface as EF Core `DbUpdateException` instead of a `Result` error.

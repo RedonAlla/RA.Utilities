@@ -1,0 +1,53 @@
+---
+title: Clusters
+sidebar_position: 1
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.UI.Services.Abstractions.Clusters
+```
+
+# Clusters
+
+A cluster groups equivalent destinations and the policies YARP applies when forwarding to them. These interfaces manage
+the cluster graph and its metadata:
+
+- **Cluster aggregate** — created, read, replaced, renamed, and deleted as a whole.
+- **Destinations** — individual endpoints inside a cluster, with case-sensitive unique names.
+- **One-to-one policies** — session affinity, health checks, HTTP client, and forwarder request. Each is optional and
+  may exist at most once per cluster, so they are created once and replaced afterwards.
+- **Metadata** — arbitrary key-value pairs on the cluster and on each destination.
+
+| Page | Manages |
+|---|---|
+| [`IClusterService`](./IClusterService.md) | The cluster aggregate: list, get, create, replace, patch, delete. |
+| [`IClusterMetadataService`](./IClusterMetadataService.md) | Cluster metadata entries: get, merge, replace, update, delete. |
+| [`IDestinationService`](./IDestinationService.md) | Destinations of a cluster: create, get, replace, delete. |
+| [`IDestinationMetadataService`](./IDestinationMetadataService.md) | Individual destination metadata entries: update and delete. |
+| [`IHealthCheckService`](./IHealthCheckService.md) | The cluster's active and passive health check block. |
+| [`IHttpClientConfigService`](./IHttpClientConfigService.md) | The HTTP client block used to call destinations, including the web proxy. |
+| [`IHttpRequestConfigService`](./IHttpRequestConfigService.md) | The forwarder request block for outgoing requests. |
+| [`ISessionAffinityService`](./ISessionAffinityService.md) | The session affinity block, including cookie settings. |
+
+## Relationship to Contracts
+
+Requests and responses use the models from
+[`RA.Utilities.Yarp.Api.Contracts`](../../../RA.Utilities.Yarp.Api.Contracts/index.mdx):
+
+| Contract | Used by |
+|---|---|
+| `ClusterContract` | `IClusterService` |
+| `ClusterPatchContract` | `IClusterService.PatchAsync` |
+| `ClusterMetadataContract` | `IClusterMetadataService.UpdateAsync` |
+| `DestinationBaseContract` | `IDestinationService` |
+| `DestinationMetadataContract` | `IDestinationMetadataService.UpdateAsync` |
+| `SessionAffinityBaseContract` | `ISessionAffinityService` |
+| `HealthCheckBaseContract` | `IHealthCheckService` |
+| `HttpClientBaseContract` | `IHttpClientConfigService` |
+| `ForwarderRequestBaseContract` | `IHttpRequestConfigService` |
+
+## Related
+
+- [Routes](../Routes/index.mdx) — routes reference clusters by `ClusterId`.
+- [Package overview](../../index.mdx) — getting started and failure handling.
+- [Troubleshooting & FAQ](../../troubleshooting.mdx) — one-to-one conflicts and name uniqueness.

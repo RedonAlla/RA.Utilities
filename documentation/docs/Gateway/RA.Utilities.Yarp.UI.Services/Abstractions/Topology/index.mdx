@@ -1,0 +1,22 @@
+---
+title: Topology
+sidebar_position: 4
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.UI.Services.Abstractions.Topology
+```
+
+# Topology
+
+Provides a compact, read-only view of how routes, clusters, and destinations connect — the data a UI needs to draw the
+gateway map without loading full configuration graphs.
+
+| Page | Provides |
+|---|---|
+| [`ITopologyService`](./ITopologyService.md) | `GetAsync`, returning the route → cluster → destination snapshot. |
+
+## Related
+
+- [Clusters](../Clusters/index.mdx) and [Routes](../Routes/index.mdx) — the full configuration behind the topology.
+- [Package overview](../../index.mdx) — getting started and failure handling.

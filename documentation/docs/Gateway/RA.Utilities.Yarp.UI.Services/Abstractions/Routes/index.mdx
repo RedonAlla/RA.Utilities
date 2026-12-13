@@ -1,0 +1,44 @@
+---
+title: Routes
+sidebar_position: 2
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.UI.Services.Abstractions.Routes
+```
+
+# Routes
+
+A route matches incoming requests and sends them to a cluster. These interfaces manage the route graph:
+
+- **Route aggregate** — created, read, replaced, and deleted as a whole.
+- **Match criteria** — request headers and query parameters, each with a match mode and case sensitivity.
+- **Transforms** — request/response transforms grouped by position.
+- **Metadata** — arbitrary key-value pairs on the route.
+
+| Page | Manages |
+|---|---|
+| [`IRouteService`](./IRouteService.md) | The route aggregate: list, get, create, replace, delete. |
+| [`IRouteMatchHeaderService`](./IRouteMatchHeaderService.md) | Header match criteria of a route, including bulk replace/delete. |
+| [`IRouteMatchQueryParameterService`](./IRouteMatchQueryParameterService.md) | Query parameter match criteria of a route. |
+| [`IRouteMetadataService`](./IRouteMetadataService.md) | Route metadata entries: get, merge, replace, update, delete. |
+| [`IRouteTransformService`](./IRouteTransformService.md) | Transform entries, addressed by position and key. |
+
+## Relationship to Contracts
+
+Requests and responses use the models from
+[`RA.Utilities.Yarp.Api.Contracts`](../../../RA.Utilities.Yarp.Api.Contracts/index.mdx):
+
+| Contract | Used by |
+|---|---|
+| `RouteContract` | `IRouteService` |
+| `RouteHeaderBaseContract`, `RouteHeaderUpdateContract` | `IRouteMatchHeaderService` |
+| `RouteQueryParameterBaseContract`, `RouteQueryParameterUpdateContract` | `IRouteMatchQueryParameterService` |
+| `RouteMetadataContract` | `IRouteMetadataService.UpdateAsync` |
+| `RouteTransformContract`, `RouteTransformUpdateContract` | `IRouteTransformService` |
+
+## Related
+
+- [Clusters](../Clusters/index.mdx) — routes reference clusters by `ClusterId`.
+- [Definitions](../Definitions/index.mdx) — import/export moves routes and clusters together.
+- [Package overview](../../index.mdx) — getting started and failure handling.

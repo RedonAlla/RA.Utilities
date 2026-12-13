@@ -1,0 +1,47 @@
+---
+title: Results
+sidebar_position: 2
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.UI.Services
+```
+
+# Results
+
+Every service method in `RA.Utilities.Yarp.UI.Services` returns either `Result` (no value) or `Result<T>` (a value).
+Both are small `readonly record struct` types built for expected failures: a missing cluster, a duplicate name, or an
+import conflict is data on the result, not an exception.
+
+:::note
+These are the package's own result types, not the `Result` monad from `RA.Utilities.Core.Results`. They are deliberately
+minimal: an optional `Value`, an optional `Error`, and a `Succeeded` flag.
+:::
+
+| Page | Description |
+|---|---|
+| [`Result`](./Result.md) | `Result` and `Result<T>`: the outcome of an operation and how to read it. |
+| [`Error`](./Error.md) | The failure payload, its message, and field-level validation errors. |
+| [`ErrorKind`](./ErrorKind.md) | The four failure categories and how to map them to HTTP responses. |
+
+## Quick Example
+
+```csharp showLineNumbers
+using RA.Utilities.Yarp.Api.Contracts.Cluster;
+using RA.Utilities.Yarp.UI.Services;
+
+Result<ClusterContract> result = await clusters.GetAsync("orders-cluster", ct);
+
+if (!result.Succeeded)
+{
+    Console.WriteLine($"{result.Error!.Kind}: {result.Error.Message}");
+    return;
+}
+
+ClusterContract cluster = result.Value;
+```
+
+## Related
+
+- [Abstractions](../Abstractions/index.mdx) — the services that return these results.
+- [Troubleshooting & FAQ](../troubleshooting.mdx) — common result-handling mistakes.
