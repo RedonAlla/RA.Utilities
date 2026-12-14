@@ -1,5 +1,17 @@
 # Release Notes
 
+## Version 10.0.2
+![Date Badge](https://img.shields.io/badge/Publish-13%20December%202026-lightblue?logo=fastly&logoColor=white)
+[![NuGet version](https://img.shields.io/badge/NuGet-10.0.2-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.Entities/10.0.2)
+
+Route match headers and query parameters now have unique indexes, so duplicate match criteria cannot be persisted.
+
+<!-- truncate -->
+
+### 🐛 Bug Fixes
+
+* **Unique match criteria names**: `RouteHeaders` and `RouteQueryParameters` now have unique indexes on (`RouteMatchId`, `Name`), so a route match can no longer persist two headers or two query parameters with the same name. Databases created with `EnsureCreated` before this change are not modified — recreate the schema or add the indexes manually.
+
 ## Version 10.0.1
 ![Date Badge](https://img.shields.io/badge/Publish-8%20December%202026-lightblue?logo=fastly&logoColor=white)
 [![NuGet version](https://img.shields.io/badge/NuGet-10.0.1-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.Entities/10.0.1)

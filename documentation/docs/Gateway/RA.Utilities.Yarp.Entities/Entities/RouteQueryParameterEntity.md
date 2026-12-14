@@ -17,7 +17,7 @@ match, according to [QueryParameterMatchMode](../Enums/QueryParameterMatchMode.m
 |---|---|---|
 | `Id` | `Guid` | Primary key of the database record. |
 | `RouteMatchId` | `Guid` | Foreign key of the parent match. |
-| `Name` | `string` | Query parameter name (case-insensitive). Required, max length 200. |
+| `Name` | `string` | Query parameter name (case-insensitive). Required, max length 200, unique within the route match. |
 | `Values` | `List<string>?` | Acceptable values. |
 | `Mode` | `QueryParameterMatchMode` | How values are compared. Defaults to `QueryParameterMatchMode.Exact`. |
 | `IsCaseSensitive` | `bool` | `true` uses ordinal comparison; `false` ignores case. Defaults to `false`. |

@@ -224,10 +224,74 @@ public sealed class ConfigurationTransferServiceTests : YarpServiceTestBase
         result.Error.Errors.Should().ContainKey("ReverseProxy");
     }
 
-    private ConfigurationTransferService CreateService() => new(
+    [Fact]
+    public async Task ImportAsync_ReturnsPrefixedValidatorErrors_WithoutTrackingEntities()
+    {
+        const string json = """
+        {
+          "ReverseProxy": {
+            "Clusters": {
+              "orders-cluster": {
+                "LoadBalancingPolicy": ""
+              }
+            },
+            "Routes": {
+              "orders-api": {
+                "ClusterId": "orders-cluster"
+              }
+            }
+          }
+        }
+        """;
+
+        var clusterValidator = new InlineValidator<ClusterContract>();
+        clusterValidator.RuleFor(cluster => cluster.LoadBalancingPolicy).NotEmpty();
+
+        var routeValidator = new InlineValidator<RouteContract>();
+        routeValidator.RuleFor(route => route.Match).NotNull();
+
+        await using var stream = new MemoryStream(Encoding.UTF8.GetBytes(json));
+
+        Result<ImportResultContract> result = await CreateService(clusterValidator, routeValidator)
+            .ImportAsync(stream, CancellationToken.None);
+
+        result.Error!.Kind.Should().Be(ErrorKind.Validation);
+        result.Error.Errors.Should().ContainKey("Clusters['orders-cluster'].LoadBalancingPolicy");
+        result.Error.Errors.Should().ContainKey("Routes['orders-api'].Match");
+        Store.ChangeTracker.Entries().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ImportAsync_ReturnsConflict_WhenOnlyRouteExists()
+    {
+        await SeedAsync(context => context.Routes.Add(TestData.NewRoute()));
+
+        const string json = """
+        {
+          "ReverseProxy": {
+            "Routes": {
+              "orders-api": {
+                "ClusterId": "orders-cluster",
+                "Match": { "Path": "/api/orders/{**catch-all}" }
+              }
+            }
+          }
+        }
+        """;
+
+        Result<ImportResultContract> result = await ImportAsync(json);
+
+        result.Error!.Kind.Should().Be(ErrorKind.Conflict);
+        result.Error.Message.Should().Contain("routes: orders-api");
+        (await Store.Routes.CountAsync()).Should().Be(1);
+    }
+
+    private ConfigurationTransferService CreateService(
+        IValidator<ClusterContract>? clusterValidator = null,
+        IValidator<RouteContract>? routeValidator = null) => new(
         Store,
-        new InlineValidator<ClusterContract>(),
-        new InlineValidator<RouteContract>(),
+        clusterValidator ?? new InlineValidator<ClusterContract>(),
+        routeValidator ?? new InlineValidator<RouteContract>(),
         Options.Create(new JsonOptions()));
 
     private async Task<Result<ImportResultContract>> ImportAsync(string json)

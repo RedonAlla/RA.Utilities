@@ -60,7 +60,7 @@ internal sealed class RouteTransformService(IYarpDataStore store) : IRouteTransf
     }
 
     private RouteTransformEntity GetRouteTransformEntity(List<RouteTransformEntity> transforms, int position, string key) =>
-        transforms.SingleOrDefault(transform => transform.Position == position && string.Equals(transform.Key, key, StringComparison.Ordinal));
+        transforms.FirstOrDefault(transform => transform.Position == position && string.Equals(transform.Key, key, StringComparison.Ordinal));
 
     public async Task<Result> DeleteAsync(string routeId, int position, string key, CancellationToken cancellationToken)
     {

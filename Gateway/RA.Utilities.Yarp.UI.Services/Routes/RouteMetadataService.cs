@@ -37,7 +37,7 @@ internal sealed class RouteMetadataService(IYarpDataStore store) : IRouteMetadat
         if (route is null)
             return Result.Fail(Error.NotFound());
 
-        RouteMetadataEntity? entry = route.Metadata.SingleOrDefault(entry => entry.Key == key);
+        RouteMetadataEntity? entry = route.Metadata.FirstOrDefault(entry => entry.Key == key);
 
         if (entry is null)
             return Result.Fail(Error.NotFound());

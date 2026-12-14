@@ -17,7 +17,7 @@ according to [HeaderMatchMode](../Enums/HeaderMatchMode.md).
 |---|---|---|
 | `Id` | `Guid` | Primary key of the database record. |
 | `RouteMatchId` | `Guid` | Foreign key of the parent match. |
-| `Name` | `string` | Header name (case-insensitive). Required, max length 200. |
+| `Name` | `string` | Header name (case-insensitive). Required, max length 200, unique within the route match. |
 | `Values` | `List<string>?` | Acceptable values; only one must match. May be empty only for `Exists`/`NotExists`. |
 | `Mode` | `HeaderMatchMode` | How values are compared. Defaults to `HeaderMatchMode.ExactHeader`. |
 | `IsCaseSensitive` | `bool` | `true` uses ordinal comparison; `false` ignores case. Defaults to `false`. |

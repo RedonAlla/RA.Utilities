@@ -16,12 +16,12 @@ internal sealed class DestinationMetadataService(IYarpDataStore store) : IDestin
                 .Where(cluster => cluster.ClusterId == clusterId)
                 .SelectMany(cluster => cluster.Destinations)
                 .Include(destination => destination.Metadata)
-                .SingleOrDefaultAsync(destination => destination.Name == destinationName, cancellationToken);
+                .FirstOrDefaultAsync(destination => destination.Name == destinationName, cancellationToken);
 
         if (destination is null)
             return Result.Fail(Error.NotFound());
 
-        DestinationMetadataEntity? entry = destination.Metadata.SingleOrDefault(entry => entry.Key == key);
+        DestinationMetadataEntity? entry = destination.Metadata.FirstOrDefault(entry => entry.Key == key);
 
         if (entry is null)
             return Result.Fail(Error.NotFound());
@@ -38,13 +38,13 @@ internal sealed class DestinationMetadataService(IYarpDataStore store) : IDestin
                 .Where(cluster => cluster.ClusterId == clusterId)
                 .SelectMany(cluster => cluster.Destinations)
                 .Include(destination => destination.Metadata)
-                .SingleOrDefaultAsync(destination => destination.Name == destinationName, cancellationToken);
+                .FirstOrDefaultAsync(destination => destination.Name == destinationName, cancellationToken);
 
         if (destination is null)
             return Result.Fail(Error.NotFound());
 
         DestinationMetadataEntity? entry =
-            destination.Metadata.SingleOrDefault(entry => entry.Key == key);
+            destination.Metadata.FirstOrDefault(entry => entry.Key == key);
 
         if (entry is null)
             return Result.Fail(Error.NotFound());

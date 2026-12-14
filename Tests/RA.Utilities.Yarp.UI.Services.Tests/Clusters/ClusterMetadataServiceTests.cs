@@ -130,11 +130,14 @@ public sealed class ClusterMetadataServiceTests : YarpServiceTestBase
     }
 
     [Fact]
-    public async Task DeleteAsync_ReturnsNotFound_ForMissingKey_ThenDeletesEntry()
+    public async Task DeleteAsync_ReturnsNotFound_ForMissingClusterOrKey_ThenDeletesEntry()
     {
-        await SeedClusterAsync(("team", "checkout"));
-
         ClusterMetadataService service = new(Store);
+
+        Result missingCluster = await service.DeleteAsync("missing-cluster", "team", CancellationToken.None);
+        missingCluster.Error!.Kind.Should().Be(ErrorKind.NotFound);
+
+        await SeedClusterAsync(("team", "checkout"));
 
         Result missing = await service.DeleteAsync(TestData.ClusterId, "missing-key", CancellationToken.None);
         missing.Error!.Kind.Should().Be(ErrorKind.NotFound);
@@ -148,12 +151,15 @@ public sealed class ClusterMetadataServiceTests : YarpServiceTestBase
     }
 
     [Fact]
-    public async Task DeleteAllAsync_ReturnsNotFound_WhenEmpty_ThenDeletesAllEntries()
+    public async Task DeleteAllAsync_ReturnsNotFound_WhenClusterIsMissingOrEmpty_ThenDeletesAllEntries()
     {
+        ClusterMetadataService service = new(Store);
+
+        Result missingCluster = await service.DeleteAllAsync("missing-cluster", CancellationToken.None);
+        missingCluster.Error!.Kind.Should().Be(ErrorKind.NotFound);
+
         ClusterEntity cluster = TestData.NewCluster();
         await SeedAsync(context => context.Clusters.Add(cluster));
-
-        ClusterMetadataService service = new(Store);
 
         Result empty = await service.DeleteAllAsync(TestData.ClusterId, CancellationToken.None);
         empty.Error!.Kind.Should().Be(ErrorKind.NotFound);

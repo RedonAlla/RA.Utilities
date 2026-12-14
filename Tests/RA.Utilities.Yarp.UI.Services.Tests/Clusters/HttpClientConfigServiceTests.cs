@@ -111,6 +111,63 @@ public sealed class HttpClientConfigServiceTests : YarpServiceTestBase
     }
 
     [Fact]
+    public async Task GetAsync_ReturnsConfigurationWithoutWebProxy()
+    {
+        ClusterEntity cluster = TestData.NewCluster();
+        cluster.HttpClient = new HttpClientEntity
+        {
+            ClusterId = cluster.Id,
+            MaxConnectionsPerServer = 7,
+            RequestHeaderEncoding = "utf-8",
+            WebProxy = null,
+        };
+
+        await SeedAsync(context => context.Clusters.Add(cluster));
+
+        Result<HttpClientBaseContract> result = await new HttpClientConfigService(Store)
+            .GetAsync(TestData.ClusterId, CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+        result.Value.MaxConnectionsPerServer.Should().Be(7);
+        result.Value.RequestHeaderEncoding.Should().Be("utf-8");
+        result.Value.WebProxy.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ReplaceAsync_CreatesWebProxy_WhenAbsent()
+    {
+        await SeedAsync(context =>
+        {
+            ClusterEntity cluster = TestData.NewCluster();
+            cluster.HttpClient = new HttpClientEntity { ClusterId = cluster.Id };
+            context.Clusters.Add(cluster);
+        });
+
+        Result result = await new HttpClientConfigService(Store).ReplaceAsync(
+            TestData.ClusterId,
+            new HttpClientBaseContract
+            {
+                WebProxy = new WebProxyBaseContract
+                {
+                    Address = "http://proxy.internal:8080",
+                    UseDefaultCredentials = true,
+                },
+            },
+            CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        HttpClientEntity client = await verify.HttpClients
+            .Include(entity => entity.WebProxy)
+            .SingleAsync();
+
+        client.WebProxy.Should().NotBeNull();
+        client.WebProxy.Address.Should().Be("http://proxy.internal:8080");
+        client.WebProxy.UseDefaultCredentials.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task ReplaceAsync_UpdatesConfigurationAndRemovesWebProxy()
     {
         await SeedClusterWithHttpClientAsync();

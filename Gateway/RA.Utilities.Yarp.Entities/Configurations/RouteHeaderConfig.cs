@@ -15,5 +15,9 @@ internal sealed class RouteHeaderConfig : IEntityTypeConfiguration<RouteHeaderEn
             .Property(h => h.Name)
             .HasMaxLength(RouteHeaderConstants.NameMaxLength)
             .IsRequired();
+
+        builder
+            .HasIndex(h => new { h.RouteMatchId, h.Name })
+            .IsUnique();
     }
 }

@@ -96,7 +96,7 @@ internal sealed class ClusterMetadataService(IYarpDataStore store) : IClusterMet
         if (cluster is null)
             return Result.Fail(Error.NotFound());
 
-        ClusterMetadataEntity? entry = cluster.Metadata.SingleOrDefault(entry => entry.Key == key);
+        ClusterMetadataEntity? entry = cluster.Metadata.FirstOrDefault(entry => entry.Key == key);
 
         if (entry is null)
             return Result.Fail(Error.NotFound());

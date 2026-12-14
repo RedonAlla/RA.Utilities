@@ -271,6 +271,147 @@ public sealed class RouteServiceTests : YarpServiceTestBase
     }
 
     [Fact]
+    public async Task CreateThenGetAsync_AppliesMatchDefaults()
+    {
+        RouteContract request = new()
+        {
+            RouteId = TestData.RouteId,
+            ClusterId = null,
+            Match = new RouteMatchBaseContract
+            {
+                Path = "/api/{**catch-all}",
+                Headers =
+                [
+                    new RouteHeaderBaseContract { Name = "x-tenant" },
+                ],
+                QueryParameters =
+                [
+                    new RouteQueryParameterBaseContract { Name = "version" },
+                ],
+            },
+        };
+
+        await new RouteService(Store).CreateAsync(request, CancellationToken.None);
+
+        Result<RouteContract> result = await new RouteService(Store)
+            .GetAsync(TestData.RouteId, CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+        result.Value.Match.Should().NotBeNull();
+        result.Value.Match.Methods.Should().BeNull();
+        result.Value.Match.Hosts.Should().BeNull();
+        result.Value.Metadata.Should().BeNull();
+        result.Value.Transforms.Should().BeNull();
+
+        RouteHeaderBaseContract header = result.Value.Match.Headers.Should().ContainSingle().Subject;
+        header.Values.Should().BeNull();
+        header.Mode.Should().Be(HeaderMatchMode.ExactHeader);
+        header.IsCaseSensitive.Should().BeFalse();
+
+        RouteQueryParameterBaseContract query = result.Value.Match.QueryParameters.Should().ContainSingle().Subject;
+        query.Values.Should().BeNull();
+        query.Mode.Should().Be(QueryParameterMatchMode.Exact);
+        query.IsCaseSensitive.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ReplaceAsync_AddsUpdatesAndRemovesMetadataAndTransforms()
+    {
+        RouteEntity route = TestData.NewRoute();
+        route.Metadata.Add(new RouteMetadataEntity { RouteId = route.Id, Key = "team", Value = "old" });
+        route.Metadata.Add(new RouteMetadataEntity { RouteId = route.Id, Key = "owner", Value = "legacy" });
+        route.Transforms.Add(new RouteTransformEntity
+        {
+            RouteId = route.Id,
+            Position = 0,
+            Key = "PathRemovePrefix",
+            Value = "/old",
+        });
+        route.Transforms.Add(new RouteTransformEntity
+        {
+            RouteId = route.Id,
+            Position = 1,
+            Key = "Remove",
+            Value = "x-internal",
+        });
+
+        await SeedAsync(context => context.Routes.Add(route));
+
+        RouteContract request = new()
+        {
+            RouteId = TestData.RouteId,
+            Match = new RouteMatchBaseContract { Path = "/api/orders/{**catch-all}" },
+            Metadata = TestData.Metadata(("team", "platform"), ("owner", "new")),
+            Transforms =
+            [
+                new Dictionary<string, string> { ["PathRemovePrefix"] = "/v2" },
+                new Dictionary<string, string> { ["RequestHeader"] = "X-From" },
+            ],
+        };
+
+        Result result = await new RouteService(Store)
+            .ReplaceAsync(TestData.RouteId, request, CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        RouteEntity persisted = await verify.Routes
+            .Include(entity => entity.Metadata)
+            .Include(entity => entity.Transforms)
+            .SingleAsync();
+
+        persisted.Metadata.Should().HaveCount(2);
+        persisted.Metadata.Should().Contain(entry => entry.Key == "team" && entry.Value == "platform");
+        persisted.Metadata.Should().Contain(entry => entry.Key == "owner" && entry.Value == "new");
+
+        persisted.Transforms.Should().HaveCount(2);
+        persisted.Transforms.Should().Contain(entry => entry.Position == 0
+            && entry.Key == "PathRemovePrefix"
+            && entry.Value == "/v2");
+        persisted.Transforms.Should().Contain(entry => entry.Position == 1
+            && entry.Key == "RequestHeader"
+            && entry.Value == "X-From");
+    }
+
+    [Fact]
+    public async Task ReplaceAsync_ClearsMetadataAndTransforms_WhenOmitted()
+    {
+        RouteEntity route = TestData.NewRoute();
+        route.Metadata.Add(new RouteMetadataEntity { RouteId = route.Id, Key = "team", Value = "checkout" });
+        route.Transforms.Add(new RouteTransformEntity
+        {
+            RouteId = route.Id,
+            Position = 0,
+            Key = "PathRemovePrefix",
+            Value = "/old",
+        });
+
+        await SeedAsync(context => context.Routes.Add(route));
+
+        RouteContract request = new()
+        {
+            RouteId = TestData.RouteId,
+            Match = new RouteMatchBaseContract { Path = "/api/orders/{**catch-all}" },
+        };
+
+        Result result = await new RouteService(Store)
+            .ReplaceAsync(TestData.RouteId, request, CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        RouteEntity persisted = await verify.Routes
+            .Include(entity => entity.Metadata)
+            .Include(entity => entity.Transforms)
+            .SingleAsync();
+
+        persisted.Metadata.Should().BeEmpty();
+        persisted.Transforms.Should().BeEmpty();
+        (await verify.RouteMetadata.CountAsync()).Should().Be(0);
+        (await verify.RouteTransforms.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
     public async Task DeleteAsync_ReturnsNotFound_ThenDeletesRoute()
     {
         RouteEntity route = TestData.NewRoute();

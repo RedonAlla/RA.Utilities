@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -20,6 +21,15 @@ internal sealed class RouteMatchQueryParameterService(IYarpDataStore store) : IR
 
         if (route is null)
             return Result<RouteQueryParameterBaseContract>.Fail(Error.NotFound());
+
+        if (route.Match.QueryParameters.Any(parameter =>
+            string.Equals(parameter.Name, request.Name, StringComparison.OrdinalIgnoreCase)))
+        {
+            return Result<RouteQueryParameterBaseContract>.Fail(Error.Validation(new Dictionary<string, string[]>
+            {
+                [nameof(RouteQueryParameterBaseContract.Name)] = ["Name must be unique (case-insensitive)."],
+            }));
+        }
 
         route.Match.QueryParameters.Add(new RouteQueryParameterEntity
         {
@@ -50,7 +60,7 @@ internal sealed class RouteMatchQueryParameterService(IYarpDataStore store) : IR
         if (route is null)
             return Result.Fail(Error.NotFound());
 
-        RouteQueryParameterEntity? parameter = route.Match.QueryParameters.SingleOrDefault(parameter =>
+        RouteQueryParameterEntity? parameter = route.Match.QueryParameters.FirstOrDefault(parameter =>
             string.Equals(parameter.Name, name, StringComparison.OrdinalIgnoreCase));
 
         if (parameter is null)
@@ -71,7 +81,7 @@ internal sealed class RouteMatchQueryParameterService(IYarpDataStore store) : IR
         if (route is null)
             return Result<RouteQueryParameterBaseContract>.Fail(Error.NotFound());
 
-        RouteQueryParameterEntity? parameter = route.Match.QueryParameters.SingleOrDefault(parameter =>
+        RouteQueryParameterEntity? parameter = route.Match.QueryParameters.FirstOrDefault(parameter =>
             string.Equals(parameter.Name, name, StringComparison.OrdinalIgnoreCase));
 
         if (parameter is null)
@@ -95,7 +105,7 @@ internal sealed class RouteMatchQueryParameterService(IYarpDataStore store) : IR
         if (route is null)
             return Result.Fail(Error.NotFound());
 
-        RouteQueryParameterEntity? parameter = route.Match.QueryParameters.SingleOrDefault(parameter =>
+        RouteQueryParameterEntity? parameter = route.Match.QueryParameters.FirstOrDefault(parameter =>
             string.Equals(parameter.Name, name, StringComparison.OrdinalIgnoreCase));
 
         if (parameter is null)

@@ -91,6 +91,25 @@ public sealed class RouteMetadataServiceTests : YarpServiceTestBase
     }
 
     [Fact]
+    public async Task ReplaceAsync_AddsNewEntries_WhenRouteAlreadyHasMetadata()
+    {
+        await SeedRouteAsync(("team", "checkout"));
+
+        Result result = await new RouteMetadataService(Store).ReplaceAsync(
+            TestData.RouteId,
+            TestData.Metadata(("team", "platform"), ("owner", "gateway")),
+            CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        List<RouteMetadataEntity> entries = await verify.RouteMetadata.ToListAsync();
+        entries.Should().HaveCount(2);
+        entries.Should().Contain(entry => entry.Key == "team" && entry.Value == "platform");
+        entries.Should().Contain(entry => entry.Key == "owner" && entry.Value == "gateway");
+    }
+
+    [Fact]
     public async Task UpdateAsync_ReturnsNotFound_ForMissingRouteOrKey_ThenUpdatesValue()
     {
         await SeedRouteAsync(("team", "checkout"));

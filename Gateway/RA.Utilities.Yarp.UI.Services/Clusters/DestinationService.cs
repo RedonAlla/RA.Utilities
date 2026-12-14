@@ -57,7 +57,7 @@ internal sealed class DestinationService(IYarpDataStore store) : IDestinationSer
             .Where(cluster => cluster.ClusterId == clusterId)
             .SelectMany(cluster => cluster.Destinations)
             .Include(destination => destination.Metadata)
-            .SingleOrDefaultAsync(destination => destination.Name == destinationName, cancellationToken);
+            .FirstOrDefaultAsync(destination => destination.Name == destinationName, cancellationToken);
 
         return destination is null
             ? Result<DestinationBaseContract>.Fail(Error.NotFound())
@@ -81,7 +81,7 @@ internal sealed class DestinationService(IYarpDataStore store) : IDestinationSer
             return Result.Fail(Error.NotFound());
 
         DestinationEntity? destination =
-            cluster.Destinations.SingleOrDefault(destination => destination.Name == destinationName);
+            cluster.Destinations.FirstOrDefault(destination => destination.Name == destinationName);
 
         if (destination is null)
             return Result.Fail(Error.NotFound());

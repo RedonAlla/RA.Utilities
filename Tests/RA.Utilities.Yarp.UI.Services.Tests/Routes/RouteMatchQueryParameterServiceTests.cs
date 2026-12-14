@@ -134,6 +134,58 @@ public sealed class RouteMatchQueryParameterServiceTests : YarpServiceTestBase
         (await verify.Set<RouteQueryParameterEntity>().CountAsync()).Should().Be(0);
     }
 
+    [Fact]
+    public async Task CreateAsync_ReturnsValidation_WhenNameDiffersOnlyByCase()
+    {
+        await SeedRouteAsync(new RouteQueryParameterEntity { Name = "version" });
+
+        Result<RouteQueryParameterBaseContract> result = await new RouteMatchQueryParameterService(Store).CreateAsync(
+            TestData.RouteId,
+            new RouteQueryParameterBaseContract { Name = "Version" },
+            CancellationToken.None);
+
+        result.Error!.Kind.Should().Be(ErrorKind.Validation);
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        (await verify.Set<RouteQueryParameterEntity>().CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task SeedingExactDuplicateNames_IsRejectedByUniqueIndex()
+    {
+        await Assert.ThrowsAsync<DbUpdateException>(() => SeedRouteAsync(
+            new RouteQueryParameterEntity { Name = "version" },
+            new RouteQueryParameterEntity { Name = "version" }));
+    }
+
+    [Fact]
+    public async Task GetUpdateDelete_TolerateDuplicateStoredNames()
+    {
+        await SeedRouteAsync(
+            new RouteQueryParameterEntity { Name = "Version", Values = ["1"] },
+            new RouteQueryParameterEntity { Name = "version", Values = ["2"] });
+
+        RouteMatchQueryParameterService service = new(Store);
+
+        Result<RouteQueryParameterBaseContract> fetched = await service
+            .GetAsync(TestData.RouteId, "version", CancellationToken.None);
+        fetched.Succeeded.Should().BeTrue();
+        fetched.Value.Name.Should().BeOneOf("Version", "version");
+
+        Result updated = await service.UpdateAsync(
+            TestData.RouteId,
+            "version",
+            new RouteQueryParameterUpdateContract { Values = ["updated"] },
+            CancellationToken.None);
+        updated.Succeeded.Should().BeTrue();
+
+        Result deleted = await service.DeleteAsync(TestData.RouteId, "version", CancellationToken.None);
+        deleted.Succeeded.Should().BeTrue();
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        (await verify.Set<RouteQueryParameterEntity>().CountAsync()).Should().Be(1);
+    }
+
     private async Task SeedRouteAsync(params RouteQueryParameterEntity[] parameters)
     {
         RouteEntity route = TestData.NewRoute();

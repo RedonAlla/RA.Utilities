@@ -101,6 +101,44 @@ public sealed class HttpRequestConfigServiceTests : YarpServiceTestBase
     }
 
     [Fact]
+    public async Task CreateAsync_PersistsForwarderRequestWithoutVersion()
+    {
+        await SeedAsync(context => context.Clusters.Add(TestData.NewCluster()));
+
+        Result<ForwarderRequestBaseContract> result = await new HttpRequestConfigService(Store)
+            .CreateAsync(
+                TestData.ClusterId,
+                new ForwarderRequestBaseContract { ActivityTimeout = TimeSpan.FromSeconds(45) },
+                CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        ForwarderRequestEntity entity = await verify.ForwarderRequests.SingleAsync();
+        entity.Version.Should().BeNull();
+        entity.ActivityTimeout.Should().Be(TimeSpan.FromSeconds(45));
+    }
+
+    [Fact]
+    public async Task GetAsync_ReturnsNullVersion_WhenStoredVersionIsInvalid()
+    {
+        ClusterEntity cluster = TestData.NewCluster();
+        cluster.HttpRequest = new ForwarderRequestEntity
+        {
+            ClusterId = cluster.Id,
+            Version = "not-a-version",
+        };
+
+        await SeedAsync(context => context.Clusters.Add(cluster));
+
+        Result<ForwarderRequestBaseContract> result = await new HttpRequestConfigService(Store)
+            .GetAsync(TestData.ClusterId, CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+        result.Value.Version.Should().BeNull();
+    }
+
+    [Fact]
     public async Task ReplaceAsync_UpdatesForwarderRequest()
     {
         await SeedClusterWithForwarderRequestAsync();

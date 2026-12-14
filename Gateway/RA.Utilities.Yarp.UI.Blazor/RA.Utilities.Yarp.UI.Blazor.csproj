@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+	<PropertyGroup>
+		<Version>10.0.0</Version>
+		<Title>RA Utilities Yarp UI Blazor</Title>
+		<Description>Provides Blazor components for the RA.Utilities YARP (Yet Another Reverse Proxy) gateway administration UI.</Description>
+		<PackageTags>RA;Utilities;Yarp;ReverseProxy;UI;Blazor;Gateway</PackageTags>
+		<PackageIcon>yarp.png</PackageIcon>
+		<PackageId>RA.Utilities.Yarp.UI.Blazor</PackageId>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageReleaseNotesFile>releasenotes.md</PackageReleaseNotesFile>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<None Include="../../Assets/Images/yarp.png" Pack="true" PackagePath="\" />
+		<None Include="README.md" Pack="true" PackagePath="\" />
+		<None Include="releasenotes.md" Pack="true" PackagePath="\" />
+	</ItemGroup>
+
+</Project>

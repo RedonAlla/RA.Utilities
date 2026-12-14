@@ -1,5 +1,21 @@
 # Release Notes
 
+## Version 10.0.1
+
+![Date Badge](https://img.shields.io/badge/Publish-13%20December%202026-lightblue?logo=fastly&logoColor=white)
+
+Duplicate handling for destinations, route match headers, and query parameters now tolerates pre-existing stored duplicates and rejects new duplicates with a `Validation` error.
+
+<!-- truncate -->
+
+### 🐛 Bug Fixes
+
+* **Duplicate handling**: destination and route match header/query-parameter get/update/delete lookups take the first match, so stored duplicates no longer throw `InvalidOperationException`; `IDestinationService.ReplaceAsync`, the header/query-parameter create methods, and header replace-all return a `Validation` error when a name already exists, comparing header and query-parameter names case-insensitively.
+
+### 📝 Notes
+
+* **Dependency update**: requires `RA.Utilities.Yarp.Api.Contracts` 10.0.1, which references `RA.Utilities.Yarp.Entities` 10.0.2 with the new match-criteria unique indexes.
+
 ## Version 10.0.0
 
 ![Date Badge](https://img.shields.io/badge/Publish-13%20December%202026-lightblue?logo=fastly&logoColor=white)

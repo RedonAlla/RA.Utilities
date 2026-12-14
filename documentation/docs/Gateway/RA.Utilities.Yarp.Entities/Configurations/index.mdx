@@ -37,8 +37,8 @@ your own explicit configuration **after** `ApplyConfigurationsFromAssembly` — 
 | `RouteConfig` | `RouteEntity` | `Routes` | Route root: unique `RouteId`, policy lengths, cascade to match/metadata/transforms, `SetNull` to cluster. |
 | `RouteMatchConfig` | `RouteMatchEntity` | `RouteMatches` | Match criteria; cascades to hosts, headers, and query parameters; `Path` max 1024. |
 | `RouteHostConfig` | `RouteHostEntity` | `RouteHosts` | Host criterion: required `Host`, max 255. |
-| `RouteHeaderConfig` | `RouteHeaderEntity` | `RouteHeaders` | Header criterion: required `Name`, max 200. |
-| `RouteQueryParameterConfig` | `RouteQueryParameterEntity` | `RouteQueryParameters` | Query criterion: required `Name`, max 200. |
+| `RouteHeaderConfig` | `RouteHeaderEntity` | `RouteHeaders` | Header criterion: required `Name`, max 200; unique (`RouteMatchId`, `Name`). |
+| `RouteQueryParameterConfig` | `RouteQueryParameterEntity` | `RouteQueryParameters` | Query criterion: required `Name`, max 200; unique (`RouteMatchId`, `Name`). |
 | `RouteMetadataConfiguration` | `RouteMetadataEntity` | `RouteMetadata` | Route key-value pairs; unique (`RouteId`, `Key`); all columns required. |
 | `RouteTransformConfiguration` | `RouteTransformEntity` | `RouteTransforms` | Transform pairs; unique (`RouteId`, `Position`, `Key`); all columns required. |
 | `ClusterConfiguration` | `ClusterEntity` | `Clusters` | Cluster root: unique `ClusterId`; one-to-one children cascade; `LoadBalancingPolicy` max 200. |
@@ -64,6 +64,8 @@ your own explicit configuration **after** `ApplyConfigurationsFromAssembly` — 
 | `ClusterMetadata` | `ClusterId`, `Key` |
 | `DestinationMetadata` | `DestinationId`, `Key` |
 | `RouteTransforms` | `RouteId`, `Position`, `Key` |
+| `RouteHeaders` | `RouteMatchId`, `Name` |
+| `RouteQueryParameters` | `RouteMatchId`, `Name` |
 
 ## Delete Behavior
 
@@ -102,8 +104,8 @@ practical implications.
 |---|---|---|
 | `RouteMatches` | `Path` | Max 1024 |
 | `RouteHosts` | `Host` | Required, max 255 |
-| `RouteHeaders` | `Name` | Required, max 200 |
-| `RouteQueryParameters` | `Name` | Required, max 200 |
+| `RouteHeaders` | `Name` | Required, max 200; unique per match |
+| `RouteQueryParameters` | `Name` | Required, max 200; unique per match |
 
 ### Route Collections
 

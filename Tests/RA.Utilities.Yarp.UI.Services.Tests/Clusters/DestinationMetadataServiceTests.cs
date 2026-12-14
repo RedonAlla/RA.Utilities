@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
@@ -79,6 +80,62 @@ public sealed class DestinationMetadataServiceTests : YarpServiceTestBase
         using TestYarpDataStore verify = CreateVerificationContext();
         DestinationMetadataEntity entry = await verify.DestinationMetadata.SingleAsync();
         entry.Value.Should().Be("us");
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ToleratesDuplicateDestinationNames()
+    {
+        await SeedDuplicateDestinationsWithMetadataAsync();
+
+        Result deleted = await new DestinationMetadataService(Store).DeleteAsync(
+            TestData.ClusterId,
+            "orders-a",
+            "region",
+            CancellationToken.None);
+
+        deleted.Succeeded.Should().BeTrue();
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        (await verify.DestinationMetadata.CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ToleratesDuplicateDestinationNames()
+    {
+        await SeedDuplicateDestinationsWithMetadataAsync();
+
+        Result updated = await new DestinationMetadataService(Store).UpdateAsync(
+            TestData.ClusterId,
+            "orders-a",
+            "region",
+            new DestinationMetadataContract { Value = "us" },
+            CancellationToken.None);
+
+        updated.Succeeded.Should().BeTrue();
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        List<DestinationMetadataEntity> entries = await verify.DestinationMetadata.ToListAsync();
+        entries.Should().HaveCount(2);
+        entries.Should().ContainSingle(entry => entry.Value == "us");
+    }
+
+    private async Task SeedDuplicateDestinationsWithMetadataAsync()
+    {
+        ClusterEntity cluster = TestData.NewCluster();
+
+        for (int index = 0; index < 2; index++)
+        {
+            DestinationEntity destination = TestData.NewDestination(clusterId: cluster.Id);
+            destination.Metadata.Add(new DestinationMetadataEntity
+            {
+                Key = "region",
+                Value = "eu",
+            });
+
+            cluster.Destinations.Add(destination);
+        }
+
+        await SeedAsync(context => context.Clusters.Add(cluster));
     }
 
     private async Task SeedDestinationWithMetadataAsync()

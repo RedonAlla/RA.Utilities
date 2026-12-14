@@ -15,5 +15,9 @@ internal sealed class RouteQueryParameterConfig : IEntityTypeConfiguration<Route
             .Property(p => p.Name)
             .HasMaxLength(RouteQueryParameterConstants.NameMaxLength)
             .IsRequired();
+
+        builder
+            .HasIndex(p => new { p.RouteMatchId, p.Name })
+            .IsUnique();
     }
 }

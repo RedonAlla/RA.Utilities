@@ -22,6 +22,15 @@ internal sealed class RouteMatchHeaderService(IYarpDataStore store) : IRouteMatc
         if (route is null)
             return Result<RouteHeaderBaseContract>.Fail(Error.NotFound());
 
+        if (route.Match.Headers.Any(header =>
+            string.Equals(header.Name, request.Name, StringComparison.OrdinalIgnoreCase)))
+        {
+            return Result<RouteHeaderBaseContract>.Fail(Error.Validation(new Dictionary<string, string[]>
+            {
+                [nameof(RouteHeaderBaseContract.Name)] = ["Name must be unique (case-insensitive)."],
+            }));
+        }
+
         route.Match.Headers.Add(new RouteHeaderEntity
         {
             RouteMatchId = route.Match.Id,
@@ -66,7 +75,7 @@ internal sealed class RouteMatchHeaderService(IYarpDataStore store) : IRouteMatc
         if (route is null)
             return Result.Fail(Error.NotFound());
 
-        RouteHeaderEntity? header = route.Match.Headers.SingleOrDefault(header =>
+        RouteHeaderEntity? header = route.Match.Headers.FirstOrDefault(header =>
             string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase));
 
         if (header is null)
@@ -87,7 +96,7 @@ internal sealed class RouteMatchHeaderService(IYarpDataStore store) : IRouteMatc
         if (route is null)
             return Result<RouteHeaderBaseContract>.Fail(Error.NotFound());
 
-        RouteHeaderEntity? header = route.Match.Headers.SingleOrDefault(header =>
+        RouteHeaderEntity? header = route.Match.Headers.FirstOrDefault(header =>
             string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase));
 
         if (header is null)
@@ -133,6 +142,16 @@ internal sealed class RouteMatchHeaderService(IYarpDataStore store) : IRouteMatc
         if (route is null || route.Match.Headers.Count == 0)
             return Result.Fail(Error.NotFound());
 
+        if (headers
+            .GroupBy(header => header.Name, StringComparer.OrdinalIgnoreCase)
+            .Any(group => group.Count() > 1))
+        {
+            return Result.Fail(Error.Validation(new Dictionary<string, string[]>
+            {
+                [nameof(RouteHeaderBaseContract.Name)] = ["Names must be unique (case-insensitive)."],
+            }));
+        }
+
         route.Match.Headers.Clear();
         route.Match.Headers.AddRange(headers.Select(header => new RouteHeaderEntity
         {
@@ -157,7 +176,7 @@ internal sealed class RouteMatchHeaderService(IYarpDataStore store) : IRouteMatc
         if (route is null)
             return Result.Fail(Error.NotFound());
 
-        RouteHeaderEntity? header = route.Match.Headers.SingleOrDefault(header =>
+        RouteHeaderEntity? header = route.Match.Headers.FirstOrDefault(header =>
             string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase));
 
         if (header is null)

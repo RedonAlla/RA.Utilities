@@ -83,6 +83,25 @@ public sealed class DestinationServiceTests : YarpServiceTestBase
     }
 
     [Fact]
+    public async Task GetAsync_ReturnsFirstMatch_WhenStoredDuplicatesExist()
+    {
+        ClusterEntity cluster = TestData.NewCluster();
+        DestinationEntity first = TestData.NewDestination("orders-a", cluster.Id);
+        DestinationEntity duplicate = TestData.NewDestination("orders-a", cluster.Id);
+        cluster.Destinations.Add(first);
+        cluster.Destinations.Add(duplicate);
+
+        await SeedAsync(context => context.Clusters.Add(cluster));
+
+        Result<DestinationBaseContract> result = await new DestinationService(Store)
+            .GetAsync(TestData.ClusterId, "orders-a", CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+        result.Value.Name.Should().Be("orders-a");
+        result.Value.Address.Should().BeOneOf(first.Address, duplicate.Address);
+    }
+
+    [Fact]
     public async Task ReplaceAsync_RejectsNameMismatch()
     {
         await SeedClusterWithDestinationAsync("orders-a");
@@ -140,6 +159,106 @@ public sealed class DestinationServiceTests : YarpServiceTestBase
         destination.Health.Should().Be("https://new-orders-a.internal/health");
         destination.Host.Should().Be("orders.internal");
         destination.Metadata.Should().ContainSingle(entry => entry.Key == "region" && entry.Value == "eu");
+    }
+
+    [Fact]
+    public async Task ReplaceAsync_UpdatesExistingMetadataAndAddsNewEntry()
+    {
+        await SeedClusterWithDestinationAsync("orders-a", ("region", "us"), ("stale", "yes"));
+
+        Result result = await new DestinationService(Store).ReplaceAsync(
+            TestData.ClusterId,
+            "orders-a",
+            new DestinationBaseContract
+            {
+                Name = "orders-a",
+                Address = "https://orders-a.internal/",
+                Metadata = TestData.Metadata(("region", "eu"), ("tier", "gold")),
+            },
+            CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        DestinationEntity destination = await verify.Destinations
+            .Include(entity => entity.Metadata)
+            .SingleAsync();
+
+        destination.Metadata.Should().HaveCount(2);
+        destination.Metadata.Should().Contain(entry => entry.Key == "region" && entry.Value == "eu");
+        destination.Metadata.Should().Contain(entry => entry.Key == "tier" && entry.Value == "gold");
+    }
+
+    [Fact]
+    public async Task ReplaceAsync_ClearsMetadata_WhenOmitted()
+    {
+        await SeedClusterWithDestinationAsync("orders-a", ("region", "eu"));
+
+        Result result = await new DestinationService(Store).ReplaceAsync(
+            TestData.ClusterId,
+            "orders-a",
+            new DestinationBaseContract
+            {
+                Name = "orders-a",
+                Address = "https://orders-a.internal/",
+                Metadata = null,
+            },
+            CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        DestinationEntity destination = await verify.Destinations
+            .Include(entity => entity.Metadata)
+            .SingleAsync();
+
+        destination.Metadata.Should().BeEmpty();
+        (await verify.DestinationMetadata.CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ReplaceAsync_RejectsDuplicateStoredNames()
+    {
+        ClusterEntity cluster = TestData.NewCluster();
+        cluster.Destinations.Add(TestData.NewDestination("orders-a", cluster.Id));
+        cluster.Destinations.Add(TestData.NewDestination("orders-a", cluster.Id));
+
+        await SeedAsync(context => context.Clusters.Add(cluster));
+
+        Result result = await new DestinationService(Store).ReplaceAsync(
+            TestData.ClusterId,
+            "orders-a",
+            new DestinationBaseContract { Name = "orders-a", Address = "https://changed.internal/" },
+            CancellationToken.None);
+
+        result.Error!.Kind.Should().Be(ErrorKind.Validation);
+        result.Error.Errors.Should().ContainKey(nameof(DestinationBaseContract.Name));
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        (await verify.Destinations.CountAsync(destination => destination.Name == "orders-a")).Should().Be(2);
+        (await verify.Destinations.AnyAsync(destination => destination.Address == "https://changed.internal/"))
+            .Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ReplaceAsync_ReturnsNotFound_WhenClusterIsMissing()
+    {
+        Result result = await new DestinationService(Store).ReplaceAsync(
+            "missing-cluster",
+            "orders-a",
+            new DestinationBaseContract { Name = "orders-a", Address = "https://orders-a.internal/" },
+            CancellationToken.None);
+
+        result.Error!.Kind.Should().Be(ErrorKind.NotFound);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_ReturnsNotFound_WhenClusterIsMissing()
+    {
+        Result result = await new DestinationService(Store)
+            .DeleteAsync("missing-cluster", "orders-a", CancellationToken.None);
+
+        result.Error!.Kind.Should().Be(ErrorKind.NotFound);
     }
 
     [Fact]

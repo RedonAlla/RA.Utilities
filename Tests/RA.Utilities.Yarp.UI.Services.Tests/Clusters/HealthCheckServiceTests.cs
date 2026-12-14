@@ -162,6 +162,15 @@ public sealed class HealthCheckServiceTests : YarpServiceTestBase
     }
 
     [Fact]
+    public async Task DeleteAsync_ReturnsNotFound_WhenClusterIsMissing()
+    {
+        Result result = await new HealthCheckService(Store)
+            .DeleteAsync("missing-cluster", CancellationToken.None);
+
+        result.Error!.Kind.Should().Be(ErrorKind.NotFound);
+    }
+
+    [Fact]
     public async Task DeleteAsync_ReturnsNotFound_WhenHealthCheckIsMissing()
     {
         await SeedAsync(context => context.Clusters.Add(TestData.NewCluster()));
@@ -170,6 +179,90 @@ public sealed class HealthCheckServiceTests : YarpServiceTestBase
             .DeleteAsync(TestData.ClusterId, CancellationToken.None);
 
         result.Error!.Kind.Should().Be(ErrorKind.NotFound);
+    }
+
+    [Fact]
+    public async Task GetAsync_ReturnsActiveAndPassiveConfiguration()
+    {
+        ClusterEntity cluster = TestData.NewCluster();
+        cluster.HealthCheck = new HealthCheckEntity
+        {
+            ClusterId = cluster.Id,
+            AvailableDestinationsPolicy = HealthCheckConstants.AvailableDestinations.HealthyAndUnknown,
+            Passive = new PassiveHealthCheckEntity
+            {
+                Enabled = true,
+                Policy = "TransportFailureRate",
+                ReactivationPeriod = TimeSpan.FromMinutes(5),
+            },
+            Active = new ActiveHealthCheckEntity
+            {
+                Enabled = true,
+                Interval = TimeSpan.FromSeconds(10),
+                Timeout = TimeSpan.FromSeconds(2),
+                Policy = HealthCheckConstants.ActivePolicy.ConsecutiveFailures,
+                Path = "/health",
+                Query = "?probe=1",
+            },
+        };
+
+        await SeedAsync(context => context.Clusters.Add(cluster));
+
+        Result<HealthCheckBaseContract> result = await new HealthCheckService(Store)
+            .GetAsync(TestData.ClusterId, CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+        result.Value.AvailableDestinationsPolicy.Should()
+            .Be(HealthCheckConstants.AvailableDestinations.HealthyAndUnknown);
+        result.Value.Passive.Should().NotBeNull();
+        result.Value.Passive.Enabled.Should().BeTrue();
+        result.Value.Passive.Policy.Should().Be("TransportFailureRate");
+        result.Value.Passive.ReactivationPeriod.Should().Be(TimeSpan.FromMinutes(5));
+        result.Value.Active.Should().NotBeNull();
+        result.Value.Active.Enabled.Should().BeTrue();
+        result.Value.Active.Interval.Should().Be(TimeSpan.FromSeconds(10));
+        result.Value.Active.Timeout.Should().Be(TimeSpan.FromSeconds(2));
+        result.Value.Active.Policy.Should().Be(HealthCheckConstants.ActivePolicy.ConsecutiveFailures);
+        result.Value.Active.Path.Should().Be("/health");
+        result.Value.Active.Query.Should().Be("?probe=1");
+    }
+
+    [Fact]
+    public async Task ReplaceAsync_CreatesPassiveCheckAndRemovesActive_WhenOmitted()
+    {
+        ClusterEntity cluster = TestData.NewCluster();
+        cluster.HealthCheck = new HealthCheckEntity
+        {
+            ClusterId = cluster.Id,
+            Active = new ActiveHealthCheckEntity { Enabled = true, Path = "/health" },
+        };
+
+        await SeedAsync(context => context.Clusters.Add(cluster));
+
+        Result result = await new HealthCheckService(Store).ReplaceAsync(
+            TestData.ClusterId,
+            new HealthCheckBaseContract
+            {
+                Passive = new PassiveHealthCheckBaseContract
+                {
+                    Enabled = true,
+                    Policy = "TransportFailureRate",
+                },
+            },
+            CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        HealthCheckEntity healthCheck = await verify.HealthChecks
+            .Include(entity => entity.Active)
+            .Include(entity => entity.Passive)
+            .SingleAsync();
+
+        healthCheck.Active.Should().BeNull();
+        healthCheck.Passive.Should().NotBeNull();
+        healthCheck.Passive.Policy.Should().Be("TransportFailureRate");
+        (await verify.Set<ActiveHealthCheckEntity>().CountAsync()).Should().Be(0);
     }
 
     [Fact]

@@ -219,6 +219,77 @@ public sealed class RouteMatchHeaderServiceTests : YarpServiceTestBase
         headers.Select(header => header.Name).Should().BeEquivalentTo("x-tenant", "x-region");
     }
 
+    [Fact]
+    public async Task CreateAsync_ReturnsValidation_WhenNameDiffersOnlyByCase()
+    {
+        await SeedRouteAsync(new RouteHeaderEntity { Name = "x-tenant" });
+
+        Result<RouteHeaderBaseContract> result = await new RouteMatchHeaderService(Store).CreateAsync(
+            TestData.RouteId,
+            new RouteHeaderBaseContract { Name = "X-Tenant" },
+            CancellationToken.None);
+
+        result.Error!.Kind.Should().Be(ErrorKind.Validation);
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        (await verify.Set<RouteHeaderEntity>().CountAsync()).Should().Be(1);
+    }
+
+    [Fact]
+    public async Task SeedingExactDuplicateNames_IsRejectedByUniqueIndex()
+    {
+        await Assert.ThrowsAsync<DbUpdateException>(() => SeedRouteAsync(
+            new RouteHeaderEntity { Name = "x-tenant" },
+            new RouteHeaderEntity { Name = "x-tenant" }));
+    }
+
+    [Fact]
+    public async Task ReplaceAllAsync_ReturnsValidation_WhenRequestHasDuplicateNames()
+    {
+        await SeedRouteAsync(new RouteHeaderEntity { Name = "old-header" });
+
+        Result result = await new RouteMatchHeaderService(Store).ReplaceAllAsync(
+            TestData.RouteId,
+            [
+                new RouteHeaderBaseContract { Name = "X-Tenant" },
+                new RouteHeaderBaseContract { Name = "x-tenant" },
+            ],
+            CancellationToken.None);
+
+        result.Error!.Kind.Should().Be(ErrorKind.Validation);
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        (await verify.Set<RouteHeaderEntity>().SingleAsync()).Name.Should().Be("old-header");
+    }
+
+    [Fact]
+    public async Task GetUpdateDelete_TolerateDuplicateStoredNames()
+    {
+        await SeedRouteAsync(
+            new RouteHeaderEntity { Name = "X-Tenant", Values = ["orders"] },
+            new RouteHeaderEntity { Name = "x-tenant", Values = ["platform"] });
+
+        RouteMatchHeaderService service = new(Store);
+
+        Result<RouteHeaderBaseContract> fetched = await service
+            .GetAsync(TestData.RouteId, "x-tenant", CancellationToken.None);
+        fetched.Succeeded.Should().BeTrue();
+        fetched.Value.Name.Should().BeOneOf("X-Tenant", "x-tenant");
+
+        Result updated = await service.UpdateAsync(
+            TestData.RouteId,
+            "x-tenant",
+            new RouteHeaderUpdateContract { Values = ["updated"] },
+            CancellationToken.None);
+        updated.Succeeded.Should().BeTrue();
+
+        Result deleted = await service.DeleteAsync(TestData.RouteId, "x-tenant", CancellationToken.None);
+        deleted.Succeeded.Should().BeTrue();
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        (await verify.Set<RouteHeaderEntity>().CountAsync()).Should().Be(1);
+    }
+
     private async Task SeedRouteAsync(params RouteHeaderEntity[] headers)
     {
         RouteEntity route = TestData.NewRoute();

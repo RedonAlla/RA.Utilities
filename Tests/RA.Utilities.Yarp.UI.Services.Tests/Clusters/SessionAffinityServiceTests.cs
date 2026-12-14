@@ -147,6 +147,58 @@ public sealed class SessionAffinityServiceTests : YarpServiceTestBase
     }
 
     [Fact]
+    public async Task CreateThenGetAsync_HandlesAffinityWithoutCookie()
+    {
+        await SeedAsync(context => context.Clusters.Add(TestData.NewCluster()));
+
+        await new SessionAffinityService(Store).CreateAsync(
+            TestData.ClusterId,
+            new SessionAffinityBaseContract
+            {
+                Enabled = true,
+                Policy = "Header",
+                AffinityKeyName = "x-affinity",
+                Cookie = null,
+            },
+            CancellationToken.None);
+
+        Result<SessionAffinityBaseContract> result = await new SessionAffinityService(Store)
+            .GetAsync(TestData.ClusterId, CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+        result.Value.Enabled.Should().BeTrue();
+        result.Value.Policy.Should().Be("Header");
+        result.Value.AffinityKeyName.Should().Be("x-affinity");
+        result.Value.Cookie.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ReplaceAsync_RemovesCookie_WhenOmitted()
+    {
+        await SeedClusterWithAffinityAsync();
+
+        Result result = await new SessionAffinityService(Store).ReplaceAsync(
+            TestData.ClusterId,
+            new SessionAffinityBaseContract
+            {
+                Enabled = true,
+                AffinityKeyName = "affinity",
+                Cookie = null,
+            },
+            CancellationToken.None);
+
+        result.Succeeded.Should().BeTrue();
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        SessionAffinityEntity affinity = await verify.SessionAffinity
+            .Include(entity => entity.Cookie)
+            .SingleAsync();
+
+        affinity.Cookie.Should().BeNull();
+        (await verify.Set<SessionAffinityCookieEntity>().CountAsync()).Should().Be(0);
+    }
+
+    [Fact]
     public async Task DeleteAsync_ReturnsNotFound_WhenAffinityIsMissing()
     {
         await SeedAsync(context => context.Clusters.Add(TestData.NewCluster()));
