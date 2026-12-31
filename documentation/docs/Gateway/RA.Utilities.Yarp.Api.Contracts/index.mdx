@@ -36,6 +36,8 @@ affinity, health checks, the HTTP client, and forwarder request settings — in 
   `HealthCheckConstants`, so omitting them keeps the YARP runtime defaults.
 - **Base and update variants** — update contracts carry only the replacement criteria, leaving the existing entry's
   identity untouched.
+- **Built-in validation** — FluentValidation validators cover identifiers, policies, durations, encodings, route
+  patterns, metadata entries, and duplicate names; register them with `AddContractsValidator()`.
 
 ## 🛠️ Getting Started
 
@@ -65,12 +67,12 @@ var match = new RouteMatchBaseContract
 };
 ```
 
-Requires **.NET 10.0**. The package depends on `RA.Utilities.Yarp.Entities` (for the matching enums) and
-`Yarp.ReverseProxy` (for the health check policy constants).
+Requires **.NET 10.0**. The package depends on `RA.Utilities.Yarp.Entities` (for the matching enums),
+`Yarp.ReverseProxy` (for the health check policy constants), and `FluentValidation`.
 
 ## 🧠 Contract Reference
 
-Every contract also has its own page with a properties table and validation rules in
+Every contract in the `Base` namespace also has its own page with a properties table and validation rules in
 [Contracts](./Contracts/index.mdx).
 
 ### Routes

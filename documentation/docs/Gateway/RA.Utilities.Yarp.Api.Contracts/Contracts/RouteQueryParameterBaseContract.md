@@ -28,6 +28,7 @@ Describes a request query parameter criterion inside a route match. The paramete
 | `Values` | Required unless `Mode` is `Exists`; a `null` `Mode` is treated as `Exact`. | `RouteQueryParameterContractValidator`, `RouteQueryParameterValidator` |
 | `Values` | Must be omitted or empty when `Mode` is `Exists`. | `RouteQueryParameterContractValidator`, `RouteQueryParameterValidator` |
 | `Mode` | Must be a defined [`QueryParameterMatchMode`](../../RA.Utilities.Yarp.Entities/Enums/QueryParameterMatchMode.md) member when set. | `RouteQueryParameterContractValidator`, `RouteQueryParameterValidator` |
+| `Name` (collection) | When query parameters are sent as an array, names must be unique case-insensitively. | `RouteMatchValidator`, `RouteQueryParametersUpdateValidator` |
 
 `RouteQueryParameterContractValidator` is registered through `AddContractsValidator()`; `RouteQueryParameterValidator` runs nested inside `RouteMatchValidator`.
 

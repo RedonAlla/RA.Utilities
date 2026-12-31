@@ -59,7 +59,7 @@ internal sealed class ClusterContractValidator : AbstractValidator<ClusterContra
         );
 
         RuleForEach(x => x.Destinations)
-          .SetValidator(x => new DestinationValidator(_availableDestinationsPolicies))
+          .SetValidator((cluster, destination) => new DestinationValidator(GetSiblingDestinationNames(cluster, destination)))
           .When(x => x.Destinations is not null);
 
         RuleFor(x => x.SessionAffinity!)
@@ -79,10 +79,26 @@ internal sealed class ClusterContractValidator : AbstractValidator<ClusterContra
                 .SetValidator(x => new ForwarderContractValidator<ForwarderRequestBaseContract>())
                 .When(x => x.HttpRequest is not null)
         );
+
+        RuleFor(x => x.Metadata)
+            .MustBeValidMetadata();
     }
 
     private static HashSet<string> ToNameSet(IEnumerable<string> names) =>
       names.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+    private static HashSet<string> GetSiblingDestinationNames(
+        ClusterContract cluster,
+        DestinationBaseContract destination)
+    {
+        DestinationBaseContract[] destinations = cluster.Destinations ?? [];
+        int currentIndex = Array.IndexOf(destinations, destination);
+
+        return destinations
+            .Where((_, index) => index != currentIndex)
+            .Select(other => other.Name)
+            .ToHashSet(StringComparer.Ordinal);
+    }
 
     private async Task<bool> ClusterIdMustBeUniqueAsync(
         ClusterContract model,
@@ -90,5 +106,5 @@ internal sealed class ClusterContractValidator : AbstractValidator<ClusterContra
         ValidationContext<ClusterContract> context,
         CancellationToken cancellationToken
     ) =>
-        !await _dataStore.Clusters.AnyAsync(c => c.ClusterId != clusterId, cancellationToken);
+        !await _dataStore.Clusters.AnyAsync(c => c.ClusterId == clusterId, cancellationToken);
 }

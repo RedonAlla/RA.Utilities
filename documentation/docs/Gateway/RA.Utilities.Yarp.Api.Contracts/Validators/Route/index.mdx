@@ -25,6 +25,7 @@ through `AddContractsValidator()`, while the rest run nested or through [Extensi
 | `RouteHeadersUpdateValidator` | `RouteHeaderBaseContract[]` | Registered scoped. |
 | `RouteQueryParameterContractValidator` | [`RouteQueryParameterBaseContract`](../../Contracts/RouteQueryParameterBaseContract.md) | Registered scoped. |
 | `RouteQueryParameterUpdateContractValidator` | [`RouteQueryParameterUpdateContract`](../../Contracts/RouteQueryParameterUpdateContract.md) | Registered scoped. |
+| `RouteQueryParametersUpdateValidator` | `RouteQueryParameterBaseContract[]` | Registered scoped. |
 | `RouteQueryParameterValidator` | `RouteQueryParameterBaseContract` | Nested inside `RouteMatchValidator`. |
 | `RouteTransformContractValidator` | `RouteTransformContract` | Registered scoped. |
 | `RouteTransformUpdateContractValidator` | `RouteTransformUpdateContract` | Registered scoped. |
@@ -37,6 +38,8 @@ through `AddContractsValidator()`, while the rest run nested or through [Extensi
 | `AuthorizationPolicyPropertyValidator<T>` | `string?` | `MustBeValidAuthorizationPolicy` | Asynchronous check that the authorization policy exists or is a valid reserved name. |
 | `CorsPolicyPropertyValidator<T>` | `string?` | `MustBeValidCorsPolicy` | Asynchronous check that the CORS policy exists or is a valid reserved name. |
 | `TimeoutPolicyNamePropertyValidator<T>` | `string?` | `MustBeValidTimeoutPolicy` | Checks that the timeout policy exists or is a valid reserved name. |
+| `RateLimiterPolicyPropertyValidator<T>` | `string?` | `MustBeValidRateLimiterPolicy` | Checks that the rate limiter policy is registered or is a valid reserved name. |
+| `OutputCachePolicyPropertyValidator<T>` | `string?` | `MustBeValidOutputCachePolicy` | Checks that the output cache policy is registered. |
 | `HostNamePropertyValidator<T>` | `string?` | `MustBeValidHostName` | Validates `host[:port]` syntax, optional wildcards, and IPv6 literals; rejects punycode and schemes/paths. |
 | `HttpMethodsPropertyValidator<T>` | `IReadOnlyList<string>?` | `MustBeValidHttpMethods` | Validates supported HTTP methods and detects duplicates. |
 | `RoutePathPropertyValidator<T>` | `string?` | `MustBeValidRoutePath` | Validates ASP.NET Core route pattern syntax. |
@@ -53,13 +56,17 @@ RouteContractValidator
 │   └── RouteQueryParameterValidator         (QueryParameters[i])
 ├── AuthorizationPolicyPropertyValidator<T>  (AuthorizationPolicy)
 ├── CorsPolicyPropertyValidator<T>           (CorsPolicy)
-└── TimeoutPolicyNamePropertyValidator<T>    (TimeoutPolicy)
+├── TimeoutPolicyNamePropertyValidator<T>    (TimeoutPolicy)
+├── RateLimiterPolicyPropertyValidator<T>    (RateLimiterPolicy)
+├── OutputCachePolicyPropertyValidator<T>    (OutputCachePolicy)
+└── Metadata rules                           (Metadata)
 ```
 
 ## RouteContractValidator
 
-Validates a `RouteContract`. Constructor dependencies: `IAuthorizationPolicyProvider`, `ICorsPolicyProvider`, and
-`IOptionsMonitor<RequestTimeoutOptions>`. The validator uses asynchronous rules for `AuthorizationPolicy` and
+Validates a `RouteContract`. Constructor dependencies: `IAuthorizationPolicyProvider`, `ICorsPolicyProvider`,
+`IOptionsMonitor<RequestTimeoutOptions>`, `IOptionsMonitor<RateLimiterOptions>`, and
+`IOptionsMonitor<OutputCacheOptions>`. The validator uses asynchronous rules for `AuthorizationPolicy` and
 `CorsPolicy`, so call `ValidateAsync`.
 
 | Member | Rule |
@@ -67,13 +74,14 @@ Validates a `RouteContract`. Constructor dependencies: `IAuthorizationPolicyProv
 | `RouteId` | Required; length **5–200** characters (`RouteConstants.RouteIdMinLength` / `RouteConstants.RouteIdMaxLength`). |
 | `Match` | Required; when present, validated by `RouteMatchValidator` using the route's `RouteId`. |
 | `AuthorizationPolicy` | At most **200** characters (`RouteConstants.AuthorizationPolicyMaxLength`); must pass `AuthorizationPolicyPropertyValidator` (registered policy, or reserved `default`/`anonymous` not registered by the app). |
-| `RateLimiterPolicy` | At most **200** characters (`RouteConstants.RateLimiterPolicyMaxLength`). Registration is not checked. |
-| `OutputCachePolicy` | At most **200** characters (`RouteConstants.OutputCachePolicyMaxLength`). Registration is not checked. |
+| `RateLimiterPolicy` | At most **200** characters (`RouteConstants.RateLimiterPolicyMaxLength`); must pass `RateLimiterPolicyPropertyValidator` (registered policy or reserved `default`/`disable` not registered by the app). |
+| `OutputCachePolicy` | At most **200** characters (`RouteConstants.OutputCachePolicyMaxLength`); must pass `OutputCachePolicyPropertyValidator` (registered policy). |
 | `TimeoutPolicy` | At most **200** characters (`RouteConstants.TimeoutPolicyMaxLength`); must pass `TimeoutPolicyNamePropertyValidator` with the reserved name `disable`. |
 | `Timeout` | When set: `TotalMilliseconds` must be greater than `0`. |
 | `CorsPolicy` | At most **200** characters (`RouteConstants.CorsPolicyMaxLength`); must pass `CorsPolicyPropertyValidator` (registered policy, or reserved `default`/`disable` not registered by the app). |
 | `Transforms` | When not null: each dictionary entry must be non-empty, and every pair must have a non-whitespace key and a non-null value. Empty dictionaries fail with `Transforms cannot be empty.`; invalid pairs fail with `Transform entries require a name and a value.` Failures are reported on `Transforms[index]`. |
-| `Order`, `ClusterId`, `MaxRequestBodySize`, `Metadata` | Not validated. |
+| `Metadata` | When not null: keys must not be empty or whitespace, and values must not be `null`. Key uniqueness is not checked here. |
+| `Order`, `ClusterId`, `MaxRequestBodySize` | Not validated. |
 
 Registered as `IValidator<RouteContract>` (scoped) by `AddContractsValidator()`.
 
@@ -88,8 +96,8 @@ route's `routeId`, which is included in failure messages.
 | `Methods` | When not null: each method must be supported (default allowed set: `HEAD`, `OPTIONS`, `GET`, `PUT`, `POST`, `PATCH`, `DELETE`, `TRACE`, `QUERY`) and unique (case-insensitive). Duplicates and unsupported methods are reported individually. |
 | `Hosts` | Each entry must pass `HostNamePropertyValidator` (`host[:port]`, optional `*.` wildcard, bracketed IPv6; no schemes, paths, or punycode). |
 | `Path` | When not null or whitespace: at most **1024** characters (`RouteMatchConstants.PathMaxLength`), must be a valid ASP.NET Core route pattern, and must start with `/`. |
-| `Headers` | When not null: each entry is validated by `RouteHeaderValidator`. |
-| `QueryParameters` | When not null: each entry is validated by `RouteQueryParameterValidator` with the same `routeId`. |
+| `Headers` | When not null: each entry is validated by `RouteHeaderValidator`. Header `Name` values across the array must be unique (case-insensitive); duplicates fail on `Headers` with `Header names must be unique (case-insensitive) for route '{routeId}'.` |
+| `QueryParameters` | When not null: each entry is validated by `RouteQueryParameterValidator` with the same `routeId`. Query parameter `Name` values across the array must be unique (case-insensitive); duplicates fail on `QueryParameters` with `Query parameter names must be unique (case-insensitive) for route '{routeId}'.` |
 
 `RouteMatchValidator` is created by `RouteContractValidator`; it is not registered directly.
 
@@ -159,6 +167,17 @@ Validates a [`RouteQueryParameterUpdateContract`](../../Contracts/RouteQueryPara
 | `IsCaseSensitive` | Not validated. |
 
 Registered as `IValidator<RouteQueryParameterUpdateContract>` (scoped).
+
+## RouteQueryParametersUpdateValidator
+
+Validates a `RouteQueryParameterBaseContract[]` collection.
+
+| Rule | Description |
+|---|---|
+| Elements | Each query parameter is validated by `RouteQueryParameterContractValidator`. Failures are reported at paths such as `parameters[0].Name`. |
+| Uniqueness | `Name` values across the array must be unique, compared case-insensitively (`StringComparer.OrdinalIgnoreCase`). Failure message: `Query parameter names must be unique (case-insensitive).` |
+
+Registered as `IValidator<RouteQueryParameterBaseContract[]>` (scoped).
 
 ## RouteQueryParameterValidator
 
@@ -257,6 +276,39 @@ A synchronous validator backed by `IOptionsMonitor<RequestTimeoutOptions>` (vali
 The policies are read from `timeoutOptions.CurrentValue.Policies` on each validation. The default message template is
 `{Reason}`.
 
+### `RateLimiterPolicyPropertyValidator<T>`
+
+A synchronous validator backed by `IOptionsMonitor<RateLimiterOptions>` (validator name:
+`RateLimiterPolicyValidator`). It takes a route-ID selector and checks the policy against the application's registered
+rate limiter policies.
+
+| Input | Result |
+|---|---|
+| `null` or empty policy name | Valid (the policy is optional). |
+| Reserved name `default` or `disable` (case-insensitive) | Valid when no registered policy uses that exact name; invalid with a conflict reason when the application registered it. |
+| Any other name registered exactly (case-sensitive) | Valid. |
+| Any other name not registered | Invalid: `RateLimiter policy '{PolicyName}' not found for route '{RouteId}'.` |
+
+Registration follows `RateLimiterOptions` semantics: non-reserved names are matched case-sensitively, and reserved names
+conflict only when a policy with that exact registered name exists. `RateLimiterOptions` does not expose its named
+policies publicly, so the validator reads the internal policy maps via reflection on each validation (with a local S3011
+suppression) to match how the rate limiter middleware resolves them. The default message template is `{Reason}`.
+
+### `OutputCachePolicyPropertyValidator<T>`
+
+A synchronous validator backed by `IOptionsMonitor<OutputCacheOptions>` (validator name:
+`OutputCachePolicyValidator`). It takes a route-ID selector.
+
+| Input | Result |
+|---|---|
+| `null` or empty policy name | Valid. |
+| Name registered through `AddPolicy` (case-insensitive) | Valid. |
+| Any other name | Invalid: `OutputCache policy '{PolicyName}' not found for route '{RouteId}'.` |
+
+Output caching has no reserved names. Like the rate limiter validator, it reads the internal named-policy dictionary
+from `OutputCacheOptions` via reflection (with a local S3011 suppression) on each validation. The default message
+template is `{Reason}`.
+
 ### `HostNamePropertyValidator<T>`
 
 A synchronous validator (validator name: `HostNameValidator`) that checks one host entry.
@@ -302,14 +354,12 @@ requirement is enforced separately by `RouteMatchValidator`.
 
 ## 🧷 Coverage Gaps
 
-- `RouteContract.Order`, `ClusterId`, `MaxRequestBodySize`, and `Metadata` are not validated.
+- `RouteContract.Order`, `ClusterId`, and `MaxRequestBodySize` are not validated.
 - `Transforms` on `RouteContract` are checked only for non-empty dictionaries and non-null values; transform keys are
   not checked against the transform catalog.
-- Header-name uniqueness is enforced for `RouteHeaderBaseContract[]` by `RouteHeadersUpdateValidator`; there is no
-  array validator for query parameter contracts.
-- `RouteHeaderValidator` and `RouteQueryParameterContractValidator` do not check duplicates within a single match.
-- `RateLimiterPolicy` and `OutputCachePolicy` are length-checked only; registration is not verified.
-- Metadata, import/definition, and topology contracts have no validators in this package.
+- Metadata on routes (and on clusters and destinations) is checked for blank keys and `null` values, but metadata key
+  uniqueness is left to the store.
+- Import/definition and topology contracts have no validators in this package.
 
 ## 🔗 Related
 

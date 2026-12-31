@@ -75,4 +75,38 @@ public sealed class RouteMatchValidatorTests
         new RouteMatchValidator("route-1").TestValidate(match)
             .ShouldHaveValidationErrorFor("QueryParameters[0].Name");
     }
+
+    [Fact]
+    public void DuplicateHeaderNames_ShouldFail_CaseInsensitive()
+    {
+        var match = new RouteMatchBaseContract
+        {
+            Headers =
+            [
+                new() { Name = "X-Tenant", Values = ["tenant-a"] },
+                new() { Name = "x-tenant", Values = ["tenant-b"] },
+            ],
+        };
+
+        new RouteMatchValidator("route-1").TestValidate(match)
+            .ShouldHaveValidationErrorFor(m => m.Headers)
+            .WithErrorMessage("Header names must be unique (case-insensitive) for route 'route-1'.");
+    }
+
+    [Fact]
+    public void DuplicateQueryParameterNames_ShouldFail_CaseInsensitive()
+    {
+        var match = new RouteMatchBaseContract
+        {
+            QueryParameters =
+            [
+                new() { Name = "version", Values = ["1"] },
+                new() { Name = "VERSION", Values = ["2"] },
+            ],
+        };
+
+        new RouteMatchValidator("route-1").TestValidate(match)
+            .ShouldHaveValidationErrorFor(m => m.QueryParameters)
+            .WithErrorMessage("Query parameter names must be unique (case-insensitive) for route 'route-1'.");
+    }
 }

@@ -26,7 +26,7 @@ internal sealed class HttpClientValidator<T> : AbstractValidator<T> where T : Ht
         When(c => !string.IsNullOrEmpty(c.ResponseHeaderEncoding), () =>
             RuleFor(c => c.ResponseHeaderEncoding)
                 .MaximumLength(HttpClientConstants.ResponseHeaderEncodingMaxLength)
-                .WithMessage($"ResponseHeaderEncoding must be at most {HttpClientConstants.RequestHeaderEncodingMaxLength} characters long.")
+                .WithMessage($"ResponseHeaderEncoding must be at most {HttpClientConstants.ResponseHeaderEncodingMaxLength} characters long.")
                 .Must(BeValidEncoding)
                 .WithMessage(InvalidResponseHeaderEncoding)
         );

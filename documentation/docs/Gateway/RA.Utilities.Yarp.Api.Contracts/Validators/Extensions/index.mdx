@@ -23,6 +23,9 @@ their effect through the registered contract validators.
 | `HostNameValidatorExtensions` | `MustBeValidHostName<T>(routeId)` | `IRuleBuilder<T, string?>` | Sets `HostNamePropertyValidator<T>`. |
 | `HttpMethodsValidatorExtensions` | `MustBeValidHttpMethods<T>(routeId, validMethods = null)` | `IRuleBuilder<T, IReadOnlyList<string>?>` | Sets `HttpMethodsPropertyValidator<T>`; the optional `validMethods` replaces the default allowed method set. |
 | `LoadBalancingPolicyValidatorExtensions` | `MustBeRegistered(loadBalancingPolicies)` | `IRuleBuilder<ClusterContract, string?>` | Adds a `Custom` rule checking that the value equals a registered `ILoadBalancingPolicy.Name`; failure message `{PropertyName} must be registered.`. The caller applies it only when the value is not `null` or whitespace. |
+| `MetadataValidatorExtensions` | `MustBeValidMetadata<T>()` | `IRuleBuilder<T, Dictionary<string, string>?>` | Adds a `Custom` rule that rejects blank keys and `null` values; reports one failure for blank keys and one per `null` value. |
+| `OutputCachePolicyValidatorExtensions` | `MustBeValidOutputCachePolicy<T>(routeIdSelector, outputCacheOptions)` | `IRuleBuilder<T, string?>` | Sets `OutputCachePolicyPropertyValidator<T>`. |
+| `RateLimiterPolicyValidatorExtensions` | `MustBeValidRateLimiterPolicy<T>(routeIdSelector, rateLimiterOptions)` | `IRuleBuilder<T, string?>` | Sets `RateLimiterPolicyPropertyValidator<T>`. |
 | `RoutePathValidatorExtensions` | `MustBeValidRoutePath<T>(routeId)` | `IRuleBuilder<T, string?>` | Sets `RoutePathPropertyValidator<T>`. |
 | `TimeoutPolicyValidatorExtensions` | `MustBeValidTimeoutPolicy<T>(routeIdSelector, timeoutOptions, reservedName = "disable")` | `IRuleBuilder<T, string?>` | Sets `TimeoutPolicyNamePropertyValidator<T>`. |
 
@@ -46,12 +49,14 @@ RuleFor(x => x.Path)
 
 | Consumer | Extensions |
 |---|---|
-| `ClusterContractValidator` | `MustBeRegistered` for `ClusterContract.LoadBalancingPolicy`. |
-| `RouteContractValidator` | `MustBeValidAuthorizationPolicy`, `MustBeValidTimeoutPolicy`, and `MustBeValidCorsPolicy`. |
+| `ClusterContractValidator` | `MustBeRegistered` for `ClusterContract.LoadBalancingPolicy`; `MustBeValidMetadata` for `ClusterContract.Metadata`. |
+| `DestinationContractValidator` | `MustBeValidMetadata` for `DestinationBaseContract.Metadata`. |
+| `RouteContractValidator` | `MustBeValidAuthorizationPolicy`, `MustBeValidTimeoutPolicy`, `MustBeValidCorsPolicy`, `MustBeValidRateLimiterPolicy`, `MustBeValidOutputCachePolicy`, and `MustBeValidMetadata`. |
 | `RouteMatchValidator` | `MustBeValidHttpMethods`, `MustBeValidHostName`, and `MustBeValidRoutePath`. |
 
 The `routeIdSelector` overloads let a generic validator read the owning route's identifier from the model being
-validated, so failures mention the right route without hard-coding a validator subtype.
+validated, so failures mention the right route without hard-coding a validator subtype. `MustBeValidMetadata` attaches
+the same metadata rule to clusters, destinations, and routes.
 
 ## 🔗 Related
 

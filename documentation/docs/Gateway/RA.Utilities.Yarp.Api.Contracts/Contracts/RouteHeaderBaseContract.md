@@ -28,6 +28,7 @@ Describes a request-header criterion inside a route match. The header is compare
 | `Values` | Required unless `Mode` is `Exists` or `NotExists`; a `null` `Mode` is treated as `ExactHeader`. There is no package limit on the number of entries. | `RouteHeaderValidator` |
 | `Values` | Must be omitted or empty when `Mode` is `Exists` or `NotExists`. | `RouteHeaderValidator` |
 | `Mode` | Must be a defined [`HeaderMatchMode`](../../RA.Utilities.Yarp.Entities/Enums/HeaderMatchMode.md) member when set. | `RouteHeaderValidator` |
+| `Name` (collection) | When headers are sent as an array, names must be unique case-insensitively. | `RouteMatchValidator`, `RouteHeadersUpdateValidator` |
 
 `RouteHeaderValidator` is registered through `AddContractsValidator()` and also runs nested inside `RouteMatchValidator`.
 

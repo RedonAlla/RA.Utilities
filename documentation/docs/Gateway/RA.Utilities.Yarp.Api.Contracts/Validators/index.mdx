@@ -24,7 +24,7 @@ registered as standalone services.
 |---|---|---|
 | [Cluster](./Cluster/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Validators.Cluster` | The cluster aggregate, destinations, session affinity, health checks, HTTP client, and forwarder request. |
 | [Common](./Common/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Validators.Common` | The shared `UriConstraints` helper used by destination and proxy address rules. |
-| [Extensions](./Extensions/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Validators.Extensions` | Internal FluentValidation rule-builder extensions that wire the route property validators. |
+| [Extensions](./Extensions/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Validators.Extensions` | Internal FluentValidation rule-builder extensions that wire the route property validators and metadata rules. |
 | [Route](./Route/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Validators.Route` | Routes, match criteria, headers, query parameters, transforms, and the generic property validators. |
 
 ## 🛠️ Registration
@@ -38,7 +38,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddContractsValidator();
 ```
 
-`AddContractsValidator()` registers **16 scoped** `IValidator<T>` services and returns the same `IServiceCollection`
+`AddContractsValidator()` registers **17 scoped** `IValidator<T>` services and returns the same `IServiceCollection`
 for chaining. [`AddYarpUiServices()`](../../RA.Utilities.Yarp.UI.Services/Extensions/ServiceCollectionExtensions.md)
 from `RA.Utilities.Yarp.UI.Services` already calls it, so do not register it twice.
 
@@ -54,6 +54,8 @@ The validators depend on services the host must already have registered:
 | `IAuthorizationPolicyProvider` | `RouteContractValidator` | `AddAuthorization()` |
 | `ICorsPolicyProvider` | `RouteContractValidator` | `AddCors()` |
 | `IOptionsMonitor<RequestTimeoutOptions>` | `RouteContractValidator` | `AddRequestTimeouts()` |
+| `IOptionsMonitor<RateLimiterOptions>` | `RouteContractValidator` | `AddRateLimiter()` |
+| `IOptionsMonitor<OutputCacheOptions>` | `RouteContractValidator` | `AddOutputCache()` |
 
 ## 📋 Registered Validators
 
@@ -69,6 +71,7 @@ These are the validators registered as scoped `IValidator<T>` services by `AddCo
 | `RouteHeaderBaseContract[]` | `RouteHeadersUpdateValidator` |
 | `RouteQueryParameterBaseContract` | `RouteQueryParameterContractValidator` |
 | `RouteQueryParameterUpdateContract` | `RouteQueryParameterUpdateContractValidator` |
+| `RouteQueryParameterBaseContract[]` | `RouteQueryParametersUpdateValidator` |
 | `RouteTransformContract` | `RouteTransformContractValidator` |
 | `RouteTransformUpdateContract` | `RouteTransformUpdateContractValidator` |
 | `RouteTransformContract[]` | `RouteTransformsUpdateValidator` |
@@ -92,7 +95,7 @@ Some validators are only invoked inside a parent contract and have no standalone
 | `HealthCheckValidator` | `ClusterContractValidator` |
 | `HttpClientValidator<T>` | `ClusterContractValidator` |
 | `ForwarderContractValidator<ForwarderRequestBaseContract>` | `ClusterContractValidator` for `HttpRequest` (also registered directly) |
-| `AuthorizationPolicyPropertyValidator<T>`, `CorsPolicyPropertyValidator<T>`, `TimeoutPolicyNamePropertyValidator<T>`, `HostNamePropertyValidator<T>`, `HttpMethodsPropertyValidator<T>`, `RoutePathPropertyValidator<T>` | `RouteContractValidator` / `RouteMatchValidator` through [Extensions](./Extensions/index.mdx) |
+| `AuthorizationPolicyPropertyValidator<T>`, `CorsPolicyPropertyValidator<T>`, `TimeoutPolicyNamePropertyValidator<T>`, `RateLimiterPolicyPropertyValidator<T>`, `OutputCachePolicyPropertyValidator<T>`, `HostNamePropertyValidator<T>`, `HttpMethodsPropertyValidator<T>`, `RoutePathPropertyValidator<T>` | `RouteContractValidator` / `RouteMatchValidator` through [Extensions](./Extensions/index.mdx) |
 
 ## 🔄 Validation Flow
 
@@ -106,7 +109,10 @@ RouteContractValidator
 │   └── RouteQueryParameterValidator
 ├── AuthorizationPolicyPropertyValidator<T>  (via MustBeValidAuthorizationPolicy)
 ├── CorsPolicyPropertyValidator<T>           (via MustBeValidCorsPolicy)
-└── TimeoutPolicyNamePropertyValidator<T>    (via MustBeValidTimeoutPolicy)
+├── TimeoutPolicyNamePropertyValidator<T>    (via MustBeValidTimeoutPolicy)
+├── RateLimiterPolicyPropertyValidator<T>    (via MustBeValidRateLimiterPolicy)
+├── OutputCachePolicyPropertyValidator<T>    (via MustBeValidOutputCachePolicy)
+└── Metadata rules                           (via MustBeValidMetadata)
 
 ClusterContractValidator
 ├── DestinationValidator
@@ -137,8 +143,8 @@ app.MapPost("/api/clusters", async (
 
 :::warning
 Several validators use **asynchronous rules** that query live services: `ClusterContractValidator` checks
-`IYarpDataStore`, and the policy validators call `IAuthorizationPolicyProvider`, `ICorsPolicyProvider`, and
-`IOptionsMonitor<RequestTimeoutOptions>`. Always call `ValidateAsync` rather than `Validate` so those rules run.
+`IYarpDataStore`, and the authorization and CORS policy validators call `IAuthorizationPolicyProvider` and
+`ICorsPolicyProvider`. Always call `ValidateAsync` rather than `Validate` so those rules run.
 :::
 
 :::note
@@ -149,9 +155,10 @@ UI layer before persisting them.
 
 ## 🧩 Coverage
 
-The validators focus on route matching, route policies, clusters, and their one-to-one blocks. They do **not** validate
-metadata dictionaries, import/definition contracts, topology contracts, or every route field (for example `Order`,
-`ClusterId`, and `MaxRequestBodySize` are unchecked). Use YARP's own configuration validation or application code for
+The validators focus on route matching, route policies, clusters, and their one-to-one blocks. Metadata dictionaries on
+clusters, destinations, and routes are checked for blank keys and `null` values, but metadata key uniqueness is left to
+the store. Import/definition and topology contracts have no validators, and some route fields (for example `Order`,
+`ClusterId`, and `MaxRequestBodySize`) are unchecked. Use YARP's own configuration validation or application code for
 those concerns. Not all registered validators are invoked for every path: see the folder pages for the exact rules.
 
 ## 🔗 Related

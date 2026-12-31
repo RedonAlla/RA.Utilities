@@ -1,3 +1,4 @@
+using FluentAssertions;
 using FluentValidation.TestHelper;
 using RA.Utilities.Yarp.Api.Contracts.Base;
 using RA.Utilities.Yarp.Api.Contracts.Validators.Cluster;
@@ -49,6 +50,57 @@ public sealed class DestinationContractValidatorTests
 
         new DestinationContractValidator().TestValidate(destination)
             .ShouldHaveValidationErrorFor(x => x.Address);
+    }
+
+    [Fact]
+    public void Address_ShouldRejectShorterThanMinimumLength()
+    {
+        var destination = new DestinationBaseContract
+        {
+            Name = "orders-a",
+            Address = "abcd",
+        };
+
+        new DestinationContractValidator().TestValidate(destination)
+            .ShouldHaveValidationErrorFor(x => x.Address)
+            .WithErrorMessage("Address must be at least 5 characters long.");
+    }
+
+    [Fact]
+    public void ValidMetadata_ShouldPass()
+    {
+        var destination = new DestinationBaseContract
+        {
+            Name = "orders-a",
+            Address = "https://orders-a.example.com/",
+            Metadata = new Dictionary<string, string> { ["region"] = "eu-west" },
+        };
+
+        new DestinationContractValidator().TestValidate(destination)
+            .ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void InvalidMetadata_ShouldFail()
+    {
+        var destination = new DestinationBaseContract
+        {
+            Name = "orders-a",
+            Address = "https://orders-a.example.com/",
+            Metadata = new Dictionary<string, string>
+            {
+                [""] = "value",
+                ["owner"] = null!,
+            },
+        };
+
+        TestValidationResult<DestinationBaseContract> result =
+            new DestinationContractValidator().TestValidate(destination);
+
+        result.ShouldHaveValidationErrorFor(x => x.Metadata)
+            .WithErrorMessage("Metadata keys must not be empty or whitespace.");
+        result.Errors.Should().Contain(error =>
+            error.ErrorMessage.Contains("Metadata value for key 'owner' must not be null."));
     }
 
     [Theory]

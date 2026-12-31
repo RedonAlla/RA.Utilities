@@ -1,4 +1,5 @@
 using System;
+using FluentAssertions;
 using FluentValidation.TestHelper;
 using RA.Utilities.Yarp.Api.Contracts.Cluster;
 using RA.Utilities.Yarp.Api.Contracts.Validators.Cluster;
@@ -97,6 +98,93 @@ public sealed class ClusterContractValidatorTests
     }
 
     [Fact]
+    public async Task Destinations_ShouldRejectDuplicateNamesInCluster()
+    {
+        using var fixture = TestDataStoreFixture.Create();
+
+        var cluster = new ClusterContract
+        {
+            ClusterId = "cluster-1",
+            Destinations =
+            [
+                new() { Name = "orders-a", Address = "https://orders-a.example.com/" },
+                new() { Name = "orders-a", Address = "https://orders-a-2.example.com/" },
+            ],
+        };
+
+        TestValidationResult<ClusterContract> result = await CreateValidator(fixture.Context).TestValidateAsync(cluster);
+
+        result.ShouldHaveValidationErrorFor("Destinations[0].Name");
+        result.ShouldHaveValidationErrorFor("Destinations[1].Name");
+    }
+
+    [Fact]
+    public async Task Destinations_ShouldAllowNamesMatchingPolicyNames()
+    {
+        using var fixture = TestDataStoreFixture.Create();
+
+        var cluster = new ClusterContract
+        {
+            ClusterId = "cluster-1",
+            Destinations =
+            [
+                new()
+                {
+                    Name = HealthCheckConstants.AvailableDestinations.HealthyOrPanic,
+                    Address = "https://orders-a.example.com/",
+                },
+            ],
+        };
+
+        TestValidationResult<ClusterContract> result = await CreateValidator(fixture.Context).TestValidateAsync(cluster);
+
+        result.ShouldNotHaveValidationErrorFor("Destinations[0].Name");
+    }
+
+    [Fact]
+    public async Task Destinations_ShouldCompareNamesCaseSensitively()
+    {
+        using var fixture = TestDataStoreFixture.Create();
+
+        var cluster = new ClusterContract
+        {
+            ClusterId = "cluster-1",
+            Destinations =
+            [
+                new() { Name = "orders-a", Address = "https://orders-a.example.com/" },
+                new() { Name = "Orders-A", Address = "https://orders-a-2.example.com/" },
+            ],
+        };
+
+        TestValidationResult<ClusterContract> result = await CreateValidator(fixture.Context).TestValidateAsync(cluster);
+
+        result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public async Task Metadata_ShouldRejectBlankKeysAndNullValues()
+    {
+        using var fixture = TestDataStoreFixture.Create();
+
+        var cluster = new ClusterContract
+        {
+            ClusterId = "cluster-1",
+            Metadata = new Dictionary<string, string>
+            {
+                [" "] = "value",
+                ["owner"] = null!,
+            },
+        };
+
+        TestValidationResult<ClusterContract> result = await CreateValidator(fixture.Context).TestValidateAsync(cluster);
+
+        result.ShouldHaveValidationErrorFor(x => x.Metadata)
+            .WithErrorMessage("Metadata keys must not be empty or whitespace.");
+        result.Errors.Should().Contain(error =>
+            error.ErrorMessage.Contains("Metadata value for key 'owner' must not be null."));
+    }
+
+    [Fact]
     public async Task HttpClient_ShouldBeValidated()
     {
         using var fixture = TestDataStoreFixture.Create();
@@ -129,7 +217,25 @@ public sealed class ClusterContractValidatorTests
     }
 
     [Fact]
-    public async Task ClusterId_ShouldFailUniqueness_WhenStoreContainsAnotherCluster()
+    public async Task ClusterId_ShouldFailUniqueness_WhenStoreContainsSameCluster()
+    {
+        using var fixture = TestDataStoreFixture.Create();
+        fixture.Context.Clusters.Add(new ClusterEntity
+        {
+            Id = Guid.NewGuid(),
+            ClusterId = "cluster-1",
+        });
+        await fixture.Context.SaveChangesAsync();
+
+        var cluster = new ClusterContract { ClusterId = "cluster-1" };
+
+        TestValidationResult<ClusterContract> result = await CreateValidator(fixture.Context).TestValidateAsync(cluster);
+
+        result.ShouldHaveValidationErrorFor(x => x.ClusterId);
+    }
+
+    [Fact]
+    public async Task ClusterId_ShouldPassUniqueness_WhenStoreContainsAnotherCluster()
     {
         using var fixture = TestDataStoreFixture.Create();
         fixture.Context.Clusters.Add(new ClusterEntity
@@ -143,7 +249,7 @@ public sealed class ClusterContractValidatorTests
 
         TestValidationResult<ClusterContract> result = await CreateValidator(fixture.Context).TestValidateAsync(cluster);
 
-        result.ShouldHaveValidationErrorFor(x => x.ClusterId);
+        result.ShouldNotHaveValidationErrorFor(x => x.ClusterId);
     }
 
     private static ClusterContractValidator CreateValidator(IYarpDataStore dataStore) => new(

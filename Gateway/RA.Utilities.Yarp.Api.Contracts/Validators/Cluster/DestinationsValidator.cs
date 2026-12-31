@@ -1,6 +1,5 @@
+using System;
 using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using FluentValidation;
 using RA.Utilities.Yarp.Api.Contracts.Base;
 
@@ -8,27 +7,19 @@ namespace RA.Utilities.Yarp.Api.Contracts.Validators.Cluster;
 
 internal sealed class DestinationValidator : DestinationContractValidator
 {
-    private readonly HashSet<string> _availableNames;
+    private readonly HashSet<string> _existingNames;
 
-    public DestinationValidator(HashSet<string> availableNames)
+    public DestinationValidator(IEnumerable<string> existingNames)
     {
-        _availableNames = availableNames;
+        ArgumentNullException.ThrowIfNull(existingNames);
+
+        _existingNames = new HashSet<string>(existingNames, StringComparer.Ordinal);
 
         RuleFor(d => d.Name)
-            .MustAsync(MustBeUniqueAsync)
+            .Must(MustBeUnique)
             .WithMessage("{PropertyName} must be unique (case-sensitive).");
     }
 
-    private async Task<bool> MustBeUniqueAsync(DestinationBaseContract model, string name, ValidationContext<DestinationBaseContract> context, CancellationToken cancellation)
-    {
-        bool exist = _availableNames.Contains(name);
-
-        if (exist)
-        {
-            context.MessageFormatter.AppendArgument("Destination.Name", name);
-            return false;
-        }
-
-        return true;
-    }
+    private bool MustBeUnique(DestinationBaseContract _, string name) =>
+        !_existingNames.Contains(name);
 }

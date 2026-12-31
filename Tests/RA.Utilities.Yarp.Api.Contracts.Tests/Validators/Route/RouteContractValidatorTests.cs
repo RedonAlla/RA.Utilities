@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using FluentAssertions;
 using FluentValidation.TestHelper;
 using Microsoft.AspNetCore.Http.Timeouts;
+using Microsoft.AspNetCore.OutputCaching;
+using Microsoft.AspNetCore.RateLimiting;
 using RA.Utilities.Yarp.Api.Contracts.Base;
 using RA.Utilities.Yarp.Api.Contracts.Route;
 using RA.Utilities.Yarp.Api.Contracts.Validators.Route;
@@ -54,11 +57,61 @@ public sealed class RouteContractValidatorTests
             Match = new() { Path = "/api" },
             AuthorizationPolicy = "custom-auth",
             CorsPolicy = "custom-cors",
+            RateLimiterPolicy = "custom-rate-limit",
+            OutputCachePolicy = "custom-output-cache",
             TimeoutPolicy = "custom-timeout",
             Timeout = TimeSpan.FromSeconds(10),
         });
 
         result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public async Task UnregisteredRateLimiterPolicy_ShouldFail()
+    {
+        TestValidationResult<RouteContract> result = await CreateValidator().TestValidateAsync(new RouteContract
+        {
+            RouteId = "route-1",
+            Match = new() { Path = "/api" },
+            RateLimiterPolicy = "missing",
+        });
+
+        result.ShouldHaveValidationErrorFor(x => x.RateLimiterPolicy)
+            .WithErrorMessage("RateLimiter policy 'missing' not found for route 'route-1'.");
+    }
+
+    [Fact]
+    public async Task UnregisteredOutputCachePolicy_ShouldFail()
+    {
+        TestValidationResult<RouteContract> result = await CreateValidator().TestValidateAsync(new RouteContract
+        {
+            RouteId = "route-1",
+            Match = new() { Path = "/api" },
+            OutputCachePolicy = "missing",
+        });
+
+        result.ShouldHaveValidationErrorFor(x => x.OutputCachePolicy)
+            .WithErrorMessage("OutputCache policy 'missing' not found for route 'route-1'.");
+    }
+
+    [Fact]
+    public async Task Metadata_ShouldBeValidated()
+    {
+        TestValidationResult<RouteContract> result = await CreateValidator().TestValidateAsync(new RouteContract
+        {
+            RouteId = "route-1",
+            Match = new() { Path = "/api" },
+            Metadata = new Dictionary<string, string>
+            {
+                [" "] = "value",
+                ["owner"] = null!,
+            },
+        });
+
+        result.ShouldHaveValidationErrorFor(x => x.Metadata)
+            .WithErrorMessage("Metadata keys must not be empty or whitespace.");
+        result.Errors.Should().Contain(error =>
+            error.ErrorMessage.Contains("Metadata value for key 'owner' must not be null."));
     }
 
     [Fact]
@@ -179,9 +232,21 @@ public sealed class RouteContractValidatorTests
         var timeoutOptions = new RequestTimeoutOptions();
         timeoutOptions.Policies["custom-timeout"] = new RequestTimeoutPolicy();
 
+        var rateLimiterOptions = new RateLimiterOptions();
+        rateLimiterOptions.AddFixedWindowLimiter("custom-rate-limit", limiter =>
+        {
+            limiter.PermitLimit = 1;
+            limiter.Window = TimeSpan.FromSeconds(1);
+        });
+
+        var outputCacheOptions = new OutputCacheOptions();
+        outputCacheOptions.AddPolicy("custom-output-cache", new FakeOutputCachePolicy());
+
         return new RouteContractValidator(
             new FakeAuthorizationPolicyProvider("custom-auth"),
             new FakeCorsPolicyProvider("custom-cors"),
-            new TestOptionsMonitor<RequestTimeoutOptions>(timeoutOptions));
+            new TestOptionsMonitor<RequestTimeoutOptions>(timeoutOptions),
+            new TestOptionsMonitor<RateLimiterOptions>(rateLimiterOptions),
+            new TestOptionsMonitor<OutputCacheOptions>(outputCacheOptions));
     }
 }

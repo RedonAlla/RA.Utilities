@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -74,6 +75,18 @@ internal sealed class FakeAffinityFailurePolicy(string name) : IAffinityFailureP
 
     public Task<bool> Handle(HttpContext context, ClusterState cluster, AffinityStatus affinityStatus) =>
         Task.FromResult(true);
+}
+
+internal sealed class FakeOutputCachePolicy : IOutputCachePolicy
+{
+    public ValueTask CacheRequestAsync(OutputCacheContext context, CancellationToken cancellation) =>
+        ValueTask.CompletedTask;
+
+    public ValueTask ServeFromCacheAsync(OutputCacheContext context, CancellationToken cancellation) =>
+        ValueTask.CompletedTask;
+
+    public ValueTask ServeResponseAsync(OutputCacheContext context, CancellationToken cancellation) =>
+        ValueTask.CompletedTask;
 }
 
 internal sealed class FakeAuthorizationPolicyProvider(params string[] registeredPolicies) : IAuthorizationPolicyProvider

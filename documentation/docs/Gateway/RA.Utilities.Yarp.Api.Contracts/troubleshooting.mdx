@@ -64,6 +64,12 @@ var destination = new DestinationBaseContract
 
 **Fix**: Give every cluster a distinct `AffinityKeyName`, especially when several clusters are served by the same gateway.
 
+### Policy validation fails for timeout, rate limiter, or output cache policies
+
+**Cause**: `RouteContractValidator` checks `TimeoutPolicy`, `RateLimiterPolicy`, and `OutputCachePolicy` against the policies registered in the host's options. A missing registration fails with a message such as `RateLimiter policy '{name}' not found for route '{routeId}'.`; a policy registered under a reserved name (`default`/`disable` for rate limiting, `default`/`disable` for timeouts) fails with a conflict message. Rate limiter names are matched case-sensitively; output cache names are matched case-insensitively.
+
+**Fix**: Register the named policy with `AddRequestTimeouts()`, `AddRateLimiter()`, or `AddOutputCache()` before validating, or correct the name on the route. Ensure those services are registered in the container, because `RouteContractValidator` depends on their `IOptionsMonitor<T>`.
+
 ### Update contracts can't create a new entry
 
 **Cause**: `RouteHeaderUpdateContract` and `RouteQueryParameterUpdateContract` intentionally omit `Name`. They describe only the replacement values, mode, and case sensitivity of an already-identified entry.

@@ -30,7 +30,7 @@ payload can describe only what it changes.
 | `Path` | When set, maximum length is **1024** (`RouteMatchConstants.PathMaxLength`), it must be a valid route pattern, and it must start with `/`. | `RouteMatchValidator` |
 | `Hosts` | Each entry must be `host[:port]` with an optional `*.` wildcard prefix; IPv6 hosts use brackets. Schemes, paths, and punycode (`xn--`) host names are rejected. | `RouteMatchValidator` |
 | `Methods` | When set, each entry must be supported (`HEAD`, `OPTIONS`, `GET`, `PUT`, `POST`, `PATCH`, `DELETE`, `TRACE`, `QUERY`) and unique (case-insensitive). | `RouteMatchValidator` |
-| `Headers` | Each entry follows [`RouteHeaderBaseContract`](./RouteHeaderBaseContract.md) rules. | `RouteHeaderValidator` (nested) |
-| `QueryParameters` | Each entry follows [`RouteQueryParameterBaseContract`](./RouteQueryParameterBaseContract.md) rules. | `RouteQueryParameterValidator` (nested) |
+| `Headers` | Each entry follows [`RouteHeaderBaseContract`](./RouteHeaderBaseContract.md) rules, and header `Name` values across the array must be unique (case-insensitive). | `RouteHeaderValidator` and `RouteMatchValidator` (nested) |
+| `QueryParameters` | Each entry follows [`RouteQueryParameterBaseContract`](./RouteQueryParameterBaseContract.md) rules, and query parameter `Name` values across the array must be unique (case-insensitive). | `RouteQueryParameterValidator` and `RouteMatchValidator` (nested) |
 
 `RouteMatchValidator` runs nested inside `RouteContractValidator`, which is registered through `AddContractsValidator()`.

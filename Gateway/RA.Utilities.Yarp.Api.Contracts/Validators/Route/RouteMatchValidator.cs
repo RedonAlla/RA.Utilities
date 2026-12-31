@@ -1,3 +1,5 @@
+using System;
+using System.Linq;
 using FluentValidation;
 using RA.Utilities.Yarp.Api.Contracts.Base;
 using RA.Utilities.Yarp.Api.Contracts.Constants;
@@ -41,8 +43,26 @@ internal sealed class RouteMatchValidator : AbstractValidator<RouteMatchBaseCont
           .SetValidator(new RouteHeaderValidator())
           .When(match => match.Headers is not null);
 
+        RuleFor(match => match.Headers)
+          .Must(HaveUniqueHeaderNames)
+          .When(match => match.Headers is not null)
+          .WithMessage($"Header names must be unique (case-insensitive) for route '{routeId}'.");
+
         RuleForEach(match => match.QueryParameters)
           .SetValidator(new RouteQueryParameterValidator(routeId))
           .When(match => match.QueryParameters is not null);
+
+        RuleFor(match => match.QueryParameters)
+          .Must(HaveUniqueQueryParameterNames)
+          .When(match => match.QueryParameters is not null)
+          .WithMessage($"Query parameter names must be unique (case-insensitive) for route '{routeId}'.");
     }
+
+    private static bool HaveUniqueHeaderNames(RouteHeaderBaseContract[]? headers) =>
+        headers is null
+        || headers.Select(header => header.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == headers.Length;
+
+    private static bool HaveUniqueQueryParameterNames(RouteQueryParameterBaseContract[]? parameters) =>
+        parameters is null
+        || parameters.Select(parameter => parameter.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == parameters.Length;
 }

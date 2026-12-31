@@ -1,0 +1,49 @@
+---
+title: RA.Utilities.Yarp.Api.Contracts
+authors: [RedonAlla]
+date: 2026-12-31
+---
+
+## Version 10.0.1
+![Date Badge](https://img.shields.io/badge/Publish-31%20December%202026-lightblue?logo=fastly&logoColor=white)
+[![NuGet version](https://img.shields.io/badge/NuGet-10.0.1-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.Api.Contracts/10.0.1)
+
+The FluentValidation validators are fixed and expanded: cluster and destination uniqueness checks are corrected, rate limiter and output cache policies are verified against their registrations, metadata entries and duplicate match criteria are validated, and the validator rules are documented.
+
+<!-- truncate -->
+
+### 🐛 Bug Fixes
+
+* **Cluster uniqueness**: `ClusterContractValidator` now fails when the cluster ID already exists in `IYarpDataStore.Clusters`; the previous query was inverted and rejected new IDs.
+* **Destination uniqueness**: duplicate destination names are compared against the other destinations in the same cluster, case-sensitively, instead of against available-destinations policy names.
+* **Destination address**: `DestinationContractValidator` enforces the 5-character minimum (`DestinationConstants.AddressMinLength`); the `Address` and `Health` max-length messages name the correct field.
+* **Response header encoding**: `HttpClientValidator<T>` uses `ResponseHeaderEncodingMaxLength` in its max-length message for `ResponseHeaderEncoding`.
+
+### ✨ New Features
+
+* **Policy registration checks**: `RouteContractValidator` validates `RateLimiterPolicy` and `OutputCachePolicy` against `RateLimiterOptions` and `OutputCacheOptions`, including reserved `default`/`disable` rate limiter names and each middleware's case-sensitivity rules.
+* **Query parameter collections**: `RouteQueryParametersUpdateValidator` validates `RouteQueryParameterBaseContract[]` and rejects duplicate names case-insensitively. `AddContractsValidator()` now registers 17 validators (was 16).
+* **Duplicate match criteria**: `RouteMatchValidator` rejects duplicate header and query parameter names within a single match, case-insensitively.
+* **Metadata validation**: cluster, destination, and route metadata dictionaries reject blank keys and `null` values through the new `MustBeValidMetadata` rule.
+
+### 📚 Documentation
+
+* [Validators](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Api.Contracts/Validators/): folder overview plus Cluster, Route, Common, and Extensions pages with every rule, message, and dependency.
+* [Contracts](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Api.Contracts/Contracts/): base contract pages with updated validation rules, clarifying that aggregate contracts have no pages yet.
+
+### 📝 Notes
+
+* **Dependency update**: `RouteContractValidator` now requires `IOptionsMonitor<RateLimiterOptions>` and `IOptionsMonitor<OutputCacheOptions>`; register `AddRateLimiter()` and `AddOutputCache()` in the host.
+* Requires .NET 10.0, `RA.Utilities.Yarp.Entities` 10.0.2, `Yarp.ReverseProxy`, and `FluentValidation`.
+
+## Version 10.0.0
+
+Initial release of `RA.Utilities.Yarp.Api.Contracts`, the shared API contract package for the RA.Utilities YARP gateway packages.
+
+### ✨ New Features
+
+* **Route matching contracts**: `RouteMatchBaseContract`, `RouteHeaderBaseContract`, `RouteHeaderUpdateContract`, `RouteQueryParameterBaseContract`, and `RouteQueryParameterUpdateContract`.
+* **Destination contracts**: `DestinationBaseContract` and `DestinationMetadataContract`.
+* **Session affinity contracts**: `SessionAffinityBaseContract` and `SessionAffinityCookieBaseContract`.
+* **Health check contracts**: `HealthCheckBaseContract`, `ActiveHealthCheckBaseContract`, and `PassiveHealthCheckBaseContract`.
+* **HTTP client and forwarder contracts**: `HttpClientBaseContract`, `WebProxyBaseContract`, and `ForwarderRequestBaseContract`.

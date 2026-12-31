@@ -27,9 +27,10 @@ request.
 | --- | --- | --- |
 | `Name` | Required. | `DestinationContractValidator` |
 | `Name` | Must be unique per cluster (case-sensitive). | `DestinationValidator` inside `ClusterContractValidator` |
-| `Address` | Non-empty, at most **2048** characters (`DestinationConstants.AddressMaxLength`), and must be an absolute `http` or `https` URI. | `DestinationContractValidator` |
+| `Address` | Non-empty, **5–2048** characters (`DestinationConstants.AddressMinLength` / `DestinationConstants.AddressMaxLength`), and must be an absolute `http` or `https` URI. | `DestinationContractValidator` |
 | `Health` | When set, at most **255** characters (`DestinationConstants.HostMaxLength`) and must be an absolute `http` or `https` URI. | `DestinationContractValidator` |
 | `Host` | When set, at most **255** characters (`DestinationConstants.HostMaxLength`) and must be an absolute `http` or `https` URI. | `DestinationContractValidator` |
+| `Metadata` | When set, keys must not be empty or whitespace and values must not be `null`. | `DestinationContractValidator` |
 | `Metadata` | Keys must be unique per destination. | Store, not the validators |
 
 Validators are registered as `IValidator<T>` by `AddContractsValidator()`; nested validators run as part of their parent contract.

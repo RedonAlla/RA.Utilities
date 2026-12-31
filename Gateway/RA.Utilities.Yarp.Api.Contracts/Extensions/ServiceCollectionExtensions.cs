@@ -32,6 +32,7 @@ public static class ServiceCollectionExtensions
             services.AddScoped<IValidator<RouteHeaderBaseContract[]>, RouteHeadersUpdateValidator>();
             services.AddScoped<IValidator<RouteQueryParameterBaseContract>, RouteQueryParameterContractValidator>();
             services.AddScoped<IValidator<RouteQueryParameterUpdateContract>, RouteQueryParameterUpdateContractValidator>();
+            services.AddScoped<IValidator<RouteQueryParameterBaseContract[]>, RouteQueryParametersUpdateValidator>();
             services.AddScoped<IValidator<DestinationBaseContract>, DestinationContractValidator>();
             services.AddScoped<IValidator<SessionAffinityBaseContract>, SessionAffinityContractValidator>();
             services.AddScoped<IValidator<HealthCheckBaseContract>, HealthCheckContractValidator>();

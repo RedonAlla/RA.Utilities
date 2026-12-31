@@ -1,3 +1,4 @@
+using FluentAssertions;
 using FluentValidation.TestHelper;
 using RA.Utilities.Yarp.Api.Contracts.Base;
 using RA.Utilities.Yarp.Api.Contracts.Validators.Cluster;
@@ -22,6 +23,17 @@ public sealed class HttpClientValidatorTests
 
         CreateValidator().TestValidate(contract)
             .ShouldHaveValidationErrorFor(c => c.ResponseHeaderEncoding);
+    }
+
+    [Fact]
+    public void ResponseHeaderEncoding_ShouldRejectValueLongerThanMaximum()
+    {
+        var contract = new HttpClientBaseContract { ResponseHeaderEncoding = new string('a', 101) };
+
+        TestValidationResult<HttpClientBaseContract> result = CreateValidator().TestValidate(contract);
+
+        result.Errors.Should().Contain(error =>
+            error.ErrorMessage == "ResponseHeaderEncoding must be at most 100 characters long.");
     }
 
     [Fact]

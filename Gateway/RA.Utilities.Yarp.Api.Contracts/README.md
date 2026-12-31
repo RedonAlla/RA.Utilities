@@ -8,7 +8,19 @@ Shared API contracts for the **RA.Utilities YARP** (Yet Another Reverse Proxy) g
 
 The `RA.Utilities.Yarp.Api.Contracts.Base` namespace ships strongly typed models for route matching (`RouteMatchBaseContract`, header and query parameter base/update contracts), destinations and metadata, session affinity and its cookie, health checks (aggregate, active, passive), the HTTP client and web proxy, and forwarder request settings. Properties are nullable unless marked `required`, so a payload can describe only what an update changes; matching modes reuse the `RA.Utilities.Yarp.Entities.Enums` types, and health check policies keep YARP's defaults.
 
-Requires **.NET 10.0**, `RA.Utilities.Yarp.Entities`, and `Yarp.ReverseProxy`.
+Requires **.NET 10.0**, `RA.Utilities.Yarp.Entities`, `Yarp.ReverseProxy`, and `FluentValidation`.
+
+## Validation
+
+The package ships FluentValidation validators for the contracts. Register them once and resolve `IValidator<T>` from dependency injection:
+
+```csharp
+using RA.Utilities.Yarp.Api.Contracts.Extensions;
+
+builder.Services.AddContractsValidator();
+```
+
+Resolve `IValidator<ClusterContract>` or `IValidator<RouteContract>` and call `ValidateAsync`; nested validators (match, header, query parameter, destinations, and policy rules) run automatically. Validation is opt-in, so invoke the validators in your endpoint or UI layer before persisting. See the [Validators documentation](https://redonalla.github.io/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Api.Contracts/Validators/) for the full rule reference and required services.
 
 ## Getting started
 

@@ -1,5 +1,29 @@
 # Release Notes
 
+## Version 10.0.1
+
+Validator fixes and coverage additions, plus validation documentation.
+
+### 🐛 Bug Fixes
+
+* **Cluster uniqueness check**: `ClusterContractValidator` now fails when the cluster ID already exists in the data store (the previous check was inverted).
+* **Destination uniqueness**: `ClusterContractValidator` now compares destination names against the other destinations in the same cluster, case-sensitively, instead of against policy names.
+* **Destination address**: `DestinationContractValidator` enforces the 5-character minimum length (`DestinationConstants.AddressMinLength`) and reports the correct field name in `Health` and `Address` length messages.
+* **Response header encoding**: `HttpClientValidator<T>` now uses `HttpClientConstants.ResponseHeaderEncodingMaxLength` in its max-length message.
+* **Query parameter collections**: added `RouteQueryParametersUpdateValidator` for `RouteQueryParameterBaseContract[]`, rejecting duplicate names case-insensitively and validating each entry.
+
+### ✨ New Features
+
+* **Policy registration checks**: `RouteContractValidator` verifies `RateLimiterPolicy` and `OutputCachePolicy` against the policies registered in `RateLimiterOptions` and `OutputCacheOptions`, matching runtime reserved-name and case-sensitivity behavior.
+* **Metadata validation**: cluster, destination, and route metadata dictionaries reject blank keys and `null` values.
+* **Match duplicates**: `RouteMatchValidator` rejects duplicate header and query parameter names within a single match, case-insensitively.
+
+### 📝 Notes
+
+* `AddContractsValidator()` now registers 17 validators (was 16).
+* `RouteContractValidator` requires `IOptionsMonitor<RateLimiterOptions>` and `IOptionsMonitor<OutputCacheOptions>` in addition to its existing dependencies; register `AddRateLimiter()` and `AddOutputCache()`.
+* Requires .NET 10.0, `RA.Utilities.Yarp.Entities` 10.0.2, `Yarp.ReverseProxy`, and `FluentValidation`.
+
 ## Version 10.0.0
 
 Initial release of `RA.Utilities.Yarp.Api.Contracts`, the shared API contract package for the RA.Utilities YARP gateway packages.

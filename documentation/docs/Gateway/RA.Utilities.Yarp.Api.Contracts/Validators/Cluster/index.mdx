@@ -20,8 +20,8 @@ and forwarder request settings. The validators are registered through `AddContra
 |---|---|---|---|
 | `ClusterContractValidator` | `ClusterContractValidator.cs` | The full cluster graph, including nested blocks. | Registered for `ClusterContract` (scoped). |
 | `ClusterPatchContractValidator` | `ClusterPatchContractValidator.cs` | Cluster ID bounds and load-balancing policy for partial updates. | Registered for `ClusterPatchContract` (scoped). |
-| `DestinationContractValidator` | `DestinationContractValidator.cs` | Destination name, address, health endpoint, and host. | Registered for `DestinationBaseContract` (scoped); base class of `DestinationValidator`. |
-| `DestinationValidator` | `DestinationsValidator.cs` | Destination rules plus a unique-name check against a supplied name set. | Nested in `ClusterContractValidator`; not registered directly. |
+| `DestinationContractValidator` | `DestinationContractValidator.cs` | Destination name, address, health endpoint, host, and metadata entries. | Registered for `DestinationBaseContract` (scoped); base class of `DestinationValidator`. |
+| `DestinationValidator` | `DestinationsValidator.cs` | Destination rules plus a case-sensitive unique-name check against the other destinations in the same cluster. | Nested in `ClusterContractValidator`; not registered directly. |
 | `ForwarderContractValidator<T>` | `ForwarderContractValidator.cs` | HTTP version and version policy. | Registered for `ForwarderRequestBaseContract` (scoped); nested for `ClusterContract.HttpRequest`. |
 | `HealthCheckContractValidator` | `HealthCheckContractValidator.cs` | Policy names, durations, path, and query for health checks. | Registered for `HealthCheckBaseContract` (scoped). |
 | `HealthCheckValidator` | `HealthCheckValidator.cs` | Cluster-scoped variant of the health check rules with the cluster ID in messages. | Nested in `ClusterContractValidator`; not registered directly. |
@@ -45,14 +45,14 @@ the available-destinations policies, active policies, passive policies, or data 
 
 | Member | Rule |
 |---|---|
-| `ClusterId` | Required; length **3–200** characters (`ClusterConstants.MinLength` / `ClusterConstants.MaxLength`); asynchronous uniqueness check against `IYarpDataStore.Clusters` (case-sensitive). Run with `ValidateAsync`. |
+| `ClusterId` | Required; length **3–200** characters (`ClusterConstants.MinLength` / `ClusterConstants.MaxLength`); asynchronous uniqueness check against `IYarpDataStore.Clusters` fails when a cluster with the same ID already exists (case-sensitive). Run with `ValidateAsync`. |
 | `LoadBalancingPolicy` | When not null or whitespace: must match a registered `ILoadBalancingPolicy.Name`; at most **200** characters (`ClusterConstants.LoadBalancingPolicyMaxLength`). |
-| `Destinations` | When not null: each entry is validated by `DestinationValidator`, including its duplicate-name check. Failures use paths such as `Destinations[0].Address`. |
+| `Destinations` | When not null: each entry is validated by `DestinationValidator` against the other destinations in the cluster, including its duplicate-name check. Failures use paths such as `Destinations[0].Address`. |
 | `SessionAffinity` | When not null: validated by `SessionAffinityValidator` using the cluster's `ClusterId` and the registered affinity failure policies. |
 | `HealthCheck` | When not null: validated by `HealthCheckValidator` using the cluster's `ClusterId` and the registered policy sets. |
 | `HttpClient` | When not null: validated by `HttpClientValidator<HttpClientBaseContract>` using the cluster's `ClusterId`. |
 | `HttpRequest` | When not null: validated by `ForwarderContractValidator<ForwarderRequestBaseContract>`. |
-| `Metadata` | Not validated. |
+| `Metadata` | When not null: keys must not be empty or whitespace, and values must not be `null`. Key uniqueness is not checked here. |
 
 Registered as `IValidator<ClusterContract>` (scoped) by `AddContractsValidator()`.
 
@@ -76,21 +76,20 @@ Validates a [`DestinationBaseContract`](../../Contracts/DestinationBaseContract.
 | Member | Rule |
 |---|---|
 | `Name` | Required (`NotEmpty`). |
-| `Address` | Required; at most **2048** characters (`DestinationConstants.AddressMaxLength`); must be an absolute `http` or `https` URI checked by [`UriConstraints`](../Common/index.mdx). |
+| `Address` | Required; length **5–2048** characters (`DestinationConstants.AddressMinLength` / `DestinationConstants.AddressMaxLength`); must be an absolute `http` or `https` URI checked by [`UriConstraints`](../Common/index.mdx). |
 | `Health` | When not null or whitespace: at most **255** characters (`DestinationConstants.HostMaxLength`); must be an absolute `http` or `https` URI. |
 | `Host` | When not null or whitespace: at most **255** characters (`DestinationConstants.HostMaxLength`); must be an absolute `http` or `https` URI. |
-| `Metadata` | Not validated; metadata key uniqueness is enforced by the store. |
+| `Metadata` | When not null: keys must not be empty or whitespace, and values must not be `null`. Key uniqueness is enforced by the store. |
 
-`DestinationConstants.AddressMinLength` is defined (5), but the validator enforces only non-empty, maximum length, and
-the URI rule. Registered as `IValidator<DestinationBaseContract>` (scoped).
+Registered as `IValidator<DestinationBaseContract>` (scoped).
 
 ## DestinationValidator
 
-Extends `DestinationContractValidator` with an asynchronous uniqueness check. It is constructed with a
-`HashSet<string>` of available names and fails when that set already contains the destination's `Name`. The failure
-message is `{PropertyName} must be unique (case-sensitive).` (the comparison follows the supplied set's comparer;
-`ClusterContractValidator` constructs the set with a case-insensitive comparer). Used per destination inside
-`ClusterContractValidator` and not registered directly; run it with `ValidateAsync`.
+Extends `DestinationContractValidator` with a case-sensitive (`StringComparer.Ordinal`) uniqueness check. Its
+constructor accepts an `IEnumerable<string>` of the other destination names in the cluster (the current destination is
+excluded) and fails when that set already contains the destination's `Name`. The failure message is
+`{PropertyName} must be unique (case-sensitive).` Used per destination inside `ClusterContractValidator` and not
+registered directly; the rule is synchronous.
 
 ## `ForwarderContractValidator<T>`
 
@@ -157,6 +156,10 @@ The cluster-scoped variant of the HTTP client rules, constraining `T : HttpClien
 `string clusterId` and applies the same encoding, connection-limit, and web-proxy rules as `HttpClientContractValidator`,
 with messages that include the cluster ID (for example, `Max connections per server limit set on the cluster
 '{clusterId}' must be positive.`). Nested inside `ClusterContractValidator`; not registered directly.
+
+Two message details: both max-length messages use the property name and its own `HttpClientConstants` maximum
+(`RequestHeaderEncodingMaxLength` for `RequestHeaderEncoding`, `ResponseHeaderEncodingMaxLength` for
+`ResponseHeaderEncoding`).
 
 ## SessionAffinityContractValidator
 

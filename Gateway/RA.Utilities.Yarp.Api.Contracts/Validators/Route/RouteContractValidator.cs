@@ -4,6 +4,8 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Http.Timeouts;
+using Microsoft.AspNetCore.OutputCaching;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using RA.Utilities.Yarp.Api.Contracts.Validators.Route;
 using RA.Utilities.Yarp.Api.Contracts.Constants;
@@ -17,7 +19,9 @@ internal sealed class RouteContractValidator : AbstractValidator<RouteContract>
     public RouteContractValidator(
       IAuthorizationPolicyProvider policyProvider,
       ICorsPolicyProvider corsPolicyProvider,
-      IOptionsMonitor<RequestTimeoutOptions> timeoutOptions
+      IOptionsMonitor<RequestTimeoutOptions> timeoutOptions,
+      IOptionsMonitor<RateLimiterOptions> rateLimiterOptions,
+      IOptionsMonitor<OutputCacheOptions> outputCacheOptions
     )
     {
         RuleFor(x => x.RouteId)
@@ -42,11 +46,13 @@ internal sealed class RouteContractValidator : AbstractValidator<RouteContract>
 
         RuleFor(x => x.RateLimiterPolicy)
           .MaximumLength(RouteConstants.RateLimiterPolicyMaxLength)
-          .WithMessage($"RateLimiterPolicy must be at most {RouteConstants.RateLimiterPolicyMaxLength} characters long.");
+          .WithMessage($"RateLimiterPolicy must be at most {RouteConstants.RateLimiterPolicyMaxLength} characters long.")
+          .MustBeValidRateLimiterPolicy(x => x.RouteId, rateLimiterOptions);
 
         RuleFor(x => x.OutputCachePolicy)
           .MaximumLength(RouteConstants.OutputCachePolicyMaxLength)
-          .WithMessage($"OutputCachePolicy must be at most {RouteConstants.OutputCachePolicyMaxLength} characters long.");
+          .WithMessage($"OutputCachePolicy must be at most {RouteConstants.OutputCachePolicyMaxLength} characters long.")
+          .MustBeValidOutputCachePolicy(x => x.RouteId, outputCacheOptions);
 
         RuleFor(x => x.TimeoutPolicy)
           .MaximumLength(RouteConstants.TimeoutPolicyMaxLength)
@@ -84,5 +90,8 @@ internal sealed class RouteContractValidator : AbstractValidator<RouteContract>
                       context.AddFailure($"Transforms[{index}]", "Transform entries require a name and a value.");
               }
           });
+
+        RuleFor(x => x.Metadata)
+          .MustBeValidMetadata();
     }
 }

@@ -9,8 +9,12 @@ Namespace: RA.Utilities.Yarp.Api.Contracts.Base
 
 # Contracts
 
-This folder documents every contract in `RA.Utilities.Yarp.Api.Contracts`. Each page covers one contract type: what it
-is used for, a properties table, and its validation rules.
+This folder documents every contract in the `RA.Utilities.Yarp.Api.Contracts.Base` namespace. Each page covers one
+contract type: what it is used for, a properties table, and its validation rules.
+
+The package also defines request/response contracts in the `Cluster`, `Route`, `Definitions`, and `Topology` namespaces
+(the aggregate contracts and endpoints that compose these base contracts); those groups do not have individual doc pages
+yet.
 
 All contracts are plain, mutable C# classes. Every property is nullable unless marked `required`, so a payload can
 describe only the fields an update changes. The contracts carry **no validation attributes**; instead, the package ships
