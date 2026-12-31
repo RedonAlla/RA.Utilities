@@ -21,9 +21,9 @@ Registers the YARP UI services with the dependency injection container.
 Calling `AddYarpUiServices()`:
 
 1. Calls `AddContractsValidator()` from
-   [`RA.Utilities.Yarp.Api.Contracts`](../../RA.Utilities.Yarp.Api.Contracts/index.mdx), registering the
-   `IValidator<T>` implementations for `ClusterContract`, `ClusterPatchContract`, `RouteContract`, the route
-   transform/header/query parameter contracts, `DestinationBaseContract`, `SessionAffinityBaseContract`,
+   [`RA.Utilities.Yarp.Api.Contracts.Extensions`](../../RA.Utilities.Yarp.Api.Contracts/Extensions/ServiceCollectionExtensions.md),
+   registering the `IValidator<T>` implementations for `ClusterContract`, `ClusterPatchContract`, `RouteContract`, the
+   route transform/header/query parameter contracts, `DestinationBaseContract`, `SessionAffinityBaseContract`,
    `HealthCheckBaseContract`, `HttpClientBaseContract`, and `ForwarderRequestBaseContract`.
 2. Registers each service as **scoped**, so it shares the request's `IYarpDataStore` and EF Core change tracker.
 3. Returns the same `IServiceCollection` for chaining.
@@ -92,5 +92,5 @@ descriptors, and the last registration wins for single-service resolution.
 
 - [Package overview](../index.mdx) — getting started and failure handling.
 - [Abstractions](../Abstractions/index.mdx) — every interface registered here.
-- [`RA.Utilities.Yarp.Api.Contracts.Extensions`](../../RA.Utilities.Yarp.Api.Contracts/index.mdx) — the validator
-  registration the extension calls.
+- [`RA.Utilities.Yarp.Api.Contracts.Extensions`](../../RA.Utilities.Yarp.Api.Contracts/Extensions/ServiceCollectionExtensions.md)
+  — the validator registration the extension calls.

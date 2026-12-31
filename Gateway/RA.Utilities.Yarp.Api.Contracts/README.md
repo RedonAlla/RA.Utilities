@@ -20,7 +20,7 @@ using RA.Utilities.Yarp.Api.Contracts.Extensions;
 builder.Services.AddContractsValidator();
 ```
 
-Resolve `IValidator<ClusterContract>` or `IValidator<RouteContract>` and call `ValidateAsync`; nested validators (match, header, query parameter, destinations, and policy rules) run automatically. Validation is opt-in, so invoke the validators in your endpoint or UI layer before persisting. See the [Validators documentation](https://redonalla.github.io/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Api.Contracts/Validators/) for the full rule reference and required services.
+Resolve `IValidator<ClusterContract>` or `IValidator<RouteContract>` and call `ValidateAsync`; nested validators (match, header, query parameter, destinations, and policy rules) run automatically. Validation is opt-in, so invoke the validators in your endpoint or UI layer before persisting. See the [Extensions documentation](https://redonalla.github.io/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Api.Contracts/Extensions/ServiceCollectionExtensions/) for what `AddContractsValidator()` registers and requires, and the [Validators documentation](https://redonalla.github.io/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Api.Contracts/Validators/) for the full rule reference.
 
 ## Getting started
 

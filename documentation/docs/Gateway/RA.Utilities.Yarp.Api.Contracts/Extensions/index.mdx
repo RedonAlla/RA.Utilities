@@ -1,0 +1,28 @@
+---
+title: Extensions
+sidebar_position: 3
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.Api.Contracts.Extensions
+```
+
+# Extensions
+
+The `RA.Utilities.Yarp.Api.Contracts.Extensions` namespace exposes the package's dependency injection entry point,
+`AddContractsValidator()`, which registers the contract validators with an `IServiceCollection`.
+
+| Page | Description |
+|---|---|
+| [`ServiceCollectionExtensions`](./ServiceCollectionExtensions.md) | `AddContractsValidator()`: what it registers, the services it depends on, and usage examples. |
+
+:::note
+Do not confuse this namespace with `RA.Utilities.Yarp.Api.Contracts.Validators.Extensions`, which holds internal
+FluentValidation rule-builder helpers. See [Validators → Extensions](../Validators/Extensions/index.mdx) for those.
+:::
+
+## Related
+
+- [Package overview](../index.mdx) — features and getting started.
+- [Validators](../Validators/index.mdx) — the validation rules and nested validation flow.
+- [Contracts](../Contracts/index.mdx) — the models the registered validators validate.

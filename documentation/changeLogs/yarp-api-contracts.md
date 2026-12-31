@@ -28,6 +28,7 @@ The FluentValidation validators are fixed and expanded: cluster and destination 
 
 ### 📚 Documentation
 
+* [Extensions](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Api.Contracts/Extensions/): `AddContractsValidator()` reference, the 17 registered validators, and the services each requires.
 * [Validators](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Api.Contracts/Validators/): folder overview plus Cluster, Route, Common, and Extensions pages with every rule, message, and dependency.
 * [Contracts](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Api.Contracts/Contracts/): base contract pages with updated validation rules, clarifying that aggregate contracts have no pages yet.
 

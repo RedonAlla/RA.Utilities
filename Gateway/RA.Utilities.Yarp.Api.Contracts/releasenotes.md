@@ -18,6 +18,10 @@ Validator fixes and coverage additions, plus validation documentation.
 * **Metadata validation**: cluster, destination, and route metadata dictionaries reject blank keys and `null` values.
 * **Match duplicates**: `RouteMatchValidator` rejects duplicate header and query parameter names within a single match, case-insensitively.
 
+### 📚 Documentation
+
+* Added `AddContractsValidator()` reference covering the 17 registered validators, behavior, and required host services, plus the validator rule reference and contract validation rules.
+
 ### 📝 Notes
 
 * `AddContractsValidator()` now registers 17 validators (was 16).

@@ -27,6 +27,10 @@ registered as standalone services.
 | [Extensions](./Extensions/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Validators.Extensions` | Internal FluentValidation rule-builder extensions that wire the route property validators and metadata rules. |
 | [Route](./Route/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Validators.Route` | Routes, match criteria, headers, query parameters, transforms, and the generic property validators. |
 
+The public registration entry point lives in a sibling namespace, not in this folder:
+[`AddContractsValidator()`](../Extensions/ServiceCollectionExtensions.md) in
+`RA.Utilities.Yarp.Api.Contracts.Extensions`.
+
 ## 🛠️ Registration
 
 ```csharp showLineNumbers
@@ -39,8 +43,10 @@ builder.Services.AddContractsValidator();
 ```
 
 `AddContractsValidator()` registers **17 scoped** `IValidator<T>` services and returns the same `IServiceCollection`
-for chaining. [`AddYarpUiServices()`](../../RA.Utilities.Yarp.UI.Services/Extensions/ServiceCollectionExtensions.md)
-from `RA.Utilities.Yarp.UI.Services` already calls it, so do not register it twice.
+for chaining. The method, its full registration table, and the services each validator requires are documented in
+[Extensions → `ServiceCollectionExtensions`](../Extensions/ServiceCollectionExtensions.md).
+[`AddYarpUiServices()`](../../RA.Utilities.Yarp.UI.Services/Extensions/ServiceCollectionExtensions.md) from
+`RA.Utilities.Yarp.UI.Services` already calls it, so do not register it twice.
 
 The validators depend on services the host must already have registered:
 
@@ -163,6 +169,7 @@ those concerns. Not all registered validators are invoked for every path: see th
 
 ## 🔗 Related
 
+- [Extensions → `AddContractsValidator()`](../Extensions/ServiceCollectionExtensions.md) — registration, registered validators, and required services.
 - [Contracts](../Contracts/index.mdx) — the models these validators check, with per-contract validation rule tables.
 - [Troubleshooting & FAQ](../troubleshooting.mdx) — serialization, policy, and validation issues.
 - [Package overview](../index.mdx) — features and getting started.

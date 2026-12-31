@@ -37,7 +37,8 @@ affinity, health checks, the HTTP client, and forwarder request settings — in 
 - **Base and update variants** — update contracts carry only the replacement criteria, leaving the existing entry's
   identity untouched.
 - **Built-in validation** — FluentValidation validators cover identifiers, policies, durations, encodings, route
-  patterns, metadata entries, and duplicate names; register them with `AddContractsValidator()`.
+  patterns, metadata entries, and duplicate names; register them with
+  [`AddContractsValidator()`](./Extensions/ServiceCollectionExtensions.md).
 
 ## 🛠️ Getting Started
 
@@ -137,9 +138,11 @@ in [Validators](./Validators/index.mdx).
 ## ✅ Validation
 
 The contracts carry no validation attributes. Instead, the package ships FluentValidation validators for them:
-register the validators once with `AddContractsValidator()` and resolve `IValidator<T>` from dependency injection, or
-call `AddYarpUiServices()` which registers them too. See [Validators](./Validators/index.mdx) for the registered
-validators, the nested validation flow, and the YARP and ASP.NET Core services they depend on.
+register the validators once with `AddContractsValidator()` from [Extensions](./Extensions/index.mdx) and resolve
+`IValidator<T>` from dependency injection, or call `AddYarpUiServices()` which registers them too. See
+[`ServiceCollectionExtensions`](./Extensions/ServiceCollectionExtensions.md) for the full `AddContractsValidator()`
+reference, the 17 registered validators, and the services the host must provide, and [Validators](./Validators/index.mdx)
+for the rules, messages, and nested validation flow.
 
 ## 🔗 Related Packages
 
