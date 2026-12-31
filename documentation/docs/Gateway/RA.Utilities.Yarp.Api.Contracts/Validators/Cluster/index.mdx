@@ -1,0 +1,196 @@
+---
+title: Cluster
+sidebar_position: 1
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.Api.Contracts.Validators.Cluster
+```
+
+# Cluster
+
+The `RA.Utilities.Yarp.Api.Contracts.Validators.Cluster` namespace contains the internal FluentValidation validators
+for clusters and their one-to-one configuration blocks: destinations, session affinity, health checks, the HTTP client,
+and forwarder request settings. The validators are registered through `AddContractsValidator()` or nested inside
+`ClusterContractValidator`; application code resolves `IValidator<T>` instead of instantiating them.
+
+## 🗂️ Validator Classes
+
+| Type | Source file | Validates | Used by |
+|---|---|---|---|
+| `ClusterContractValidator` | `ClusterContractValidator.cs` | The full cluster graph, including nested blocks. | Registered for `ClusterContract` (scoped). |
+| `ClusterPatchContractValidator` | `ClusterPatchContractValidator.cs` | Cluster ID bounds and load-balancing policy for partial updates. | Registered for `ClusterPatchContract` (scoped). |
+| `DestinationContractValidator` | `DestinationContractValidator.cs` | Destination name, address, health endpoint, and host. | Registered for `DestinationBaseContract` (scoped); base class of `DestinationValidator`. |
+| `DestinationValidator` | `DestinationsValidator.cs` | Destination rules plus a unique-name check against a supplied name set. | Nested in `ClusterContractValidator`; not registered directly. |
+| `ForwarderContractValidator<T>` | `ForwarderContractValidator.cs` | HTTP version and version policy. | Registered for `ForwarderRequestBaseContract` (scoped); nested for `ClusterContract.HttpRequest`. |
+| `HealthCheckContractValidator` | `HealthCheckContractValidator.cs` | Policy names, durations, path, and query for health checks. | Registered for `HealthCheckBaseContract` (scoped). |
+| `HealthCheckValidator` | `HealthCheckValidator.cs` | Cluster-scoped variant of the health check rules with the cluster ID in messages. | Nested in `ClusterContractValidator`; not registered directly. |
+| `HttpClientContractValidator` | `HttpClientContractValidator.cs` | Header encodings, connection limit, and web proxy address. | Registered for `HttpClientBaseContract` (scoped). |
+| `HttpClientValidator<T>` | `HttpClientValidator.cs` | Cluster-scoped variant of the HTTP client rules with the cluster ID in messages. | Nested in `ClusterContractValidator`; not registered directly. |
+| `SessionAffinityContractValidator` | `SessionAffinityContractValidator.cs` | Affinity policy, affinity key, failure policy, and cookie rules. | Registered for `SessionAffinityBaseContract` (scoped). |
+| `SessionAffinityValidator` | `SessionAffinityValidator.cs` | Cluster-scoped variant of the session affinity rules with the cluster ID in messages. | Nested in `ClusterContractValidator`; not registered directly. |
+
+The policy-name validators compare against YARP policy registrations (`IAvailableDestinationsPolicy`,
+`ILoadBalancingPolicy`, `IAffinityFailurePolicy`, `IActiveHealthCheckPolicy`, `IPassiveHealthCheckPolicy`) collected
+from DI. When a policy value is `null` or empty, the health check validators fall back to YARP's defaults before
+checking registration: `HealthyOrPanic`, `ConsecutiveFailures`, and `TransportFailureRate`.
+
+## ClusterContractValidator
+
+Validates a `ClusterContract`, including all optional nested sections. Constructor dependencies:
+`IEnumerable<IAvailableDestinationsPolicy>`, `IEnumerable<ILoadBalancingPolicy>`,
+`IEnumerable<IAffinityFailurePolicy>`, `IEnumerable<IActiveHealthCheckPolicy>`,
+`IEnumerable<IPassiveHealthCheckPolicy>`, and `IYarpDataStore`. The constructor throws `ArgumentNullException` when
+the available-destinations policies, active policies, passive policies, or data store are `null`.
+
+| Member | Rule |
+|---|---|
+| `ClusterId` | Required; length **3–200** characters (`ClusterConstants.MinLength` / `ClusterConstants.MaxLength`); asynchronous uniqueness check against `IYarpDataStore.Clusters` (case-sensitive). Run with `ValidateAsync`. |
+| `LoadBalancingPolicy` | When not null or whitespace: must match a registered `ILoadBalancingPolicy.Name`; at most **200** characters (`ClusterConstants.LoadBalancingPolicyMaxLength`). |
+| `Destinations` | When not null: each entry is validated by `DestinationValidator`, including its duplicate-name check. Failures use paths such as `Destinations[0].Address`. |
+| `SessionAffinity` | When not null: validated by `SessionAffinityValidator` using the cluster's `ClusterId` and the registered affinity failure policies. |
+| `HealthCheck` | When not null: validated by `HealthCheckValidator` using the cluster's `ClusterId` and the registered policy sets. |
+| `HttpClient` | When not null: validated by `HttpClientValidator<HttpClientBaseContract>` using the cluster's `ClusterId`. |
+| `HttpRequest` | When not null: validated by `ForwarderContractValidator<ForwarderRequestBaseContract>`. |
+| `Metadata` | Not validated. |
+
+Registered as `IValidator<ClusterContract>` (scoped) by `AddContractsValidator()`.
+
+## ClusterPatchContractValidator
+
+Validates a `ClusterPatchContract` used to rename a cluster or change its load-balancing policy. Constructor dependency:
+`IEnumerable<ILoadBalancingPolicy>` (throws `ArgumentNullException` when `null`).
+
+| Member | Rule |
+|---|---|
+| `ClusterId` | Required; length **3–200** characters (`ClusterConstants.MinLength` / `ClusterConstants.MaxLength`). |
+| `LoadBalancingPolicy` | When not null or whitespace: must match a registered `ILoadBalancingPolicy.Name` (case-insensitive); at most **200** characters (`ClusterConstants.LoadBalancingPolicyMaxLength`). Failure message: `{PropertyName} must be registered.` |
+
+Registered as `IValidator<ClusterPatchContract>` (scoped).
+
+## DestinationContractValidator
+
+Validates a [`DestinationBaseContract`](../../Contracts/DestinationBaseContract.md). It is not sealed, so
+`DestinationValidator` extends it with an additional uniqueness rule.
+
+| Member | Rule |
+|---|---|
+| `Name` | Required (`NotEmpty`). |
+| `Address` | Required; at most **2048** characters (`DestinationConstants.AddressMaxLength`); must be an absolute `http` or `https` URI checked by [`UriConstraints`](../Common/index.mdx). |
+| `Health` | When not null or whitespace: at most **255** characters (`DestinationConstants.HostMaxLength`); must be an absolute `http` or `https` URI. |
+| `Host` | When not null or whitespace: at most **255** characters (`DestinationConstants.HostMaxLength`); must be an absolute `http` or `https` URI. |
+| `Metadata` | Not validated; metadata key uniqueness is enforced by the store. |
+
+`DestinationConstants.AddressMinLength` is defined (5), but the validator enforces only non-empty, maximum length, and
+the URI rule. Registered as `IValidator<DestinationBaseContract>` (scoped).
+
+## DestinationValidator
+
+Extends `DestinationContractValidator` with an asynchronous uniqueness check. It is constructed with a
+`HashSet<string>` of available names and fails when that set already contains the destination's `Name`. The failure
+message is `{PropertyName} must be unique (case-sensitive).` (the comparison follows the supplied set's comparer;
+`ClusterContractValidator` constructs the set with a case-insensitive comparer). Used per destination inside
+`ClusterContractValidator` and not registered directly; run it with `ValidateAsync`.
+
+## `ForwarderContractValidator<T>`
+
+Constrains `T : ForwarderRequestBaseContract` and validates outgoing-request settings.
+
+| Member | Rule |
+|---|---|
+| `Version` | When set: must be one of the supported HTTP versions **1.0**, **1.1**, **2.0**, or **3.0** (`HttpVersion.Version10`, `Version11`, `Version20`, `Version30`). Failure message names the rejected version and lists the supported versions. |
+| `VersionPolicy` | Must be a defined `System.Net.Http.HttpVersionPolicy` member. |
+| `ActivityTimeout`, `AllowResponseBuffering` | Not validated. |
+
+Registered as `IValidator<ForwarderRequestBaseContract>` through the closed type
+`ForwarderContractValidator<ForwarderRequestBaseContract>`; also nested inside `ClusterContractValidator` for
+`ClusterContract.HttpRequest`.
+
+## HealthCheckContractValidator
+
+Validates a [`HealthCheckBaseContract`](../../Contracts/HealthCheckBaseContract.md). Constructor dependencies:
+`IEnumerable<IAvailableDestinationsPolicy>`, `IEnumerable<IActiveHealthCheckPolicy>`, and
+`IEnumerable<IPassiveHealthCheckPolicy>` (each throws `ArgumentNullException` when `null`).
+
+| Member | Rule |
+|---|---|
+| `AvailableDestinationsPolicy` | At most **200** characters (`HealthCheckConstrains.AvailableDestinationsPolicyMaxLength`); the effective value (`null` or empty falls back to `HealthyOrPanic`) must match a registered `IAvailableDestinationsPolicy.Name` (case-insensitive). |
+| `Active.Policy` (when `Active` is set) | At most **200** characters (`ActiveHealthCheckConstrains.PolicyMaxLength`); the effective value (`null` or empty falls back to `ConsecutiveFailures`) must match a registered `IActiveHealthCheckPolicy.Name` (case-insensitive). |
+| `Active.Interval` | Optional; when set, must be greater than `TimeSpan.Zero`. |
+| `Active.Timeout` | Optional; when set, must be greater than `TimeSpan.Zero`. |
+| `Active.Path` | At most **1024** characters (`ActiveHealthCheckConstrains.PathMaxLength`). Leading `/` is not checked by the validator. |
+| `Active.Query` | At most **1024** characters (`ActiveHealthCheckConstrains.QueryMaxLength`); when set, must start with `?`. |
+| `Passive.Policy` (when `Passive` is set) | At most **200** characters (`PassiveHealthCheckConstants.PolicyMaxLength`); the effective value (`null` or empty falls back to `TransportFailureRate`) must match a registered `IPassiveHealthCheckPolicy.Name` (case-insensitive). |
+| `Passive.ReactivationPeriod` | Optional; when set, must be greater than `TimeSpan.Zero`. |
+| `Enabled`, `Active.Enabled`, `Passive.Enabled` | Not validated. |
+
+Failures inside `Active` and `Passive` use paths such as `Active.Policy` and `Passive.ReactivationPeriod`. Registered
+as `IValidator<HealthCheckBaseContract>` (scoped).
+
+## HealthCheckValidator
+
+The cluster-scoped variant of the health check rules, used inside `ClusterContractValidator`. Its constructor takes
+`string clusterId` and three pre-built `HashSet<string>` policy-name sets (available-destinations, active, passive).
+It enforces the same rules as `HealthCheckContractValidator` but includes the cluster ID in policy and duration
+messages (for example, `Destination probing interval set on the cluster '{clusterId}' must be positive.`). Not
+registered directly.
+
+## HttpClientContractValidator
+
+Validates an [`HttpClientBaseContract`](../../Contracts/HttpClientBaseContract.md).
+
+| Member | Rule |
+|---|---|
+| `RequestHeaderEncoding` | When not null or empty: at most **100** characters (`HttpClientConstants.RequestHeaderEncodingMaxLength`) and resolvable by `Encoding.GetEncoding(string)`. |
+| `ResponseHeaderEncoding` | When not null or empty: at most **100** characters (`HttpClientConstants.ResponseHeaderEncodingMaxLength`) and resolvable by `Encoding.GetEncoding(string)`. |
+| `MaxConnectionsPerServer` | Optional; when set, must be greater than `0`. |
+| `WebProxy.Address` (when `WebProxy` is set) | At most **2048** characters (`WebProxyConstants.AddressMaxLength`) and must be an absolute `http` or `https` URI checked by [`UriConstraints`](../Common/index.mdx). A `null` address fails because it is not an absolute URI, so the address is effectively required when a web proxy is supplied. |
+| `SslProtocols`, `DangerousAcceptAnyServerCertificate`, `EnableMultipleHttp2Connections`, `WebProxy.BypassOnLocal`, `WebProxy.UseDefaultCredentials` | Not validated. |
+
+Valid encodings include built-in names such as `utf-8` and `iso-8859-1`; code-page encodings require
+`Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)` before validation. Registered as
+`IValidator<HttpClientBaseContract>` (scoped).
+
+## `HttpClientValidator<T>`
+
+The cluster-scoped variant of the HTTP client rules, constraining `T : HttpClientBaseContract`. Its constructor takes
+`string clusterId` and applies the same encoding, connection-limit, and web-proxy rules as `HttpClientContractValidator`,
+with messages that include the cluster ID (for example, `Max connections per server limit set on the cluster
+'{clusterId}' must be positive.`). Nested inside `ClusterContractValidator`; not registered directly.
+
+## SessionAffinityContractValidator
+
+Validates a [`SessionAffinityBaseContract`](../../Contracts/SessionAffinityBaseContract.md). Constructor dependency:
+`IEnumerable<IAffinityFailurePolicy>` (throws `ArgumentNullException` when `null`).
+
+| Member | Rule |
+|---|---|
+| `Policy` | At most **200** characters (`SessionAffinityConstrain.PolicyMaxLength`). The validator does not check that the session affinity policy is registered; YARP checks that at runtime. |
+| `FailurePolicy` | At most **200** characters (`SessionAffinityConstrain.FailurePolicyMaxLength`); the effective value (`null` or empty falls back to `Redistribute`) must match a registered `IAffinityFailurePolicy.Name` (case-insensitive). |
+| `AffinityKeyName` | Required; length **1–200** characters (`SessionAffinityConstrain.AffinityKeyNameMinLength` / `MaxLength`). |
+| `Cookie.Path` (when `Cookie` is set) | When not null or whitespace: at most **1024** characters (`SessionAffinityCookieConstants.PathMaxLength`). |
+| `Cookie.Domain` (when `Cookie` is set) | When not null or whitespace: at most **255** characters (`SessionAffinityCookieConstants.DomainMaxLength`). |
+| `Cookie.SecurePolicy` | Must be a defined [`CookieSecurePolicy`](../../../RA.Utilities.Yarp.Entities/Enums/CookieSecurePolicy.md) member. |
+| `Cookie.SameSite` | Must be a defined [`SameSiteMode`](../../../RA.Utilities.Yarp.Entities/Enums/SameSiteMode.md) member. |
+| `Cookie.Expiration` | Optional; when set, must be greater than `TimeSpan.Zero`. |
+| `Cookie.MaxAge` | Optional; when set, must be greater than `TimeSpan.Zero`. |
+| `Enabled`, `Cookie.HttpOnly`, `Cookie.IsEssential` | Not validated. |
+
+Cross-cluster uniqueness of `AffinityKeyName` is not enforced by the validator. Registered as
+`IValidator<SessionAffinityBaseContract>` (scoped).
+
+## SessionAffinityValidator
+
+The cluster-scoped variant of the session affinity rules, used inside `ClusterContractValidator`. Its constructor takes
+`string clusterId` and `IEnumerable<IAffinityFailurePolicy>`. It applies the same policy, affinity key, and cookie rules
+as `SessionAffinityContractValidator` and includes the cluster ID in the missing affinity key and failure policy
+messages. Not registered directly.
+
+## 🔗 Related
+
+- [Validators overview](../index.mdx) — registration, validation flow, and coverage.
+- [Common](../Common/index.mdx) — `UriConstraints` used by the address rules.
+- [Extensions](../Extensions/index.mdx) — rule-builder extensions used by the route validators.
+- [Route](../Route/index.mdx) — route, match, header, query parameter, and transform validators.
+- [Contracts](../../Contracts/index.mdx) — the models these validators check.
+- [Troubleshooting & FAQ](../../troubleshooting.mdx) — common validation and policy issues.

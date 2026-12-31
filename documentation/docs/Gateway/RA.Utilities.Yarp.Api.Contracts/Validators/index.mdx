@@ -1,0 +1,163 @@
+---
+title: Validators
+sidebar_position: 2
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.Api.Contracts.Validators
+```
+
+# Validators
+
+The package ships a FluentValidation validation layer for its contracts. The validators enforce the rules listed on the
+[Contracts](../Contracts/index.mdx) pages: identifier bounds, policy names, durations, encodings, route patterns, and
+the cross-field rules between match modes and values.
+
+All validator classes are `internal`, so application code never instantiates them directly. Instead, register them with
+`AddContractsValidator()` and resolve `IValidator<T>` from dependency injection. Nested validators (such as
+`RouteMatchValidator` or `HealthCheckValidator`) run automatically as part of their parent contract and are not
+registered as standalone services.
+
+## 🧭 Folder Map
+
+| Folder | Namespace | Covers |
+|---|---|---|
+| [Cluster](./Cluster/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Validators.Cluster` | The cluster aggregate, destinations, session affinity, health checks, HTTP client, and forwarder request. |
+| [Common](./Common/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Validators.Common` | The shared `UriConstraints` helper used by destination and proxy address rules. |
+| [Extensions](./Extensions/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Validators.Extensions` | Internal FluentValidation rule-builder extensions that wire the route property validators. |
+| [Route](./Route/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Validators.Route` | Routes, match criteria, headers, query parameters, transforms, and the generic property validators. |
+
+## 🛠️ Registration
+
+```csharp showLineNumbers
+using RA.Utilities.Yarp.Api.Contracts.Extensions;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// highlight-next-line
+builder.Services.AddContractsValidator();
+```
+
+`AddContractsValidator()` registers **16 scoped** `IValidator<T>` services and returns the same `IServiceCollection`
+for chaining. [`AddYarpUiServices()`](../../RA.Utilities.Yarp.UI.Services/Extensions/ServiceCollectionExtensions.md)
+from `RA.Utilities.Yarp.UI.Services` already calls it, so do not register it twice.
+
+The validators depend on services the host must already have registered:
+
+| Dependency | Used by | Typically registered by |
+|---|---|---|
+| `IEnumerable<ILoadBalancingPolicy>` | `ClusterContractValidator`, `ClusterPatchContractValidator` | YARP (`AddReverseProxy`) |
+| `IEnumerable<IAvailableDestinationsPolicy>` | `ClusterContractValidator`, `HealthCheckContractValidator` | YARP (`AddReverseProxy`) |
+| `IEnumerable<IActiveHealthCheckPolicy>`, `IEnumerable<IPassiveHealthCheckPolicy>` | `ClusterContractValidator`, `HealthCheckContractValidator` | YARP (`AddReverseProxy`) |
+| `IEnumerable<IAffinityFailurePolicy>` | `ClusterContractValidator`, `SessionAffinityContractValidator` | YARP (`AddReverseProxy`) |
+| `IYarpDataStore` | `ClusterContractValidator` (async cluster ID check) | `RA.Utilities.Yarp.EfSqlite` or your own store |
+| `IAuthorizationPolicyProvider` | `RouteContractValidator` | `AddAuthorization()` |
+| `ICorsPolicyProvider` | `RouteContractValidator` | `AddCors()` |
+| `IOptionsMonitor<RequestTimeoutOptions>` | `RouteContractValidator` | `AddRequestTimeouts()` |
+
+## 📋 Registered Validators
+
+These are the validators registered as scoped `IValidator<T>` services by `AddContractsValidator()`:
+
+| Contract | Registered validator |
+|---|---|
+| `ClusterContract` | `ClusterContractValidator` |
+| `ClusterPatchContract` | `ClusterPatchContractValidator` |
+| `RouteContract` | `RouteContractValidator` |
+| `RouteHeaderBaseContract` | `RouteHeaderValidator` |
+| `RouteHeaderUpdateContract` | `RouteHeaderUpdateContractValidator` |
+| `RouteHeaderBaseContract[]` | `RouteHeadersUpdateValidator` |
+| `RouteQueryParameterBaseContract` | `RouteQueryParameterContractValidator` |
+| `RouteQueryParameterUpdateContract` | `RouteQueryParameterUpdateContractValidator` |
+| `RouteTransformContract` | `RouteTransformContractValidator` |
+| `RouteTransformUpdateContract` | `RouteTransformUpdateContractValidator` |
+| `RouteTransformContract[]` | `RouteTransformsUpdateValidator` |
+| `DestinationBaseContract` | `DestinationContractValidator` |
+| `SessionAffinityBaseContract` | `SessionAffinityContractValidator` |
+| `HealthCheckBaseContract` | `HealthCheckContractValidator` |
+| `HttpClientBaseContract` | `HttpClientContractValidator` |
+| `ForwarderRequestBaseContract` | `ForwarderContractValidator<ForwarderRequestBaseContract>` |
+
+## 🪆 Nested Validators
+
+Some validators are only invoked inside a parent contract and have no standalone registration:
+
+| Validator | Runs nested inside |
+|---|---|
+| `RouteMatchValidator` | `RouteContractValidator` |
+| `RouteQueryParameterValidator` | `RouteMatchValidator` |
+| `RouteHeaderValidator` | `RouteMatchValidator` |
+| `DestinationValidator` | `ClusterContractValidator` (per destination) |
+| `SessionAffinityValidator` | `ClusterContractValidator` |
+| `HealthCheckValidator` | `ClusterContractValidator` |
+| `HttpClientValidator<T>` | `ClusterContractValidator` |
+| `ForwarderContractValidator<ForwarderRequestBaseContract>` | `ClusterContractValidator` for `HttpRequest` (also registered directly) |
+| `AuthorizationPolicyPropertyValidator<T>`, `CorsPolicyPropertyValidator<T>`, `TimeoutPolicyNamePropertyValidator<T>`, `HostNamePropertyValidator<T>`, `HttpMethodsPropertyValidator<T>`, `RoutePathPropertyValidator<T>` | `RouteContractValidator` / `RouteMatchValidator` through [Extensions](./Extensions/index.mdx) |
+
+## 🔄 Validation Flow
+
+```text
+RouteContractValidator
+├── RouteMatchValidator
+│   ├── HttpMethodsPropertyValidator<T>      (via MustBeValidHttpMethods)
+│   ├── HostNamePropertyValidator<T>         (via MustBeValidHostName)
+│   ├── RoutePathPropertyValidator<T>        (via MustBeValidRoutePath)
+│   ├── RouteHeaderValidator
+│   └── RouteQueryParameterValidator
+├── AuthorizationPolicyPropertyValidator<T>  (via MustBeValidAuthorizationPolicy)
+├── CorsPolicyPropertyValidator<T>           (via MustBeValidCorsPolicy)
+└── TimeoutPolicyNamePropertyValidator<T>    (via MustBeValidTimeoutPolicy)
+
+ClusterContractValidator
+├── DestinationValidator
+├── SessionAffinityValidator
+├── HealthCheckValidator
+├── HttpClientValidator<HttpClientBaseContract>
+└── ForwarderContractValidator<ForwarderRequestBaseContract>
+```
+
+## ✅ Using the Validators
+
+```csharp showLineNumbers
+using FluentValidation;
+using RA.Utilities.Yarp.Api.Contracts.Cluster;
+
+app.MapPost("/api/clusters", async (
+    ClusterContract contract,
+    IValidator<ClusterContract> validator,
+    CancellationToken ct) =>
+{
+    ValidationResult result = await validator.ValidateAsync(contract, ct);
+
+    return result.IsValid
+        ? Results.Ok()
+        : Results.ValidationProblem(result.ToDictionary());
+});
+```
+
+:::warning
+Several validators use **asynchronous rules** that query live services: `ClusterContractValidator` checks
+`IYarpDataStore`, and the policy validators call `IAuthorizationPolicyProvider`, `ICorsPolicyProvider`, and
+`IOptionsMonitor<RequestTimeoutOptions>`. Always call `ValidateAsync` rather than `Validate` so those rules run.
+:::
+
+:::note
+Validation is opt-in. The validators are registered in DI, but no contract validates itself on deserialization, and the
+CRUD services in `RA.Utilities.Yarp.UI.Services` do not run them automatically — validate requests in your endpoint or
+UI layer before persisting them.
+:::
+
+## 🧩 Coverage
+
+The validators focus on route matching, route policies, clusters, and their one-to-one blocks. They do **not** validate
+metadata dictionaries, import/definition contracts, topology contracts, or every route field (for example `Order`,
+`ClusterId`, and `MaxRequestBodySize` are unchecked). Use YARP's own configuration validation or application code for
+those concerns. Not all registered validators are invoked for every path: see the folder pages for the exact rules.
+
+## 🔗 Related
+
+- [Contracts](../Contracts/index.mdx) — the models these validators check, with per-contract validation rule tables.
+- [Troubleshooting & FAQ](../troubleshooting.mdx) — serialization, policy, and validation issues.
+- [Package overview](../index.mdx) — features and getting started.
+- [RA.Utilities.Yarp.UI.Services](../../RA.Utilities.Yarp.UI.Services/index.mdx) — services that consume the contracts and
+  call `AddContractsValidator()` through `AddYarpUiServices()`.

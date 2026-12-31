@@ -72,7 +72,7 @@ var destination = new DestinationBaseContract
 
 ## Known Limitations
 
-- **Transport models only**: The contracts carry no validation attributes. Length and range limits live in internal `RA.Utilities.Yarp.Api.Contracts.Constants` classes and must be enforced by the consuming API.
+- **Validation is opt-in**: The contracts carry no validation attributes. Length and range limits live in internal `RA.Utilities.Yarp.Api.Contracts.Constants` classes and are enforced by the package's FluentValidation validators, which the consuming API must invoke; see [Validators](./Validators/index.mdx).
 - **Nullable by design**: Every property is optional unless marked `required`. A missing collection is `null`, not an empty array, so consumers must handle both.
 - **Partial configuration graph**: The package currently covers route matching leaves and the cluster-side sections. There are no top-level route or cluster request contracts yet.
 - **Runtime mapping is application code**: Converting contracts to YARP `RouteConfig`/`ClusterConfig` or to the `RA.Utilities.Yarp.Entities` model is not part of this package.

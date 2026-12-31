@@ -1,0 +1,62 @@
+---
+title: Extensions
+sidebar_position: 3
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.Api.Contracts.Validators.Extensions
+```
+
+# Extensions
+
+The `RA.Utilities.Yarp.Api.Contracts.Validators.Extensions` namespace contains internal FluentValidation rule-builder
+extensions. They keep the validator classes readable by attaching the generic property validators from
+[Route](../Route/index.mdx) or adding small inline rules. The extensions are `internal`; application code only sees
+their effect through the registered contract validators.
+
+## 🗂️ Extension Methods
+
+| Class | Rule method | Target | Wires / behavior |
+|---|---|---|---|
+| `AuthorizationPolicyValidatorExtensions` | `MustBeValidAuthorizationPolicy<T>(policyProvider, routeIdSelector)` | `IRuleBuilder<T, string?>` | Sets the asynchronous `AuthorizationPolicyPropertyValidator<T>`. |
+| `CorsPolicyValidatorExtensions` | `MustBeValidCorsPolicy<T>(policyProvider, routeIdSelector)` | `IRuleBuilder<T, string?>` | Sets the asynchronous `CorsPolicyPropertyValidator<T>`. |
+| `HostNameValidatorExtensions` | `MustBeValidHostName<T>(routeId)` | `IRuleBuilder<T, string?>` | Sets `HostNamePropertyValidator<T>`. |
+| `HttpMethodsValidatorExtensions` | `MustBeValidHttpMethods<T>(routeId, validMethods = null)` | `IRuleBuilder<T, IReadOnlyList<string>?>` | Sets `HttpMethodsPropertyValidator<T>`; the optional `validMethods` replaces the default allowed method set. |
+| `LoadBalancingPolicyValidatorExtensions` | `MustBeRegistered(loadBalancingPolicies)` | `IRuleBuilder<ClusterContract, string?>` | Adds a `Custom` rule checking that the value equals a registered `ILoadBalancingPolicy.Name`; failure message `{PropertyName} must be registered.`. The caller applies it only when the value is not `null` or whitespace. |
+| `RoutePathValidatorExtensions` | `MustBeValidRoutePath<T>(routeId)` | `IRuleBuilder<T, string?>` | Sets `RoutePathPropertyValidator<T>`. |
+| `TimeoutPolicyValidatorExtensions` | `MustBeValidTimeoutPolicy<T>(routeIdSelector, timeoutOptions, reservedName = "disable")` | `IRuleBuilder<T, string?>` | Sets `TimeoutPolicyNamePropertyValidator<T>`. |
+
+All extensions use C# 14 `extension` blocks, so they are called like ordinary FluentValidation rule methods:
+
+```csharp showLineNumbers
+RuleFor(x => x.AuthorizationPolicy)
+    .MaximumLength(RouteConstants.AuthorizationPolicyMaxLength)
+    .MustBeValidAuthorizationPolicy(policyProvider, x => x.RouteId);
+
+RuleFor(x => x.Methods)
+    .MustBeValidHttpMethods(routeId);
+
+RuleFor(x => x.Path)
+    .MaximumLength(RouteMatchConstants.PathMaxLength)
+    .MustBeValidRoutePath(routeId)
+    .Must(path => path!.StartsWith('/'));
+```
+
+## 🔌 Where They Are Used
+
+| Consumer | Extensions |
+|---|---|
+| `ClusterContractValidator` | `MustBeRegistered` for `ClusterContract.LoadBalancingPolicy`. |
+| `RouteContractValidator` | `MustBeValidAuthorizationPolicy`, `MustBeValidTimeoutPolicy`, and `MustBeValidCorsPolicy`. |
+| `RouteMatchValidator` | `MustBeValidHttpMethods`, `MustBeValidHostName`, and `MustBeValidRoutePath`. |
+
+The `routeIdSelector` overloads let a generic validator read the owning route's identifier from the model being
+validated, so failures mention the right route without hard-coding a validator subtype.
+
+## 🔗 Related
+
+- [Validators overview](../index.mdx) — registration, validation flow, and coverage.
+- [Route](../Route/index.mdx) — the property validators these extensions attach.
+- [Cluster](../Cluster/index.mdx) — the load-balancing policy extension target.
+- [Common](../Common/index.mdx) — the shared URI helper.
+- [Contracts](../../Contracts/index.mdx) — the models these rules validate.

@@ -128,8 +128,16 @@ The header encoding properties accept names such as `"utf-8"` or `"iso-8859-1"`;
 
 :::note
 Length and range limits for these models live in internal `RA.Utilities.Yarp.Api.Contracts.Constants` classes. They are
-implementation detail and are not part of the package's public API.
+implementation detail and are not part of the package's public API; they are enforced through the validators described
+in [Validators](./Validators/index.mdx).
 :::
+
+## ✅ Validation
+
+The contracts carry no validation attributes. Instead, the package ships FluentValidation validators for them:
+register the validators once with `AddContractsValidator()` and resolve `IValidator<T>` from dependency injection, or
+call `AddYarpUiServices()` which registers them too. See [Validators](./Validators/index.mdx) for the registered
+validators, the nested validation flow, and the YARP and ASP.NET Core services they depend on.
 
 ## 🔗 Related Packages
 

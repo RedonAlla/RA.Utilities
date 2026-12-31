@@ -1,0 +1,321 @@
+---
+title: Route
+sidebar_position: 4
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.Api.Contracts.Validators.Route
+```
+
+# Route
+
+The `RA.Utilities.Yarp.Api.Contracts.Validators.Route` namespace contains the internal FluentValidation validators for
+routes: the route contract itself, its match criteria, header and query parameter matches, transforms, and the generic
+property validators used by those rules. All classes are `internal`; the contract-level validators are registered
+through `AddContractsValidator()`, while the rest run nested or through [Extensions](../Extensions/index.mdx).
+
+## 🗂️ Contract and Collection Validators
+
+| Validator | Validates | Registration / usage |
+|---|---|---|
+| `RouteContractValidator` | `RouteContract` | Registered scoped for `RouteContract`. |
+| `RouteMatchValidator` | [`RouteMatchBaseContract`](../../Contracts/RouteMatchBaseContract.md) | Nested inside `RouteContractValidator`. |
+| `RouteHeaderValidator` | [`RouteHeaderBaseContract`](../../Contracts/RouteHeaderBaseContract.md) | Registered scoped; also nested in `RouteMatchValidator`. |
+| `RouteHeaderUpdateContractValidator` | [`RouteHeaderUpdateContract`](../../Contracts/RouteHeaderUpdateContract.md) | Registered scoped. |
+| `RouteHeadersUpdateValidator` | `RouteHeaderBaseContract[]` | Registered scoped. |
+| `RouteQueryParameterContractValidator` | [`RouteQueryParameterBaseContract`](../../Contracts/RouteQueryParameterBaseContract.md) | Registered scoped. |
+| `RouteQueryParameterUpdateContractValidator` | [`RouteQueryParameterUpdateContract`](../../Contracts/RouteQueryParameterUpdateContract.md) | Registered scoped. |
+| `RouteQueryParameterValidator` | `RouteQueryParameterBaseContract` | Nested inside `RouteMatchValidator`. |
+| `RouteTransformContractValidator` | `RouteTransformContract` | Registered scoped. |
+| `RouteTransformUpdateContractValidator` | `RouteTransformUpdateContract` | Registered scoped. |
+| `RouteTransformsUpdateValidator` | `RouteTransformContract[]` | Registered scoped. |
+
+## 🧩 Property Validators
+
+| Property validator | Property type | Attached by | Purpose |
+|---|---|---|---|
+| `AuthorizationPolicyPropertyValidator<T>` | `string?` | `MustBeValidAuthorizationPolicy` | Asynchronous check that the authorization policy exists or is a valid reserved name. |
+| `CorsPolicyPropertyValidator<T>` | `string?` | `MustBeValidCorsPolicy` | Asynchronous check that the CORS policy exists or is a valid reserved name. |
+| `TimeoutPolicyNamePropertyValidator<T>` | `string?` | `MustBeValidTimeoutPolicy` | Checks that the timeout policy exists or is a valid reserved name. |
+| `HostNamePropertyValidator<T>` | `string?` | `MustBeValidHostName` | Validates `host[:port]` syntax, optional wildcards, and IPv6 literals; rejects punycode and schemes/paths. |
+| `HttpMethodsPropertyValidator<T>` | `IReadOnlyList<string>?` | `MustBeValidHttpMethods` | Validates supported HTTP methods and detects duplicates. |
+| `RoutePathPropertyValidator<T>` | `string?` | `MustBeValidRoutePath` | Validates ASP.NET Core route pattern syntax. |
+
+## Validation Flow
+
+```text
+RouteContractValidator
+├── RouteMatchValidator
+│   ├── HttpMethodsPropertyValidator<T>      (Methods)
+│   ├── HostNamePropertyValidator<T>         (Hosts[i])
+│   ├── RoutePathPropertyValidator<T>        (Path)
+│   ├── RouteHeaderValidator                 (Headers[i])
+│   └── RouteQueryParameterValidator         (QueryParameters[i])
+├── AuthorizationPolicyPropertyValidator<T>  (AuthorizationPolicy)
+├── CorsPolicyPropertyValidator<T>           (CorsPolicy)
+└── TimeoutPolicyNamePropertyValidator<T>    (TimeoutPolicy)
+```
+
+## RouteContractValidator
+
+Validates a `RouteContract`. Constructor dependencies: `IAuthorizationPolicyProvider`, `ICorsPolicyProvider`, and
+`IOptionsMonitor<RequestTimeoutOptions>`. The validator uses asynchronous rules for `AuthorizationPolicy` and
+`CorsPolicy`, so call `ValidateAsync`.
+
+| Member | Rule |
+|---|---|
+| `RouteId` | Required; length **5–200** characters (`RouteConstants.RouteIdMinLength` / `RouteConstants.RouteIdMaxLength`). |
+| `Match` | Required; when present, validated by `RouteMatchValidator` using the route's `RouteId`. |
+| `AuthorizationPolicy` | At most **200** characters (`RouteConstants.AuthorizationPolicyMaxLength`); must pass `AuthorizationPolicyPropertyValidator` (registered policy, or reserved `default`/`anonymous` not registered by the app). |
+| `RateLimiterPolicy` | At most **200** characters (`RouteConstants.RateLimiterPolicyMaxLength`). Registration is not checked. |
+| `OutputCachePolicy` | At most **200** characters (`RouteConstants.OutputCachePolicyMaxLength`). Registration is not checked. |
+| `TimeoutPolicy` | At most **200** characters (`RouteConstants.TimeoutPolicyMaxLength`); must pass `TimeoutPolicyNamePropertyValidator` with the reserved name `disable`. |
+| `Timeout` | When set: `TotalMilliseconds` must be greater than `0`. |
+| `CorsPolicy` | At most **200** characters (`RouteConstants.CorsPolicyMaxLength`); must pass `CorsPolicyPropertyValidator` (registered policy, or reserved `default`/`disable` not registered by the app). |
+| `Transforms` | When not null: each dictionary entry must be non-empty, and every pair must have a non-whitespace key and a non-null value. Empty dictionaries fail with `Transforms cannot be empty.`; invalid pairs fail with `Transform entries require a name and a value.` Failures are reported on `Transforms[index]`. |
+| `Order`, `ClusterId`, `MaxRequestBodySize`, `Metadata` | Not validated. |
+
+Registered as `IValidator<RouteContract>` (scoped) by `AddContractsValidator()`.
+
+## RouteMatchValidator
+
+Validates a [`RouteMatchBaseContract`](../../Contracts/RouteMatchBaseContract.md). It is constructed with the owning
+route's `routeId`, which is included in failure messages.
+
+| Member | Rule |
+|---|---|
+| Whole match | At least one of `Path` (non-whitespace), `Hosts` (non-empty), or `Methods` (non-empty) must be set. Headers and query parameters alone do not satisfy the rule. The failure is reported on `Path` with a message naming the route. |
+| `Methods` | When not null: each method must be supported (default allowed set: `HEAD`, `OPTIONS`, `GET`, `PUT`, `POST`, `PATCH`, `DELETE`, `TRACE`, `QUERY`) and unique (case-insensitive). Duplicates and unsupported methods are reported individually. |
+| `Hosts` | Each entry must pass `HostNamePropertyValidator` (`host[:port]`, optional `*.` wildcard, bracketed IPv6; no schemes, paths, or punycode). |
+| `Path` | When not null or whitespace: at most **1024** characters (`RouteMatchConstants.PathMaxLength`), must be a valid ASP.NET Core route pattern, and must start with `/`. |
+| `Headers` | When not null: each entry is validated by `RouteHeaderValidator`. |
+| `QueryParameters` | When not null: each entry is validated by `RouteQueryParameterValidator` with the same `routeId`. |
+
+`RouteMatchValidator` is created by `RouteContractValidator`; it is not registered directly.
+
+## RouteHeaderValidator
+
+Validates a [`RouteHeaderBaseContract`](../../Contracts/RouteHeaderBaseContract.md).
+
+| Member | Rule |
+|---|---|
+| `Name` | Required; length **3–200** characters (`RouteHeaderConstants.NameMinLength` / `RouteHeaderConstants.NameMaxLength`). |
+| `Values` | When `Mode` is not `Exists` or `NotExists`: must be non-null and non-empty. A `null` `Mode` requires values (the default is `ExactHeader`). |
+| `Values` | When `Mode` is `Exists` or `NotExists`: must be `null` or empty. |
+| `Mode` | When set: must be a defined [`HeaderMatchMode`](../../../RA.Utilities.Yarp.Entities/Enums/HeaderMatchMode.md) member. |
+| `IsCaseSensitive` | Not validated. |
+
+Registered as `IValidator<RouteHeaderBaseContract>` (scoped); also nested inside `RouteMatchValidator`.
+
+## RouteHeaderUpdateContractValidator
+
+Validates a [`RouteHeaderUpdateContract`](../../Contracts/RouteHeaderUpdateContract.md), which omits `Name` because the
+entry is already identified.
+
+| Member | Rule |
+|---|---|
+| `Values` | When `(Mode ?? HeaderMatchMode.ExactHeader)` is not `Exists` or `NotExists`: must be non-null and non-empty. |
+| `Values` | When `Mode` is `Exists` or `NotExists`: must be `null` or empty. |
+| `Mode` | When set: must be a defined `HeaderMatchMode` member. |
+| `IsCaseSensitive` | Not validated. |
+
+Registered as `IValidator<RouteHeaderUpdateContract>` (scoped).
+
+## RouteHeadersUpdateValidator
+
+Validates a `RouteHeaderBaseContract[]` collection.
+
+| Rule | Description |
+|---|---|
+| Elements | Each header is validated by `RouteHeaderValidator`. Failures are reported at paths such as `headers[0].Name`. |
+| Uniqueness | `Name` values across the array must be unique, compared case-insensitively (`StringComparer.OrdinalIgnoreCase`). Failure message: `Header names must be unique (case-insensitive).` |
+
+Registered as `IValidator<RouteHeaderBaseContract[]>` (scoped).
+
+## RouteQueryParameterContractValidator
+
+Validates a [`RouteQueryParameterBaseContract`](../../Contracts/RouteQueryParameterBaseContract.md).
+
+| Member | Rule |
+|---|---|
+| `Name` | Required; length **1–200** characters (`RouteQueryParameterConstants.NameMinLength` / `RouteQueryParameterConstants.NameMaxLength`). |
+| `Values` | When `(Mode ?? QueryParameterMatchMode.Exact)` is not `Exists`: must be non-null and non-empty. |
+| `Values` | When `Mode` is `Exists`: must be `null` or empty. |
+| `Mode` | When set: must be a defined [`QueryParameterMatchMode`](../../../RA.Utilities.Yarp.Entities/Enums/QueryParameterMatchMode.md) member. |
+| `IsCaseSensitive` | Not validated. |
+
+Registered as `IValidator<RouteQueryParameterBaseContract>` (scoped).
+
+## RouteQueryParameterUpdateContractValidator
+
+Validates a [`RouteQueryParameterUpdateContract`](../../Contracts/RouteQueryParameterUpdateContract.md), which omits
+`Name` because the entry is already identified.
+
+| Member | Rule |
+|---|---|
+| `Values` | When `(Mode ?? QueryParameterMatchMode.Exact)` is not `Exists`: must be non-null and non-empty. |
+| `Values` | When `Mode` is `Exists`: must be `null` or empty. |
+| `Mode` | When set: must be a defined `QueryParameterMatchMode` member. |
+| `IsCaseSensitive` | Not validated. |
+
+Registered as `IValidator<RouteQueryParameterUpdateContract>` (scoped).
+
+## RouteQueryParameterValidator
+
+The route-aware query parameter validator used inside `RouteMatchValidator`. It is constructed with `string routeId`,
+which is included in its messages.
+
+| Member | Rule |
+|---|---|
+| `Name` | Required; length **1–200** characters (`RouteQueryParameterConstants.NameMinLength` / `MaxLength`). Messages include the route ID. |
+| `Values` | When `Mode` is not `Exists` (including `null`, which means `Exact`): must be non-null and non-empty. |
+| `Values` | When `Mode` is `Exists`: must be `null` or empty. |
+| `Mode` | When set: must be a defined `QueryParameterMatchMode` member. |
+
+Not registered directly; created by `RouteMatchValidator` for each `QueryParameters` entry.
+
+## RouteTransformContractValidator
+
+Validates a `RouteTransformContract`.
+
+| Member | Rule |
+|---|---|
+| `Position` | Must be zero or greater. |
+| `Key` | Required (non-empty). |
+| `Value` | Required (not `null`; an empty string is allowed). |
+
+Registered as `IValidator<RouteTransformContract>` (scoped).
+
+## RouteTransformUpdateContractValidator
+
+Validates a `RouteTransformUpdateContract`.
+
+| Member | Rule |
+|---|---|
+| `Value` | Required (not `null`). |
+
+Registered as `IValidator<RouteTransformUpdateContract>` (scoped).
+
+## RouteTransformsUpdateValidator
+
+Validates a `RouteTransformContract[]` collection.
+
+| Rule | Description |
+|---|---|
+| Elements | Each transform is validated by `RouteTransformContractValidator`. Failures are reported at paths such as `transforms[0].Position`. |
+| Uniqueness | `(Position, Key)` combinations must be unique (string keys are compared case-sensitively). Failure message: `Position and Key combinations must be unique.` |
+
+Registered as `IValidator<RouteTransformContract[]>` (scoped).
+
+## Property Validators
+
+These generic `PropertyValidator<T, TProperty>` implementations are attached by the
+[Extensions](../Extensions/index.mdx) helpers. They are internal and receive the route ID through a constructor
+argument or a `Func<T, string?>` selector.
+
+### `AuthorizationPolicyPropertyValidator<T>`
+
+An asynchronous validator backed by `IAuthorizationPolicyProvider` (validator name:
+`AuthorizationPolicyValidator`).
+
+| Input | Result |
+|---|---|
+| `null` or empty policy name | Valid (the policy is optional). |
+| Reserved name `default` or `anonymous` (case-insensitive) | Valid when the provider returns no policy; invalid with a conflict reason when the application registered a policy with that name. |
+| Any other name that resolves through `GetPolicyAsync` | Valid. |
+| Name that resolves to `null` | Invalid: `Authorization policy '{PolicyName}' not found for route '{RouteId}'.` |
+| Provider throws | Invalid: `Unable to retrieve the authorization policy '{PolicyName}' for route '{RouteId}'. {message}` |
+
+The default message template is `{Reason}`.
+
+### `CorsPolicyPropertyValidator<T>`
+
+An asynchronous validator backed by `ICorsPolicyProvider` (validator name: `CorsPolicyValidator`); policy lookups pass
+a `DefaultHttpContext`.
+
+| Input | Result |
+|---|---|
+| `null` or empty policy name | Valid. |
+| Reserved name `default` or `disable` (case-insensitive) | Valid when the provider returns no policy; invalid with a conflict reason when the application registered a policy with that name. |
+| Any other name that resolves through `GetPolicyAsync` | Valid. |
+| Name that resolves to `null` | Invalid: `CORS policy '{PolicyName}' not found for route '{RouteId}'.` |
+| Provider throws | Invalid: `Unable to retrieve the CORS policy '{PolicyName}' for route '{RouteId}'. {message}` |
+
+The default message template is `{Reason}`.
+
+### `TimeoutPolicyNamePropertyValidator<T>`
+
+A synchronous validator backed by `IOptionsMonitor<RequestTimeoutOptions>` (validator name:
+`TimeoutPolicyNameValidator`). It takes a route-ID selector and an optional reserved name defaulting to `disable`.
+
+| Input | Result |
+|---|---|
+| `null` or empty policy name | Valid. |
+| Reserved name (default `disable`, case-insensitive) | Valid when `RequestTimeoutOptions.Policies` does not contain it; invalid with a conflict reason when the application registered it. |
+| Any other name | Valid when `RequestTimeoutOptions.Policies` contains it; otherwise invalid with `Timeout policy '{PolicyName}' not found for route '{RouteId}'.` |
+
+The policies are read from `timeoutOptions.CurrentValue.Policies` on each validation. The default message template is
+`{Reason}`.
+
+### `HostNamePropertyValidator<T>`
+
+A synchronous validator (validator name: `HostNameValidator`) that checks one host entry.
+
+| Input | Result |
+|---|---|
+| `null`, empty, or whitespace | Invalid: `Empty host name has been set for route '{RouteId}'.` |
+| Value containing `xn--` (case-insensitive) | Invalid: punycode host names are rejected with a message suggesting the unicode host name. |
+| Value that does not match the host pattern | Invalid: message shows the host and asks for `host[:port]` such as `example.com` or `example.com:8080`, rejecting schemes and paths. |
+| Value matching the pattern | Valid. |
+
+The pattern accepts `host`, `host:port`, `*.host` / `*.host:port`, and bracketed IPv6 such as `[::1]` (optionally with
+a port); it rejects whitespace and the characters `:`, `/`, `?`, `#`, `@`, and `\` inside the host portion. Valid
+examples: `example.com`, `*.example.com`, `example.com:8080`, `[::1]`.
+
+### `HttpMethodsPropertyValidator<T>`
+
+A synchronous validator (validator name: `HttpMethodsValidator`) for the `Methods` list.
+
+| Input | Result |
+|---|---|
+| `null` list | Valid (methods are optional). |
+| Supported, unique methods | Valid. |
+| Duplicate method (case-insensitive) | Invalid: `Duplicate HTTP method '{method}' for route '{RouteId}'.` |
+| Unsupported method | Invalid: `Unsupported HTTP method '{method}' has been set for route '{RouteId}'.` |
+
+The default allowed set is `HEAD`, `OPTIONS`, `GET`, `PUT`, `POST`, `PATCH`, `DELETE`, `TRACE`, `QUERY`; a custom
+`validMethods` argument replaces it. Each invalid entry adds its own failure, and the validator still returns `true` to
+avoid an additional generic error. Duplicate detection is case-insensitive.
+
+### `RoutePathPropertyValidator<T>`
+
+A synchronous validator (validator name: `RoutePathValidator`) for the route path.
+
+| Input | Result |
+|---|---|
+| `null` or empty path | Valid (the path is optional when hosts or methods are specified). |
+| Path parsed by `RoutePatternFactory.Parse` | Valid. |
+| Path that throws `RoutePatternException` | Invalid: `Invalid path '{Path}' for route '{RouteId}'. {reason}` |
+
+The validator checks ASP.NET Core route pattern syntax such as `/api/{id:int}` or `/api/{**catch-all}`; the leading `/`
+requirement is enforced separately by `RouteMatchValidator`.
+
+## 🧷 Coverage Gaps
+
+- `RouteContract.Order`, `ClusterId`, `MaxRequestBodySize`, and `Metadata` are not validated.
+- `Transforms` on `RouteContract` are checked only for non-empty dictionaries and non-null values; transform keys are
+  not checked against the transform catalog.
+- Header-name uniqueness is enforced for `RouteHeaderBaseContract[]` by `RouteHeadersUpdateValidator`; there is no
+  array validator for query parameter contracts.
+- `RouteHeaderValidator` and `RouteQueryParameterContractValidator` do not check duplicates within a single match.
+- `RateLimiterPolicy` and `OutputCachePolicy` are length-checked only; registration is not verified.
+- Metadata, import/definition, and topology contracts have no validators in this package.
+
+## 🔗 Related
+
+- [Validators overview](../index.mdx) — registration, validation flow, and coverage.
+- [Cluster](../Cluster/index.mdx) — cluster, destination, and policy-block validators.
+- [Extensions](../Extensions/index.mdx) — the rule-builder helpers that attach these property validators.
+- [Common](../Common/index.mdx) — the shared URI helper.
+- [Contracts](../../Contracts/index.mdx) — the models these validators check.
+- [Troubleshooting & FAQ](../../troubleshooting.mdx) — common route matching and policy issues.

@@ -1,0 +1,45 @@
+---
+title: Common
+sidebar_position: 2
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.Api.Contracts.Validators.Common
+```
+
+# Common
+
+The `RA.Utilities.Yarp.Api.Contracts.Validators.Common` namespace contains the internal URI helper shared by the
+destination and HTTP client validators.
+
+## 🗂️ Types
+
+| Type | Description |
+|---|---|
+| [`UriConstraints`](#uriconstraints) | Static helper that decides whether a string is an absolute `http` or `https` URI. |
+
+## UriConstraints
+
+`UriConstraints` is an internal static class with one method:
+
+| Member | Signature | Description |
+|---|---|---|
+| `IsAbsoluteHttpUri` | `bool IsAbsoluteHttpUri(string? value)` | Returns `true` when `Uri.TryCreate(value, UriKind.Absolute, out Uri? uri)` succeeds and `uri.Scheme` is `http` or `https`. Returns `false` for `null`, empty, relative URIs, and every other scheme (for example, `ftp`). |
+
+The helper is used by:
+
+- `DestinationContractValidator` for `DestinationBaseContract.Address`, `Health`, and `Host`.
+- `HttpClientContractValidator` and `HttpClientValidator<T>` for `WebProxyBaseContract.Address`.
+
+:::info Internal by Design
+`UriConstraints` is `internal`, so application code cannot call it. The same rule is used consistently by every
+validator that checks an absolute HTTP URI.
+:::
+
+## 🔗 Related
+
+- [Validators overview](../index.mdx) — registration, validation flow, and coverage.
+- [Cluster](../Cluster/index.mdx) — destination and HTTP client validators that use `UriConstraints`.
+- [Extensions](../Extensions/index.mdx) — rule-builder extensions used by route validators.
+- [Route](../Route/index.mdx) — route, match, header, query parameter, and transform validators.
+- [Contracts](../../Contracts/index.mdx) — the models these validators check.
