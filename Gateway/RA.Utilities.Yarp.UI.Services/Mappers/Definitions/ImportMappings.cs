@@ -18,6 +18,7 @@ internal static class ImportMappings
         HttpRequest = import.HttpRequest,
         Metadata = import.Metadata,
         Destinations = import.Destinations?
+            .Where(pair => pair.Value is not null)
             .Select(pair => ToDestination(pair.Key, pair.Value))
             .ToArray(),
     };

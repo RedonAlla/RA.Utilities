@@ -29,7 +29,7 @@ request.
 | `Name` | Must be unique per cluster (case-sensitive). | `DestinationValidator` inside `ClusterContractValidator` |
 | `Address` | Non-empty, **5–2048** characters (`DestinationConstants.AddressMinLength` / `DestinationConstants.AddressMaxLength`), and must be an absolute `http` or `https` URI. | `DestinationContractValidator` |
 | `Health` | When set, at most **255** characters (`DestinationConstants.HostMaxLength`) and must be an absolute `http` or `https` URI. | `DestinationContractValidator` |
-| `Host` | When set, at most **255** characters (`DestinationConstants.HostMaxLength`) and must be an absolute `http` or `https` URI. | `DestinationContractValidator` |
+| `Host` | When set, at most **255** characters (`DestinationConstants.HostMaxLength`) and must be a host name with an optional port (`orders.internal`, `orders.internal:8080`, `[::1]:8080`). Schemes, paths, whitespace, and wildcards are rejected; failure message: `Host must be a host name with an optional port.` | `DestinationContractValidator` |
 | `Metadata` | When set, keys must not be empty or whitespace and values must not be `null`. | `DestinationContractValidator` |
 | `Metadata` | Keys must be unique per destination. | Store, not the validators |
 

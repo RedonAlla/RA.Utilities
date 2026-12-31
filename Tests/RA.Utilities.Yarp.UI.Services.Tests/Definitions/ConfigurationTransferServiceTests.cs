@@ -262,6 +262,73 @@ public sealed class ConfigurationTransferServiceTests : YarpServiceTestBase
     }
 
     [Fact]
+    public async Task ImportAsync_ReturnsValidation_WhenClusterEntryIsNull()
+    {
+        const string json = """
+        {
+          "ReverseProxy": {
+            "Clusters": {
+              "orders-cluster": null
+            }
+          }
+        }
+        """;
+
+        Result<ImportResultContract> result = await ImportAsync(json);
+
+        result.Error!.Kind.Should().Be(ErrorKind.Validation);
+        result.Error.Errors!["Clusters['orders-cluster']"]
+            .Should().Equal("The cluster definition must not be null.");
+        Store.ChangeTracker.Entries().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ImportAsync_ReturnsValidation_WhenRouteEntryIsNull()
+    {
+        const string json = """
+        {
+          "ReverseProxy": {
+            "Routes": {
+              "orders-api": null
+            }
+          }
+        }
+        """;
+
+        Result<ImportResultContract> result = await ImportAsync(json);
+
+        result.Error!.Kind.Should().Be(ErrorKind.Validation);
+        result.Error.Errors!["Routes['orders-api']"]
+            .Should().Equal("The route definition must not be null.");
+        Store.ChangeTracker.Entries().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ImportAsync_ReturnsValidation_WhenDestinationEntryIsNull()
+    {
+        const string json = """
+        {
+          "ReverseProxy": {
+            "Clusters": {
+              "orders-cluster": {
+                "Destinations": {
+                  "orders-a": null
+                }
+              }
+            }
+          }
+        }
+        """;
+
+        Result<ImportResultContract> result = await ImportAsync(json);
+
+        result.Error!.Kind.Should().Be(ErrorKind.Validation);
+        result.Error.Errors!["Clusters['orders-cluster'].Destinations['orders-a']"]
+            .Should().Equal("The destination definition must not be null.");
+        Store.ChangeTracker.Entries().Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task ImportAsync_ReturnsConflict_WhenOnlyRouteExists()
     {
         await SeedAsync(context => context.Routes.Add(TestData.NewRoute()));

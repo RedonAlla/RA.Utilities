@@ -55,6 +55,17 @@ public sealed class SessionAffinityContractValidatorTests
     }
 
     [Fact]
+    public void AffinityKeyName_ShouldRequireMinimumLength()
+    {
+        CreateValidator().TestValidate(new SessionAffinityBaseContract { AffinityKeyName = "ab" })
+            .ShouldHaveValidationErrorFor(a => a.AffinityKeyName)
+            .WithErrorMessage("Affinity key at minimum 3 characters long.");
+
+        CreateValidator().TestValidate(new SessionAffinityBaseContract { AffinityKeyName = "abc" })
+            .ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
     public void CookieExpiration_ShouldBePositive()
     {
         var contract = new SessionAffinityBaseContract

@@ -60,7 +60,6 @@ public sealed class RouteContractValidatorTests
             RateLimiterPolicy = "custom-rate-limit",
             OutputCachePolicy = "custom-output-cache",
             TimeoutPolicy = "custom-timeout",
-            Timeout = TimeSpan.FromSeconds(10),
         });
 
         result.ShouldNotHaveAnyValidationErrors();
@@ -164,6 +163,21 @@ public sealed class RouteContractValidatorTests
         });
 
         result.ShouldHaveValidationErrorFor(x => x.Timeout);
+    }
+
+    [Fact]
+    public async Task TimeoutAndTimeoutPolicy_ShouldFail()
+    {
+        TestValidationResult<RouteContract> result = await CreateValidator().TestValidateAsync(new RouteContract
+        {
+            RouteId = "route-1",
+            Match = new() { Path = "/api" },
+            TimeoutPolicy = "custom-timeout",
+            Timeout = TimeSpan.FromSeconds(10),
+        });
+
+        result.ShouldHaveValidationErrorFor(x => x.Timeout)
+            .WithErrorMessage("Route 'route-1' cannot specify both Timeout and TimeoutPolicy.");
     }
 
     [Fact]

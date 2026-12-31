@@ -24,6 +24,8 @@ The `ReverseProxy` section of a YARP JSON configuration file. Routes and cluster
 | `Routes`, `Clusters` | At least one route or cluster must be defined (`The configuration must define at least one route or cluster.`). | `IConfigurationTransferService.ImportAsync` |
 | `Routes` values | Each value is mapped to a `RouteContract` with the map key as `RouteId` and validated by `RouteContractValidator`; errors are keyed `Routes['<RouteId>'].<path>`. | `RouteContractValidator` |
 | `Clusters` values | Each value is mapped to a `ClusterContract` with the map key as `ClusterId` and validated by `ClusterContractValidator`; errors are keyed `Clusters['<ClusterId>'].<path>`. | `ClusterContractValidator` |
+| `Routes` null values | A `null` route entry returns `Validation` with `Routes['<RouteId>'] = ["The route definition must not be null."]`. | `IConfigurationTransferService.ImportAsync` |
+| `Clusters` null values | A `null` cluster entry returns `Validation` with `Clusters['<ClusterId>'] = ["The cluster definition must not be null."]`. | `IConfigurationTransferService.ImportAsync` |
 | Keys | Route and cluster ids must be unique: .NET dictionary deserialization keeps the last value for duplicate JSON keys. | `System.Text.Json` |
 
 ## Usage Example

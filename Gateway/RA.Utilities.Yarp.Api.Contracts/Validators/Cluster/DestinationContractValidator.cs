@@ -36,8 +36,8 @@ internal class DestinationContractValidator : AbstractValidator<DestinationBaseC
             RuleFor(d => d.Host)
                 .MaximumLength(DestinationConstants.HostMaxLength)
                 .WithMessage($"Host must be at most {DestinationConstants.HostMaxLength} characters long.")
-                .Must(UriConstraints.IsAbsoluteHttpUri)
-                .WithMessage("Host must be an absolute http(s) URI.")
+                .Must(HostHeaderConstraints.IsHostHeader)
+                .WithMessage("Host must be a host name with an optional port.")
         );
 
         RuleFor(d => d.Metadata)

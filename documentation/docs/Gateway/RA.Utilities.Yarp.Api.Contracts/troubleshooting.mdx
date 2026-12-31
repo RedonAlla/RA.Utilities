@@ -70,6 +70,12 @@ var destination = new DestinationBaseContract
 
 **Fix**: Register the named policy with `AddRequestTimeouts()`, `AddRateLimiter()`, or `AddOutputCache()` before validating, or correct the name on the route. Ensure those services are registered in the container, because `RouteContractValidator` depends on their `IOptionsMonitor<T>`.
 
+### Route sets both `Timeout` and `TimeoutPolicy`
+
+**Cause**: `RouteConfig.Timeout` and `RouteConfig.TimeoutPolicy` are mutually exclusive in YARP, and `RouteContractValidator` now rejects the combination.
+
+**Fix**: Set either an inline `Timeout` or a named `TimeoutPolicy`, not both. Remove one; the failure is reported on `Timeout` with `Route '{routeId}' cannot specify both Timeout and TimeoutPolicy.`
+
 ### Update contracts can't create a new entry
 
 **Cause**: `RouteHeaderUpdateContract` and `RouteQueryParameterUpdateContract` intentionally omit `Name`. They describe only the replacement values, mode, and case sensitivity of an already-identified entry.

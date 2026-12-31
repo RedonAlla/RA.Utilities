@@ -116,15 +116,10 @@ internal sealed class ConfigurationTransferService(
                     ["ReverseProxy"] = ["The file must contain a 'ReverseProxy' section."],
                 }));
 
-        ClusterContract[] clusters = [.. (config.ReverseProxy.Clusters ?? [])
-            .Select(pair => ImportMappings.ToClusterContract(pair.Key, pair.Value))
-        ];
+        Dictionary<string, ClusterImportContract> clusterImports = config.ReverseProxy.Clusters ?? [];
+        Dictionary<string, RouteImportContract> routeImports = config.ReverseProxy.Routes ?? [];
 
-        RouteContract[] routes = [.. (config.ReverseProxy.Routes ?? [])
-            .Select(pair => ImportMappings.ToRouteContract(pair.Key, pair.Value))
-        ];
-
-        if (clusters.Length == 0 && routes.Length == 0)
+        if (clusterImports.Count == 0 && routeImports.Count == 0)
             return Result<ImportResultContract>.Fail(Error.Validation(
                 new Dictionary<string, string[]>
                 {
@@ -132,6 +127,17 @@ internal sealed class ConfigurationTransferService(
                 }));
 
         var errors = new Dictionary<string, string[]>();
+        AddNullDefinitionErrors(errors, clusterImports, routeImports);
+
+        ClusterContract[] clusters = [.. clusterImports
+            .Where(pair => pair.Value is not null)
+            .Select(pair => ImportMappings.ToClusterContract(pair.Key, pair.Value))
+        ];
+
+        RouteContract[] routes = [.. routeImports
+            .Where(pair => pair.Value is not null)
+            .Select(pair => ImportMappings.ToRouteContract(pair.Key, pair.Value))
+        ];
 
         foreach (ClusterContract cluster in clusters)
         {
@@ -229,5 +235,35 @@ internal sealed class ConfigurationTransferService(
     {
         foreach (KeyValuePair<string, string[]> entry in result.ToDictionary())
             errors[$"{prefix}.{entry.Key}"] = entry.Value;
+    }
+
+    private static void AddNullDefinitionErrors(
+        Dictionary<string, string[]> errors,
+        Dictionary<string, ClusterImportContract> clusterImports,
+        Dictionary<string, RouteImportContract> routeImports)
+    {
+        foreach (KeyValuePair<string, ClusterImportContract> entry in clusterImports)
+        {
+            if (entry.Value is null)
+            {
+                errors[$"Clusters['{entry.Key}']"] = ["The cluster definition must not be null."];
+                continue;
+            }
+
+            if (entry.Value.Destinations is null)
+                continue;
+
+            foreach (KeyValuePair<string, DestinationImportContract> destination in entry.Value.Destinations)
+            {
+                if (destination.Value is null)
+                    errors[$"Clusters['{entry.Key}'].Destinations['{destination.Key}']"] = ["The destination definition must not be null."];
+            }
+        }
+
+        foreach (KeyValuePair<string, RouteImportContract> entry in routeImports)
+        {
+            if (entry.Value is null)
+                errors[$"Routes['{entry.Key}']"] = ["The route definition must not be null."];
+        }
     }
 }

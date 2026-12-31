@@ -76,9 +76,9 @@ Validates a [`DestinationBaseContract`](../../Contracts/DestinationBaseContract.
 | Member | Rule |
 |---|---|
 | `Name` | Required (`NotEmpty`). |
-| `Address` | Required; length **5–2048** characters (`DestinationConstants.AddressMinLength` / `DestinationConstants.AddressMaxLength`); must be an absolute `http` or `https` URI checked by [`UriConstraints`](../Common/index.mdx). |
-| `Health` | When not null or whitespace: at most **255** characters (`DestinationConstants.HostMaxLength`); must be an absolute `http` or `https` URI. |
-| `Host` | When not null or whitespace: at most **255** characters (`DestinationConstants.HostMaxLength`); must be an absolute `http` or `https` URI. |
+| `Address` | Required; length **5–2048** characters (`DestinationConstants.AddressMinLength` / `DestinationConstants.AddressMaxLength`); must be an absolute `http` or `https` URI checked by [`UriConstraints`](../Common/index.mdx#uriconstraints). |
+| `Health` | When not null or whitespace: at most **255** characters (`DestinationConstants.HostMaxLength`); must be an absolute `http` or `https` URI checked by [`UriConstraints`](../Common/index.mdx#uriconstraints). |
+| `Host` | When not null or whitespace: at most **255** characters (`DestinationConstants.HostMaxLength`); must be a host name with an optional port (`host[:port]`, including IPv4 and bracketed IPv6) checked by [`HostHeaderConstraints`](../Common/index.mdx#hostheaderconstraints). Schemes, paths, whitespace, and wildcards are rejected; failure message: `Host must be a host name with an optional port.` |
 | `Metadata` | When not null: keys must not be empty or whitespace, and values must not be `null`. Key uniqueness is enforced by the store. |
 
 Registered as `IValidator<DestinationBaseContract>` (scoped).
@@ -170,7 +170,7 @@ Validates a [`SessionAffinityBaseContract`](../../Contracts/SessionAffinityBaseC
 |---|---|
 | `Policy` | At most **200** characters (`SessionAffinityConstrain.PolicyMaxLength`). The validator does not check that the session affinity policy is registered; YARP checks that at runtime. |
 | `FailurePolicy` | At most **200** characters (`SessionAffinityConstrain.FailurePolicyMaxLength`); the effective value (`null` or empty falls back to `Redistribute`) must match a registered `IAffinityFailurePolicy.Name` (case-insensitive). |
-| `AffinityKeyName` | Required; length **1–200** characters (`SessionAffinityConstrain.AffinityKeyNameMinLength` / `MaxLength`). |
+| `AffinityKeyName` | Required; length **3–200** characters (`SessionAffinityConstrain.AffinityKeyNameMinLength` / `MaxLength`); short values fail with `Affinity key at minimum 3 characters long.` |
 | `Cookie.Path` (when `Cookie` is set) | When not null or whitespace: at most **1024** characters (`SessionAffinityCookieConstants.PathMaxLength`). |
 | `Cookie.Domain` (when `Cookie` is set) | When not null or whitespace: at most **255** characters (`SessionAffinityCookieConstants.DomainMaxLength`). |
 | `Cookie.SecurePolicy` | Must be a defined [`CookieSecurePolicy`](../../../RA.Utilities.Yarp.Entities/Enums/CookieSecurePolicy.md) member. |
@@ -192,7 +192,7 @@ messages. Not registered directly.
 ## 🔗 Related
 
 - [Validators overview](../index.mdx) — registration, validation flow, and coverage.
-- [Common](../Common/index.mdx) — `UriConstraints` used by the address rules.
+- [Common](../Common/index.mdx) — `UriConstraints` and `HostHeaderConstraints` used by the address and destination host rules.
 - [Extensions](../Extensions/index.mdx) — rule-builder extensions used by the route validators.
 - [Route](../Route/index.mdx) — route, match, header, query parameter, and transform validators.
 - [Contracts](../../Contracts/index.mdx) — the models these validators check.

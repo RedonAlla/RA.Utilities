@@ -10,6 +10,9 @@ Validator fixes and coverage additions, plus validation documentation.
 * **Destination uniqueness**: `ClusterContractValidator` now compares destination names against the other destinations in the same cluster, case-sensitively, instead of against policy names.
 * **Destination address**: `DestinationContractValidator` enforces the 5-character minimum length (`DestinationConstants.AddressMinLength`) and reports the correct field name in `Health` and `Address` length messages.
 * **Response header encoding**: `HttpClientValidator<T>` now uses `HttpClientConstants.ResponseHeaderEncodingMaxLength` in its max-length message.
+* **Route timeout conflict**: `RouteContractValidator` rejects routes that set both `Timeout` and `TimeoutPolicy` (failure on `Timeout`: `Route '{RouteId}' cannot specify both Timeout and TimeoutPolicy.`).
+* **Destination host**: `DestinationContractValidator` validates `DestinationBaseContract.Host` as a host name with an optional port (including IPv4 and bracketed IPv6) instead of requiring an absolute HTTP URI.
+* **Session affinity**: `SessionAffinityContractValidator` accepts unset (`null`) cookie `Expiration` and `MaxAge` durations while rejecting non-positive values, and both session affinity validators require `AffinityKeyName` to be at least **3** characters long.
 * **Query parameter collections**: added `RouteQueryParametersUpdateValidator` for `RouteQueryParameterBaseContract[]`, rejecting duplicate names case-insensitively and validating each entry.
 
 ### ✨ New Features

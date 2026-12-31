@@ -22,8 +22,8 @@ transforms applied to matching requests.
 | `AuthorizationPolicy` | `string?` | No | Name of the authorization policy applied to the route. |
 | `RateLimiterPolicy` | `string?` | No | Name of the rate-limiter policy applied to the route. |
 | `OutputCachePolicy` | `string?` | No | Name of the output-cache policy applied to the route. |
-| `TimeoutPolicy` | `string?` | No | Name of the timeout policy applied to the route. Setting both `Timeout` and `TimeoutPolicy` is a YARP error. |
-| `Timeout` | `TimeSpan?` | No | Timeout applied to the route, overriding system defaults. Setting both `Timeout` and `TimeoutPolicy` is a YARP error; granularity is milliseconds. |
+| `TimeoutPolicy` | `string?` | No | Name of the timeout policy applied to the route. Must not be combined with `Timeout`. |
+| `Timeout` | `TimeSpan?` | No | Timeout applied to the route, overriding system defaults. Must not be combined with `TimeoutPolicy`; granularity is milliseconds. |
 | `CorsPolicy` | `string?` | No | Name of the CORS policy applied to the route. |
 | `MaxRequestBodySize` | `long?` | No | Optional override for the maximum request body size in bytes; `-1` disables the limit for this route. |
 | `Metadata` | `Dictionary<string, string>?` | No | Arbitrary key-value pairs that further describe the route. |
@@ -39,7 +39,7 @@ transforms applied to matching requests.
 | `RateLimiterPolicy` | At most **200** characters (`RouteConstants.RateLimiterPolicyMaxLength`); must name a registered rate-limiter policy (case-sensitive) or the reserved `default`/`disable` name not registered by the application. | `RouteContractValidator` via `RateLimiterPolicyPropertyValidator<T>` |
 | `OutputCachePolicy` | At most **200** characters (`RouteConstants.OutputCachePolicyMaxLength`); must name a policy registered through `AddOutputCache()` (case-insensitive). | `RouteContractValidator` via `OutputCachePolicyPropertyValidator<T>` |
 | `TimeoutPolicy` | At most **200** characters (`RouteConstants.TimeoutPolicyMaxLength`); must name a registered timeout policy or the reserved `disable` name not registered by the application. | `RouteContractValidator` via `TimeoutPolicyNamePropertyValidator<T>` |
-| `Timeout` | When set: `TotalMilliseconds` must be greater than `0`. The validator checks `Timeout` and `TimeoutPolicy` independently and does not reject setting both; YARP treats that combination as a configuration error. | `RouteContractValidator` |
+| `Timeout` | When set: `TotalMilliseconds` must be greater than `0`, and `TimeoutPolicy` must be null or empty. Setting both fails on `Timeout` with `Route '{RouteId}' cannot specify both Timeout and TimeoutPolicy.` | `RouteContractValidator` |
 | `CorsPolicy` | At most **200** characters (`RouteConstants.CorsPolicyMaxLength`); must name a registered policy or a reserved `default`/`disable` name not registered by the application. Asynchronous. | `RouteContractValidator` via `CorsPolicyPropertyValidator<T>` |
 | `Transforms` | When set: each dictionary must be non-empty and every pair must have a non-whitespace key and non-null value. Failures are reported on `Transforms[index]` (`Transforms cannot be empty.` / `Transform entries require a name and a value.`). Transform keys are not validated against the transform catalog. | `RouteContractValidator` |
 | `Metadata` | When set: keys must not be empty or whitespace and values must not be `null`. Key uniqueness is not checked here. | `RouteContractValidator` via `MustBeValidMetadata` |

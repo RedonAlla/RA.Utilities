@@ -60,14 +60,19 @@ Imports and exports gateway configuration in the standard
 3. **Missing section** — a document without `ReverseProxy` returns `Validation` with
    `Errors["ReverseProxy"] = ["The file must contain a 'ReverseProxy' section."]`.
 4. **No definitions** — a file with no routes and no clusters returns `Validation` for the `ReverseProxy` section.
-5. **Contract validation** — every cluster is validated with `IValidator<ClusterContract>` and every route with
+5. **Null entries** — a `null` value under `Routes`, `Clusters`, or a cluster's `Destinations` returns `Validation`
+   with `Errors["Routes['<routeId>']"]`, `Errors["Clusters['<clusterId>']"]`, or
+   `Errors["Clusters['<clusterId>'].Destinations['<destinationName>']"]`, carrying `The route definition must not be null.`,
+   `The cluster definition must not be null.`, or `The destination definition must not be null.` Null-entry errors are
+   reported together with contract-validation errors.
+6. **Contract validation** — every cluster is validated with `IValidator<ClusterContract>` and every route with
    `IValidator<RouteContract>`. Messages are keyed by path, e.g. `Clusters['orders-cluster'].Destinations[0].Address` or
    `Routes['orders-api'].Match.Path`.
-6. **Existing definitions** — if any cluster or route ID in the file already exists, the import returns `Conflict`
+7. **Existing definitions** — if any cluster or route ID in the file already exists, the import returns `Conflict`
    listing the conflicting clusters and routes; nothing is imported.
-7. **Cluster references** — a route's `ClusterId` is resolved first against clusters in the same file, then against
+8. **Cluster references** — a route's `ClusterId` is resolved first against clusters in the same file, then against
    stored clusters. An unknown id returns `Validation` under `Routes['<routeId>'].ClusterId`.
-8. **Single save** — all clusters and routes are added and persisted in one `SaveChangesAsync`. The result lists the
+9. **Single save** — all clusters and routes are added and persisted in one `SaveChangesAsync`. The result lists the
    imported cluster and route IDs.
 
 Dictionary keys in `ReverseProxy.Routes` and `ReverseProxy.Clusters` become the `RouteId` and `ClusterId`; they are not

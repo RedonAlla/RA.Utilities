@@ -32,8 +32,9 @@ Validation is delegated to the aggregate contract: the import service builds a `
 | Field | Rule | Enforced by |
 | --- | --- | --- |
 | Map key | Becomes `ClusterId`: required, **3–200** characters, and must not already exist in the store (case-sensitive). Existing ids fail the import as a conflict. | `ClusterContractValidator` and `IConfigurationTransferService.ImportAsync` |
+| Map value | Must be a JSON object. A `null` entry fails with `Clusters['<ClusterId>'] = ["The cluster definition must not be null."]`. | `IConfigurationTransferService.ImportAsync` |
 | `LoadBalancingPolicy` | Must be a registered policy; at most **200** characters. | `ClusterContractValidator` |
-| `Destinations` | Required; each destination validated by `DestinationValidator` (address 5–2048 characters, unique sibling names case-sensitively, optional host/metadata). | `ClusterContractValidator` |
+| `Destinations` | Required; each destination validated by `DestinationValidator` (address 5–2048 characters, unique sibling names case-sensitively, optional host/metadata). A `null` destination entry fails with `Clusters['<ClusterId>'].Destinations['<Name>'] = ["The destination definition must not be null."]`. | `ClusterContractValidator` and `IConfigurationTransferService.ImportAsync` |
 | `SessionAffinity`, `HealthCheck`, `HttpClient`, `HttpRequest` | Validated by their nested base contract validators. | `ClusterContractValidator` |
 | `Metadata` | Keys must not be blank and values must not be `null`. | `ClusterContractValidator` |
 

@@ -28,10 +28,11 @@ with its map key as `Name`, then `ClusterContractValidator` validates it with `D
 | Field | Rule | Enforced by |
 | --- | --- | --- |
 | Map key | Becomes `Name`: required, and unique within the cluster (case-sensitive). | `DestinationValidator` |
+| Map value | Must be a JSON object. A `null` entry fails with `Clusters['<ClusterId>'].Destinations['<Name>'] = ["The destination definition must not be null."]`. | `IConfigurationTransferService.ImportAsync` |
 | `Address` | Required; **5–2048** characters; must be an absolute `http`/`https` URI. | `DestinationValidator` |
-| `Health` | When set, must be an absolute `http`/`https` URI; at most **2048** characters. | `DestinationValidator` |
+| `Health` | When set, must be an absolute `http`/`https` URI; at most **255** characters (`DestinationConstants.HostMaxLength`). | `DestinationValidator` |
 | `Metadata` | Keys must not be blank and values must not be `null`. | `DestinationValidator` via `MustBeValidMetadata` |
-| `Host` | When set, must be an absolute `http`/`https` URI; at most **2048** characters. | `DestinationValidator` |
+| `Host` | When set, must be a host name with an optional port (for example `orders.internal` or `orders.internal:8080`); at most **255** characters (`DestinationConstants.HostMaxLength`). Schemes, paths, whitespace, and wildcards are rejected. | `DestinationValidator` |
 
 Errors are reported under `Clusters['<ClusterId>'].Destinations['<Name>'].<path>`. See
 [Cluster validators](../../Validators/Cluster/index.mdx) for rule details and messages.

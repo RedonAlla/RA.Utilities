@@ -9,14 +9,15 @@ Namespace: RA.Utilities.Yarp.Api.Contracts.Validators.Common
 
 # Common
 
-The `RA.Utilities.Yarp.Api.Contracts.Validators.Common` namespace contains the internal URI helper shared by the
-destination and HTTP client validators.
+The `RA.Utilities.Yarp.Api.Contracts.Validators.Common` namespace contains the internal URI and host-header helpers
+shared by the destination and HTTP client validators.
 
 ## 🗂️ Types
 
 | Type | Description |
 |---|---|
 | [`UriConstraints`](#uriconstraints) | Static helper that decides whether a string is an absolute `http` or `https` URI. |
+| [`HostHeaderConstraints`](#hostheaderconstraints) | Static helper that checks whether a string is a valid host name with an optional port. |
 
 ## UriConstraints
 
@@ -28,18 +29,28 @@ destination and HTTP client validators.
 
 The helper is used by:
 
-- `DestinationContractValidator` for `DestinationBaseContract.Address`, `Health`, and `Host`.
+- `DestinationContractValidator` for `DestinationBaseContract.Address` and `DestinationBaseContract.Health`.
 - `HttpClientContractValidator` and `HttpClientValidator<T>` for `WebProxyBaseContract.Address`.
 
+## HostHeaderConstraints
+
+`HostHeaderConstraints` is an internal static class with one method:
+
+| Member | Signature | Description |
+|---|---|---|
+| `IsHostHeader` | `bool IsHostHeader(string? value)` | Returns `true` when `value` is non-blank, contains no whitespace or `/`, `?`, `#`, `@`, `\`, or `*`, and parses as `http://{value}` with a non-empty host. Accepts a host name with an optional port, an IPv4 address, or a bracketed IPv6 literal (for example `orders-a.example.com`, `orders-a.example.com:8080`, `127.0.0.1`, `[::1]:8080`). Rejects schemes, paths, whitespace, and wildcards. |
+
+The helper is used by `DestinationContractValidator` for `DestinationBaseContract.Host`.
+
 :::info Internal by Design
-`UriConstraints` is `internal`, so application code cannot call it. The same rule is used consistently by every
-validator that checks an absolute HTTP URI.
+`UriConstraints` and `HostHeaderConstraints` are `internal`, so application code cannot call them. The same rules are
+used consistently by every validator that checks an absolute HTTP URI or a destination host header.
 :::
 
 ## 🔗 Related
 
 - [Validators overview](../index.mdx) — registration, validation flow, and coverage.
-- [Cluster](../Cluster/index.mdx) — destination and HTTP client validators that use `UriConstraints`.
+- [Cluster](../Cluster/index.mdx) — destination and HTTP client validators that use the shared helpers.
 - [Extensions](../Extensions/index.mdx) — rule-builder extensions used by route validators.
 - [Route](../Route/index.mdx) — route, match, header, query parameter, and transform validators.
 - [Contracts](../../Contracts/index.mdx) — the models these validators check.

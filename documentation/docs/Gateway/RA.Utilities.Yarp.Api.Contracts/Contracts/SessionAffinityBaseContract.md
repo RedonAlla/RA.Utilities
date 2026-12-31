@@ -28,7 +28,7 @@ affinity key.
 | `Policy` | At most **200** characters (`SessionAffinityConstrain.PolicyMaxLength`). | `SessionAffinityValidator`, `SessionAffinityContractValidator` |
 | `Policy` | Must name a session affinity policy registered with YARP. | YARP at runtime |
 | `FailurePolicy` | At most **200** characters (`SessionAffinityConstrain.FailurePolicyMaxLength`) and must name a registered failure policy; `null` or empty falls back to the `Redistribute` default. | `SessionAffinityValidator`, `SessionAffinityContractValidator` |
-| `AffinityKeyName` | Required and must be **1–200** characters (`SessionAffinityConstrain.AffinityKeyNameMinLength` / `SessionAffinityConstrain.AffinityKeyNameMaxLength`). | `SessionAffinityValidator`, `SessionAffinityContractValidator` |
+| `AffinityKeyName` | Required and must be **3–200** characters (`SessionAffinityConstrain.AffinityKeyNameMinLength` / `SessionAffinityConstrain.AffinityKeyNameMaxLength`). | `SessionAffinityValidator`, `SessionAffinityContractValidator` |
 | `AffinityKeyName` | Must be unique across clusters, otherwise affinitized requests can be misrouted. | Not enforced |
 | `Cookie` | Only meaningful when `Policy` is `Cookie`; follows [`SessionAffinityCookieBaseContract`](./SessionAffinityCookieBaseContract.md) rules. | `SessionAffinityValidator`, `SessionAffinityContractValidator` |
 

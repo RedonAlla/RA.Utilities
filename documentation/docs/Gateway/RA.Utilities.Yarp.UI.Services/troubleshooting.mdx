@@ -122,6 +122,15 @@ route IDs.
 **Fix**: Add the cluster to the import file or create it before importing the route. A route may also omit `ClusterId`
 entirely.
 
+### Import fails with a validation error for a null definition
+
+**Cause**: The file has a `null` value for a route, cluster, or destination entry. Dictionary entries must be JSON
+objects; import rejects `null` values with a `Validation` error instead of throwing.
+
+**Fix**: Replace the `null` entry with an object (or remove it). Error keys identify the entry, for example
+`Routes['orders-api']`, `Clusters['orders-cluster']`, or `Clusters['orders-cluster'].Destinations['orders-a']`, with
+messages such as `The route definition must not be null.`
+
 ### The imported file is rejected as not valid JSON
 
 **Cause**: The stream is empty, is not positioned at the beginning, or does not contain a `ReverseProxy` section.

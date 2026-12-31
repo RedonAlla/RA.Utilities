@@ -57,13 +57,11 @@ internal sealed class SessionAffinityContractValidator : AbstractValidator<Sessi
                 .IsInEnum();
 
             RuleFor(a => a.Cookie!.Expiration)
-                .Must(expiration => expiration > TimeSpan.Zero)
-                .When(e => e is not null)
+                .Must(expiration => expiration is null || expiration.Value > TimeSpan.Zero)
                 .WithMessage("Session affinity cookie expiration must be positive or null.");
 
             RuleFor(a => a.Cookie!.MaxAge)
-                .Must(maxAge => maxAge > TimeSpan.Zero)
-                .When(a => a is not null)
+                .Must(maxAge => maxAge is null || maxAge.Value > TimeSpan.Zero)
                 .WithMessage("Session affinity cookie max-age must be positive or null.");
         });
     }

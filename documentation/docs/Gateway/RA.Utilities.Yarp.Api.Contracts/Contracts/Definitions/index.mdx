@@ -36,8 +36,11 @@ file through [`IConfigurationTransferService`](../../../RA.Utilities.Yarp.UI.Ser
 
 Because the contracts carry no `required` members, settings that are required by the validators (such as a route's
 `Match`, a cluster's `Destinations`, or a destination's `Address`) are reported as validation errors rather than
-deserialization errors. Dictionary values must still be JSON objects: a `null` value for a route, cluster, or
-destination entry is not handled by the import.
+deserialization errors. Dictionary values must still be JSON objects: a `null` route, cluster, or destination entry is
+rejected with a validation error keyed `Routes['<RouteId>']`, `Clusters['<ClusterId>']`, or
+`Clusters['<ClusterId>'].Destinations['<Name>']` with the message `The route definition must not be null.`,
+`The cluster definition must not be null.`, or `The destination definition must not be null.` All null-entry and
+contract-validation errors are returned together.
 
 See [Cluster validators](../../Validators/Cluster/index.mdx) and [Route validators](../../Validators/Route/index.mdx)
 for the rules applied to imported definitions.

@@ -18,6 +18,9 @@ The FluentValidation validators are fixed and expanded: cluster and destination 
 * **Destination uniqueness**: duplicate destination names are compared against the other destinations in the same cluster, case-sensitively, instead of against available-destinations policy names.
 * **Destination address**: `DestinationContractValidator` enforces the 5-character minimum (`DestinationConstants.AddressMinLength`); the `Address` and `Health` max-length messages name the correct field.
 * **Response header encoding**: `HttpClientValidator<T>` uses `ResponseHeaderEncodingMaxLength` in its max-length message for `ResponseHeaderEncoding`.
+* **Route timeout conflict**: `RouteContractValidator` rejects routes that set both `Timeout` and `TimeoutPolicy` with `Route '{RouteId}' cannot specify both Timeout and TimeoutPolicy.` on `Timeout`, matching YARP's configuration rule.
+* **Destination host**: `DestinationContractValidator` validates `DestinationBaseContract.Host` as a host name with an optional port (for example `orders.internal`, `orders.internal:8080`, or `[::1]:8080`) instead of requiring an absolute HTTP URI.
+* **Session affinity**: `SessionAffinityContractValidator` accepts unset (`null`) cookie `Expiration` and `MaxAge` durations while rejecting non-positive values, and both session affinity validators enforce a **3**-character minimum for `AffinityKeyName` (was 1).
 
 ### ✨ New Features
 
@@ -31,6 +34,7 @@ The FluentValidation validators are fixed and expanded: cluster and destination 
 * [Extensions](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Api.Contracts/Extensions/): `AddContractsValidator()` reference, the 17 registered validators, and the services each requires.
 * [Validators](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Api.Contracts/Validators/): folder overview plus Cluster, Route, Common, and Extensions pages with every rule, message, and dependency.
 * [Contracts](/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Api.Contracts/Contracts/): complete contract reference covering the Base, Cluster, Route, Definitions, and Topology namespaces, with properties and validation rules for every contract and updated base contract rules.
+* Updated validator and contract pages for destination host-header validation, session affinity key bounds, timeout mutual exclusion, and `null` import entries.
 
 ### 📝 Notes
 

@@ -118,4 +118,43 @@ public sealed class DestinationContractValidatorTests
         new DestinationContractValidator().TestValidate(destination)
             .ShouldHaveValidationErrorFor(x => x.Health);
     }
+
+    [Theory]
+    [InlineData("orders-a.example.com")]
+    [InlineData("orders-a.example.com:8080")]
+    [InlineData("127.0.0.1")]
+    [InlineData("[::1]")]
+    [InlineData("[::1]:8080")]
+    public void Host_ShouldAcceptHostNameWithOptionalPort(string host)
+    {
+        var destination = new DestinationBaseContract
+        {
+            Name = "orders-a",
+            Address = "https://orders-a.example.com/",
+            Host = host,
+        };
+
+        new DestinationContractValidator().TestValidate(destination)
+            .ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Theory]
+    [InlineData("https://orders-a.example.com/")]
+    [InlineData("orders-a.example.com/path")]
+    [InlineData("not a host")]
+    [InlineData("*.example.com")]
+    [InlineData("orders-a.example.com:notaport")]
+    public void Host_ShouldRejectInvalidHostHeader(string host)
+    {
+        var destination = new DestinationBaseContract
+        {
+            Name = "orders-a",
+            Address = "https://orders-a.example.com/",
+            Host = host,
+        };
+
+        new DestinationContractValidator().TestValidate(destination)
+            .ShouldHaveValidationErrorFor(x => x.Host)
+            .WithErrorMessage("Host must be a host name with an optional port.");
+    }
 }

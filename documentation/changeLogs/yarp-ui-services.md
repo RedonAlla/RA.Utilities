@@ -1,8 +1,24 @@
 ---
 title: RA.Utilities.Yarp.UI.Services
 authors: [RedonAlla]
-date: 2026-12-13
+date: 2026-12-31
 ---
+
+## Version 10.0.2
+![Date Badge](https://img.shields.io/badge/Publish-31%20December%202026-lightblue?logo=fastly&logoColor=white)
+[![NuGet version](https://img.shields.io/badge/NuGet-10.0.2-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.UI.Services/10.0.2)
+
+Configuration import now reports validation errors for `null` definition entries instead of throwing.
+
+<!-- truncate -->
+
+### 🐛 Bug Fixes
+
+* **Null definition entries**: `IConfigurationTransferService.ImportAsync` rejects `null` route, cluster, and destination entries with a `Validation` error keyed `Routes['<routeId>']`, `Clusters['<clusterId>']`, or `Clusters['<clusterId>'].Destinations['<name>']` (`The ... definition must not be null.`), returning them together with contract validation errors instead of throwing `NullReferenceException`.
+
+### 📝 Notes
+
+* **Dependency update**: requires `RA.Utilities.Yarp.Api.Contracts` 10.0.1.
 
 ## Version 10.0.1
 ![Date Badge](https://img.shields.io/badge/Publish-13%20December%202026-lightblue?logo=fastly&logoColor=white)

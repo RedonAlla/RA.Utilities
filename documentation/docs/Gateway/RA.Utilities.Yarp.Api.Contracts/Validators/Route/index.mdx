@@ -77,7 +77,7 @@ Validates a `RouteContract`. Constructor dependencies: `IAuthorizationPolicyProv
 | `RateLimiterPolicy` | At most **200** characters (`RouteConstants.RateLimiterPolicyMaxLength`); must pass `RateLimiterPolicyPropertyValidator` (registered policy or reserved `default`/`disable` not registered by the app). |
 | `OutputCachePolicy` | At most **200** characters (`RouteConstants.OutputCachePolicyMaxLength`); must pass `OutputCachePolicyPropertyValidator` (registered policy). |
 | `TimeoutPolicy` | At most **200** characters (`RouteConstants.TimeoutPolicyMaxLength`); must pass `TimeoutPolicyNamePropertyValidator` with the reserved name `disable`. |
-| `Timeout` | When set: `TotalMilliseconds` must be greater than `0`. |
+| `Timeout` | When set: `TotalMilliseconds` must be greater than `0`, and `TimeoutPolicy` must be null or empty. Setting both fails on `Timeout` with `Route '{RouteId}' cannot specify both Timeout and TimeoutPolicy.` |
 | `CorsPolicy` | At most **200** characters (`RouteConstants.CorsPolicyMaxLength`); must pass `CorsPolicyPropertyValidator` (registered policy, or reserved `default`/`disable` not registered by the app). |
 | `Transforms` | When not null: each dictionary entry must be non-empty, and every pair must have a non-whitespace key and a non-null value. Empty dictionaries fail with `Transforms cannot be empty.`; invalid pairs fail with `Transform entries require a name and a value.` Failures are reported on `Transforms[index]`. |
 | `Metadata` | When not null: keys must not be empty or whitespace, and values must not be `null`. Key uniqueness is not checked here. |

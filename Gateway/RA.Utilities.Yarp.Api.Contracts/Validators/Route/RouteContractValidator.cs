@@ -65,6 +65,11 @@ internal sealed class RouteContractValidator : AbstractValidator<RouteContract>
               $"The Timeout value '{x.Timeout}' is invalid for route '{x.RouteId}'. The Timeout must be greater than zero milliseconds.")
           .When(x => x.Timeout.HasValue);
 
+        RuleFor(x => x.Timeout)
+          .Must((route, _) => string.IsNullOrEmpty(route.TimeoutPolicy))
+          .WithMessage(x => $"Route '{x.RouteId}' cannot specify both Timeout and TimeoutPolicy.")
+          .When(x => x.Timeout.HasValue);
+
         RuleFor(x => x.CorsPolicy)
           .MaximumLength(RouteConstants.CorsPolicyMaxLength)
           .WithMessage($"CorsPolicy must be at most {RouteConstants.CorsPolicyMaxLength} characters long.")
