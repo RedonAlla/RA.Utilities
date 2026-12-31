@@ -8,6 +8,15 @@ Shared API contracts for the **RA.Utilities YARP** (Yet Another Reverse Proxy) g
 
 The `RA.Utilities.Yarp.Api.Contracts.Base` namespace ships strongly typed models for route matching (`RouteMatchBaseContract`, header and query parameter base/update contracts), destinations and metadata, session affinity and its cookie, health checks (aggregate, active, passive), the HTTP client and web proxy, and forwarder request settings. Properties are nullable unless marked `required`, so a payload can describe only what an update changes; matching modes reuse the `RA.Utilities.Yarp.Entities.Enums` types, and health check policies keep YARP's defaults.
 
+The remaining namespaces complete the administration API surface:
+
+- `RA.Utilities.Yarp.Api.Contracts.Cluster` — `ClusterContract`, `ClusterPatchContract`, and `ClusterMetadataContract`.
+- `RA.Utilities.Yarp.Api.Contracts.Route` — `RouteContract`, transform entries, and `RouteMetadataContract`.
+- `RA.Utilities.Yarp.Api.Contracts.Definitions` — YARP JSON configuration file contracts used for import and export.
+- `RA.Utilities.Yarp.Api.Contracts.Topology` — the read-only route-to-cluster-to-destination snapshot served to the UI.
+
+See the [Contracts documentation](https://redonalla.github.io/RA.Utilities/nuget-packages/Gateway/RA.Utilities.Yarp.Api.Contracts/Contracts/) for every contract, its properties, and its validation rules.
+
 Requires **.NET 10.0**, `RA.Utilities.Yarp.Entities`, `Yarp.ReverseProxy`, and `FluentValidation`.
 
 ## Validation

@@ -20,7 +20,8 @@ Validator fixes and coverage additions, plus validation documentation.
 
 ### 📚 Documentation
 
-* Added `AddContractsValidator()` reference covering the 17 registered validators, behavior, and required host services, plus the validator rule reference and contract validation rules.
+* Added `AddContractsValidator()` reference covering the 17 registered validators, behavior, and required host services, plus the validator rule reference.
+* Documented every contract in the Base, Cluster, Route, Definitions, and Topology namespaces, including updated validation rules.
 
 ### 📝 Notes
 

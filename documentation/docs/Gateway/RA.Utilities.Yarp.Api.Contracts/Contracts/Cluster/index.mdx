@@ -1,0 +1,35 @@
+---
+title: Cluster
+sidebar_position: 17
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.Api.Contracts.Cluster
+```
+
+# Cluster
+
+Aggregate contracts for YARP clusters: the full cluster definition, the partial update payload, and the value of a
+cluster metadata entry. The cluster's destinations and one-to-one policy blocks come from
+[`RA.Utilities.Yarp.Api.Contracts.Base`](../index.mdx).
+
+| Page | Description |
+|---|---|
+| [`ClusterContract`](./ClusterContract.md) | Full cluster definition: identifier, destinations, policy blocks, metadata, and validation rules. |
+| [`ClusterPatchContract`](./ClusterPatchContract.md) | Partial update payload for renaming a cluster or changing its load-balancing policy. |
+| [`ClusterMetadataContract`](./ClusterMetadataContract.md) | Value payload for a single cluster metadata entry. |
+
+## Validation
+
+`ClusterContract` and `ClusterPatchContract` are validated by `ClusterContractValidator` and
+`ClusterPatchContractValidator`, registered as scoped `IValidator<T>` by [`AddContractsValidator()`](../../Extensions/index.mdx).
+`ClusterContractValidator` queries `IYarpDataStore` to reject existing cluster IDs and requires the YARP policy
+services, so call `ValidateAsync`. `ClusterMetadataContract` has no package validator.
+
+See [Cluster validators](../../Validators/Cluster/index.mdx) for every rule and failure message.
+
+## Related
+
+- [Contracts overview](../index.mdx) — all contract groups.
+- [Base contracts](../index.mdx) — destinations and policy blocks used inside a cluster.
+- [`IClusterService`](../../../RA.Utilities.Yarp.UI.Services/Abstractions/Clusters/IClusterService.md) — UI service that consumes these contracts.

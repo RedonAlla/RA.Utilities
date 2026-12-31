@@ -121,7 +121,9 @@ parsing.
 
 ## Related
 
-- [`RA.Utilities.Yarp.Api.Contracts`](../../../RA.Utilities.Yarp.Api.Contracts/index.mdx) — the import/export contracts
-  and validators used here.
+- [`RA.Utilities.Yarp.Api.Contracts.Definitions`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/Definitions/index.mdx) —
+  the import/export contracts and the validation applied on import.
+- [Cluster validators](../../../RA.Utilities.Yarp.Api.Contracts/Validators/Cluster/index.mdx) and
+  [Route validators](../../../RA.Utilities.Yarp.Api.Contracts/Validators/Route/index.mdx) — rules applied to imported definitions.
 - [Troubleshooting & FAQ](../../troubleshooting.mdx) — import conflicts, validation paths, and JSON options.
 - [Definitions folder](./index.mdx) — all definition interfaces.

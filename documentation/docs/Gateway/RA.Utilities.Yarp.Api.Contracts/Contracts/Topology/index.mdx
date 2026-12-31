@@ -1,0 +1,37 @@
+---
+title: Topology
+sidebar_position: 20
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.Api.Contracts.Topology
+```
+
+# Topology
+
+Read-only contracts returned by
+[`ITopologyService.GetAsync`](../../../RA.Utilities.Yarp.UI.Services/Abstractions/Topology/ITopologyService.md): the
+route-to-cluster-to-destination graph used to render the configuration map. They carry only the identifiers, links,
+and addresses needed for that view.
+
+| Page | Description |
+|---|---|
+| [`TopologyContract`](./TopologyContract.md) | Root snapshot with ordered routes and clusters. |
+| [`TopologyRouteContract`](./TopologyRouteContract.md) | A route and the cluster it forwards to. |
+| [`TopologyClusterContract`](./TopologyClusterContract.md) | A cluster and its ordered destinations. |
+| [`TopologyDestinationContract`](./TopologyDestinationContract.md) | A destination's name and address. |
+
+## Behavior
+
+- **Read-only snapshot.** `TopologyService` projects the data store with `AsNoTracking()`; an empty store returns a
+  `TopologyContract` with empty `Routes` and `Clusters` arrays.
+- **Deterministic order.** `Routes` are ordered by `RouteId`, `Clusters` by `ClusterId`, and each cluster's
+  `Destinations` by `Name`.
+- **No validation.** The package defines no validators for the `Topology` namespace; the contracts are produced
+  server-side and not accepted as input. `TopologyDestinationContract` marks `Name` and `Address` with `required` for
+  serialization.
+
+## Related
+
+- [Contracts overview](../index.mdx) — all contract groups.
+- [`ITopologyService`](../../../RA.Utilities.Yarp.UI.Services/Abstractions/Topology/ITopologyService.md) — produces these contracts.

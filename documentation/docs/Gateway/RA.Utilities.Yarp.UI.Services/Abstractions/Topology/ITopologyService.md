@@ -50,7 +50,7 @@ foreach (TopologyClusterContract cluster in result.Value.Clusters)
 
 ## Related
 
-- [`RA.Utilities.Yarp.Api.Contracts.Topology`](../../../RA.Utilities.Yarp.Api.Contracts/index.mdx) — the returned
+- [`RA.Utilities.Yarp.Api.Contracts.Topology`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/Topology/index.mdx) — the returned
   contracts.
 - [Topology folder](./index.mdx) — the topology abstraction.
 - [Package overview](../../index.mdx) — getting started and failure handling.

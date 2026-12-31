@@ -4,25 +4,39 @@ sidebar_position: 1
 ---
 
 ```bash
-Namespace: RA.Utilities.Yarp.Api.Contracts.Base
+Namespaces: RA.Utilities.Yarp.Api.Contracts.Base, .Cluster, .Route, .Definitions, .Topology
 ```
 
 # Contracts
 
-This folder documents every contract in the `RA.Utilities.Yarp.Api.Contracts.Base` namespace. Each page covers one
-contract type: what it is used for, a properties table, and its validation rules.
+This folder documents every contract in `RA.Utilities.Yarp.Api.Contracts`. Each page covers one contract type: what it
+is used for, a properties table, and its validation rules.
 
-The package also defines request/response contracts in the `Cluster`, `Route`, `Definitions`, and `Topology` namespaces
-(the aggregate contracts and endpoints that compose these base contracts); those groups do not have individual doc pages
-yet.
+## Contract groups
 
-All contracts are plain, mutable C# classes. Every property is nullable unless marked `required`, so a payload can
-describe only the fields an update changes. The contracts carry **no validation attributes**; instead, the package ships
-[FluentValidation validators](../Validators/index.mdx) registered as `IValidator<T>` by `AddContractsValidator()`, and
-each page lists the rules those validators enforce. On the wire, `System.Text.Json` (.NET 8 and later) enforces
-`required` members by rejecting payloads that omit them.
+| Namespace | Folder | Contents |
+|---|---|---|
+| `RA.Utilities.Yarp.Api.Contracts.Base` | This page | Match criteria, destinations, session affinity, health checks, HTTP client, and forwarder settings. |
+| [`RA.Utilities.Yarp.Api.Contracts.Cluster`](./Cluster/index.mdx) | Cluster | Cluster aggregates and cluster metadata and patch payloads. |
+| [`RA.Utilities.Yarp.Api.Contracts.Route`](./Route/index.mdx) | Route | Route aggregate, transform entries, and route metadata payloads. |
+| [`RA.Utilities.Yarp.Api.Contracts.Definitions`](./Definitions/index.mdx) | Definitions | YARP JSON configuration file model for import and export. |
+| [`RA.Utilities.Yarp.Api.Contracts.Topology`](./Topology/index.mdx) | Topology | Read-only route-to-cluster-to-destination snapshot. |
 
-## Routes
+The base, metadata, and transform contracts are plain classes with settable properties (transform `Position` is
+`init`-only). The aggregate (`ClusterContract`, `ClusterPatchContract`, `RouteContract`), import, and topology contracts
+are sealed classes with `init`-only properties. Every property is nullable unless marked `required`, non-nullable by
+type (for example transform `Position`), or given a default, so a payload can describe only the fields an update
+changes.
+
+The contracts carry **no validation attributes**; instead, the package ships
+[FluentValidation validators](../Validators/index.mdx) registered as `IValidator<T>` by
+[`AddContractsValidator()`](../Extensions/ServiceCollectionExtensions.md), and each page lists the rules those
+validators enforce. On the wire, `System.Text.Json` (.NET 8 and later) enforces `required` members by rejecting
+payloads that omit them.
+
+## Base contracts
+
+### Routes
 
 | Page | Description |
 |---|---|
@@ -32,21 +46,21 @@ each page lists the rules those validators enforce. On the wire, `System.Text.Js
 | [`RouteQueryParameterBaseContract`](./RouteQueryParameterBaseContract.md) | A query parameter criterion, compared with `QueryParameterMatchMode`. |
 | [`RouteQueryParameterUpdateContract`](./RouteQueryParameterUpdateContract.md) | Replacement criteria for an existing query parameter criterion. |
 
-## Destinations
+### Destinations
 
 | Page | Description |
 |---|---|
 | [`DestinationBaseContract`](./DestinationBaseContract.md) | A single upstream endpoint inside a cluster. |
 | [`DestinationMetadataContract`](./DestinationMetadataContract.md) | The value of a destination metadata entry. |
 
-## Session affinity
+### Session affinity
 
 | Page | Description |
 |---|---|
 | [`SessionAffinityBaseContract`](./SessionAffinityBaseContract.md) | Sticky routing options that keep a client on the same destination. |
 | [`SessionAffinityCookieBaseContract`](./SessionAffinityCookieBaseContract.md) | Cookie settings used when the affinity policy is `Cookie`. |
 
-## Health checks
+### Health checks
 
 | Page | Description |
 |---|---|
@@ -54,7 +68,7 @@ each page lists the rules those validators enforce. On the wire, `System.Text.Js
 | [`ActiveHealthCheckBaseContract`](./ActiveHealthCheckBaseContract.md) | Out-of-band active probe settings. |
 | [`PassiveHealthCheckBaseContract`](./PassiveHealthCheckBaseContract.md) | Live-traffic passive probe settings. |
 
-## HTTP client and forwarder
+### HTTP client and forwarder
 
 | Page | Description |
 |---|---|
@@ -65,5 +79,6 @@ each page lists the rules those validators enforce. On the wire, `System.Text.Js
 ## Related
 
 - [Package overview](../index.mdx) — features and getting started.
+- [Extensions](../Extensions/ServiceCollectionExtensions.md) — `AddContractsValidator()` registration.
 - [Validators](../Validators/index.mdx) — the validators behind the validation rules on each page.
 - [Troubleshooting & FAQ](../troubleshooting.mdx) — common serialization and validation issues.

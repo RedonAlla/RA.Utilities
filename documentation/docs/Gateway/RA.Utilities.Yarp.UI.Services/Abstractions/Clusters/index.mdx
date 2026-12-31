@@ -32,19 +32,21 @@ the cluster graph and its metadata:
 ## Relationship to Contracts
 
 Requests and responses use the models from
-[`RA.Utilities.Yarp.Api.Contracts`](../../../RA.Utilities.Yarp.Api.Contracts/index.mdx):
+[`RA.Utilities.Yarp.Api.Contracts`](../../../RA.Utilities.Yarp.Api.Contracts/index.mdx). Aggregate and metadata payloads
+are documented in [Cluster contracts](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/Cluster/index.mdx); the base
+models are documented in [Base contracts](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/index.mdx).
 
 | Contract | Used by |
 |---|---|
-| `ClusterContract` | `IClusterService` |
-| `ClusterPatchContract` | `IClusterService.PatchAsync` |
-| `ClusterMetadataContract` | `IClusterMetadataService.UpdateAsync` |
-| `DestinationBaseContract` | `IDestinationService` |
-| `DestinationMetadataContract` | `IDestinationMetadataService.UpdateAsync` |
-| `SessionAffinityBaseContract` | `ISessionAffinityService` |
-| `HealthCheckBaseContract` | `IHealthCheckService` |
-| `HttpClientBaseContract` | `IHttpClientConfigService` |
-| `ForwarderRequestBaseContract` | `IHttpRequestConfigService` |
+| [`ClusterContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/Cluster/ClusterContract.md) | `IClusterService` |
+| [`ClusterPatchContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/Cluster/ClusterPatchContract.md) | `IClusterService.PatchAsync` |
+| [`ClusterMetadataContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/Cluster/ClusterMetadataContract.md) | `IClusterMetadataService.UpdateAsync` |
+| [`DestinationBaseContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/DestinationBaseContract.md) | `IDestinationService` |
+| [`DestinationMetadataContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/DestinationMetadataContract.md) | `IDestinationMetadataService.UpdateAsync` |
+| [`SessionAffinityBaseContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/SessionAffinityBaseContract.md) | `ISessionAffinityService` |
+| [`HealthCheckBaseContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/HealthCheckBaseContract.md) | `IHealthCheckService` |
+| [`HttpClientBaseContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/HttpClientBaseContract.md) | `IHttpClientConfigService` |
+| [`ForwarderRequestBaseContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/ForwarderRequestBaseContract.md) | `IHttpRequestConfigService` |
 
 ## Related
 

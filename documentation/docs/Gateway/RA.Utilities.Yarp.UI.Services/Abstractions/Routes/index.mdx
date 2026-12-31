@@ -27,15 +27,18 @@ A route matches incoming requests and sends them to a cluster. These interfaces 
 ## Relationship to Contracts
 
 Requests and responses use the models from
-[`RA.Utilities.Yarp.Api.Contracts`](../../../RA.Utilities.Yarp.Api.Contracts/index.mdx):
+[`RA.Utilities.Yarp.Api.Contracts`](../../../RA.Utilities.Yarp.Api.Contracts/index.mdx). The route aggregate and
+transform pages are documented in [Route contracts](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/Route/index.mdx);
+match, header, and query parameter criteria are documented in
+[Base contracts](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/index.mdx).
 
 | Contract | Used by |
 |---|---|
-| `RouteContract` | `IRouteService` |
-| `RouteHeaderBaseContract`, `RouteHeaderUpdateContract` | `IRouteMatchHeaderService` |
-| `RouteQueryParameterBaseContract`, `RouteQueryParameterUpdateContract` | `IRouteMatchQueryParameterService` |
-| `RouteMetadataContract` | `IRouteMetadataService.UpdateAsync` |
-| `RouteTransformContract`, `RouteTransformUpdateContract` | `IRouteTransformService` |
+| [`RouteContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/Route/RouteContract.md) | `IRouteService` |
+| [`RouteHeaderBaseContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/RouteHeaderBaseContract.md), [`RouteHeaderUpdateContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/RouteHeaderUpdateContract.md) | `IRouteMatchHeaderService` |
+| [`RouteQueryParameterBaseContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/RouteQueryParameterBaseContract.md), [`RouteQueryParameterUpdateContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/RouteQueryParameterUpdateContract.md) | `IRouteMatchQueryParameterService` |
+| [`RouteMetadataContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/Route/RouteMetadataContract.md) | `IRouteMetadataService.UpdateAsync` |
+| [`RouteTransformContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/Route/RouteTransformContract.md), [`RouteTransformUpdateContract`](../../../RA.Utilities.Yarp.Api.Contracts/Contracts/Route/RouteTransformUpdateContract.md) | `IRouteTransformService` |
 
 ## Related
 

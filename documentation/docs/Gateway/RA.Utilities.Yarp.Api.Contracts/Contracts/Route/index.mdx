@@ -1,0 +1,41 @@
+---
+title: Route
+sidebar_position: 18
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.Api.Contracts.Route
+```
+
+# Route
+
+Aggregate contracts for YARP routes: the full route definition, transform entries, and the value of a route metadata
+entry. Match criteria, headers, and query parameters come from the
+[`RA.Utilities.Yarp.Api.Contracts.Base`](../index.mdx) namespace.
+
+| Page | Description |
+|---|---|
+| [`RouteContract`](./RouteContract.md) | Full route definition: identifier, match criteria, policies, timeout, transforms, and metadata. |
+| [`RouteTransformContract`](./RouteTransformContract.md) | One transform dictionary entry, addressed by position and key. |
+| [`RouteTransformUpdateContract`](./RouteTransformUpdateContract.md) | New value for a single transform entry. |
+| [`RouteMetadataContract`](./RouteMetadataContract.md) | Value payload for a single route metadata entry. |
+
+## Validation
+
+`RouteContract` is validated by `RouteContractValidator`; transforms have `RouteTransformContractValidator`,
+`RouteTransformUpdateContractValidator`, and `RouteTransformsUpdateValidator`. All are registered as scoped
+`IValidator<T>` services by [`AddContractsValidator()`](../../Extensions/index.mdx). `RouteContractValidator` uses
+asynchronous rules for authorization and CORS policies, so call `ValidateAsync`. `RouteMetadataContract` has no package
+validator.
+
+`RouteContractValidator` needs `IAuthorizationPolicyProvider`, `ICorsPolicyProvider`, and the options monitors for
+request timeouts, rate limiting, and output caching; see the
+[Extensions reference](../../Extensions/ServiceCollectionExtensions.md#requirements).
+
+See [Route validators](../../Validators/Route/index.mdx) for every rule and failure message.
+
+## Related
+
+- [Contracts overview](../index.mdx) — all contract groups.
+- [Base contracts](../index.mdx) — `RouteMatchBaseContract`, headers, and query parameters.
+- [`IRouteService`](../../../RA.Utilities.Yarp.UI.Services/Abstractions/Routes/IRouteService.md) — UI service that consumes these contracts.

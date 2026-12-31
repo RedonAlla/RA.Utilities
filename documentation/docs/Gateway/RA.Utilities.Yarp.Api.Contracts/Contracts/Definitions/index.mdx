@@ -1,0 +1,49 @@
+---
+title: Definitions
+sidebar_position: 19
+---
+
+```bash
+Namespace: RA.Utilities.Yarp.Api.Contracts.Definitions
+```
+
+# Definitions
+
+Contracts that model a YARP JSON configuration file (`ReverseProxy` section) for import into, and export from, the UI
+data store. They share the base contracts and the aggregate `ClusterContract` and `RouteContract` models; identifiers
+live in dictionary keys rather than on the import entries.
+
+| Page | Description |
+|---|---|
+| [`ProxyConfigFileContract`](./ProxyConfigFileContract.md) | Root of a YARP JSON configuration file, wrapping the `ReverseProxy` section. |
+| [`ReverseProxySectionContract`](./ReverseProxySectionContract.md) | The `ReverseProxy` section: routes and clusters keyed by id. |
+| [`ClusterImportContract`](./ClusterImportContract.md) | A cluster entry, keyed by `ClusterId` in the `Clusters` map. |
+| [`RouteImportContract`](./RouteImportContract.md) | A route entry, keyed by `RouteId` in the `Routes` map. |
+| [`DestinationImportContract`](./DestinationImportContract.md) | A destination entry, keyed by destination name in a cluster's `Destinations` map. |
+| [`ImportResultContract`](./ImportResultContract.md) | The ids of the clusters and routes created by an import. |
+
+## Validation
+
+The `Definitions` namespace has **no validators of its own**. Validation happens when the UI services import the
+file through [`IConfigurationTransferService`](../../../RA.Utilities.Yarp.UI.Services/Abstractions/Definitions/IConfigurationTransferService.md):
+
+1. Map keys become `ClusterId`, `RouteId`, and destination `Name`; dictionary values become the corresponding
+   `ClusterContract`, `RouteContract`, and `DestinationBaseContract` instances.
+2. The resolved aggregate contracts are validated with the registered `IValidator<ClusterContract>` and
+   `IValidator<RouteContract>` from [`AddContractsValidator()`](../../Extensions/index.mdx). Errors are keyed as
+   `Clusters['<ClusterId>'].<path>` and `Routes['<RouteId>'].<path>`.
+3. All errors are returned together; nothing is saved unless the whole file is valid.
+
+Because the contracts carry no `required` members, settings that are required by the validators (such as a route's
+`Match`, a cluster's `Destinations`, or a destination's `Address`) are reported as validation errors rather than
+deserialization errors. Dictionary values must still be JSON objects: a `null` value for a route, cluster, or
+destination entry is not handled by the import.
+
+See [Cluster validators](../../Validators/Cluster/index.mdx) and [Route validators](../../Validators/Route/index.mdx)
+for the rules applied to imported definitions.
+
+## Related
+
+- [Contracts overview](../index.mdx) — all contract groups.
+- [`IConfigurationTransferService`](../../../RA.Utilities.Yarp.UI.Services/Abstractions/Definitions/IConfigurationTransferService.md) — import and export behavior.
+- [Cluster contracts](../Cluster/index.mdx) and [Route contracts](../Route/index.mdx) — the aggregates that validate imported definitions.

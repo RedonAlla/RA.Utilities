@@ -22,20 +22,26 @@ Shared **API contracts for the RA.Utilities
 models exchanged through the gateway administration API, so the gateway and its clients compile against one strongly
 typed contract instead of duplicating DTOs.
 
-The initial surface covers the leaves of the YARP configuration graph — route matching, destinations, session
-affinity, health checks, the HTTP client, and forwarder request settings — in the
-`RA.Utilities.Yarp.Api.Contracts.Base` namespace.
+The package is organized by configuration layer:
+
+- **`Base`** — the leaves of the YARP configuration graph: route matching, destinations, session affinity, health
+  checks, the HTTP client, and forwarder request settings.
+- **`Cluster` and `Route`** — the cluster and route aggregates plus their metadata and patch payloads.
+- **`Definitions`** — the YARP JSON configuration file model used for import and export.
+- **`Topology`** — the read-only route-to-cluster-to-destination snapshot served to the UI.
 
 ## ✨ Key Features
 
-- **Merge-friendly models** — every property is nullable except the members marked `required`, so a payload can carry
-  only the fields an update changes.
+- **Merge-friendly models** — every property is nullable unless marked `required`, non-nullable by type, or given a
+  default, so a payload can carry only the fields an update changes.
 - **Typed matching** — headers and query parameters reuse `HeaderMatchMode` and `QueryParameterMatchMode` from
   [`RA.Utilities.Yarp.Entities.Enums`](../RA.Utilities.Yarp.Entities/Enums/index.mdx).
 - **YARP defaults preserved** — health check policies are initialized from YARP's well-known
   `HealthCheckConstants`, so omitting them keeps the YARP runtime defaults.
 - **Base and update variants** — update contracts carry only the replacement criteria, leaving the existing entry's
   identity untouched.
+- **Import/export and topology models** — YARP JSON configuration files deserialize directly into `Definitions`
+  contracts, and the UI graph deserializes from `Topology` contracts.
 - **Built-in validation** — FluentValidation validators cover identifiers, policies, durations, encodings, route
   patterns, metadata entries, and duplicate names; register them with
   [`AddContractsValidator()`](./Extensions/ServiceCollectionExtensions.md).
@@ -73,10 +79,18 @@ Requires **.NET 10.0**. The package depends on `RA.Utilities.Yarp.Entities` (for
 
 ## 🧠 Contract Reference
 
-Every contract in the `Base` namespace also has its own page with a properties table and validation rules in
-[Contracts](./Contracts/index.mdx).
+Every contract in the package has its own page with a properties table and validation rules in
+[Contracts](./Contracts/index.mdx), grouped by namespace.
 
-### Routes
+| Group | Namespace | Contracts |
+|---|---|---|
+| [Base](./Contracts/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Base` | Match criteria, destinations, session affinity, health checks, HTTP client, forwarder request. |
+| [Cluster](./Contracts/Cluster/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Cluster` | `ClusterContract`, `ClusterPatchContract`, `ClusterMetadataContract`. |
+| [Route](./Contracts/Route/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Route` | `RouteContract`, `RouteTransformContract`, `RouteTransformUpdateContract`, `RouteMetadataContract`. |
+| [Definitions](./Contracts/Definitions/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Definitions` | YARP JSON configuration file contracts for import and export. |
+| [Topology](./Contracts/Topology/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Topology` | `TopologyContract`, `TopologyRouteContract`, `TopologyClusterContract`, `TopologyDestinationContract`. |
+
+### Base contracts — Routes
 
 | Contract | Properties |
 |---|---|
@@ -91,14 +105,14 @@ parameters. `Values` is ignored by `HeaderMatchMode.Exists`, `HeaderMatchMode.No
 `QueryParameterMatchMode.Exists`. The `*UpdateContract` types omit `Name`: they describe only the replacement criteria
 of an already-identified entry.
 
-### Destinations
+### Base contracts — Destinations
 
 | Contract | Properties |
 |---|---|
 | [`DestinationBaseContract`](./Contracts/DestinationBaseContract.md) | `Name` (required), `Address` (required), `Health`, `Host`, `Metadata` |
 | [`DestinationMetadataContract`](./Contracts/DestinationMetadataContract.md) | `Value` (required) |
 
-### Session affinity
+### Base contracts — Session affinity
 
 | Contract | Properties |
 |---|---|
@@ -107,7 +121,7 @@ of an already-identified entry.
 
 `SecurePolicy` defaults to `CookieSecurePolicy.None` and `SameSite` to `SameSiteMode.Unspecified`.
 
-### Health checks
+### Base contracts — Health checks
 
 | Contract | Properties |
 |---|---|
@@ -118,7 +132,7 @@ of an already-identified entry.
 `HealthCheckBaseContract.AvailableDestinationsPolicy` defaults to `HealthyOrPanic`, and
 `ActiveHealthCheckBaseContract.Policy` defaults to `ConsecutiveFailures` — the same values YARP uses.
 
-### HTTP client and forwarder
+### Base contracts — HTTP client and forwarder
 
 | Contract | Properties |
 |---|---|
