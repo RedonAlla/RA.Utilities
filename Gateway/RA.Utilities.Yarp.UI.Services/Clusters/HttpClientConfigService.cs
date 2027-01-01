@@ -19,7 +19,7 @@ internal sealed class HttpClientConfigService(IYarpDataStore store) : IHttpClien
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster is null)
-            return Result<HttpClientBaseContract>.Fail(Error.NotFound());
+            return Result<HttpClientBaseContract>.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
 
         if (cluster.HttpClient is not null)
             return Result<HttpClientBaseContract>.Fail(
@@ -39,7 +39,7 @@ internal sealed class HttpClientConfigService(IYarpDataStore store) : IHttpClien
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster?.HttpClient is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"HTTP client configuration for cluster '{clusterId}' was not found."));
 
         await store.HttpClients
             .Where(httpClient => httpClient.ClusterId == cluster.Id)
@@ -56,7 +56,7 @@ internal sealed class HttpClientConfigService(IYarpDataStore store) : IHttpClien
                 .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         return cluster?.HttpClient is null
-            ? Result<HttpClientBaseContract>.Fail(Error.NotFound())
+            ? Result<HttpClientBaseContract>.Fail(Error.NotFound($"HTTP client configuration for cluster '{clusterId}' was not found."))
             : Result<HttpClientBaseContract>.Success(
                 HttpClientMappings.ToContract(cluster.HttpClient));
     }
@@ -69,7 +69,7 @@ internal sealed class HttpClientConfigService(IYarpDataStore store) : IHttpClien
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster?.HttpClient is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"HTTP client configuration for cluster '{clusterId}' was not found."));
 
         HttpClientMappings.ToEntity(request, cluster.HttpClient);
         await store.SaveChangesAsync(cancellationToken);

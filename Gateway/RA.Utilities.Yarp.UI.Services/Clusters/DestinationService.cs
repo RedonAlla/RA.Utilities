@@ -20,7 +20,7 @@ internal sealed class DestinationService(IYarpDataStore store) : IDestinationSer
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster is null)
-            return Result<string>.Fail(Error.NotFound());
+            return Result<string>.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
 
         bool exists = cluster.Destinations.Any(destination => destination.Name == request.Name);
 
@@ -42,13 +42,15 @@ internal sealed class DestinationService(IYarpDataStore store) : IDestinationSer
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
 
         int deleted = await store.Destinations
             .Where(d => d.ClusterId == cluster.Id && d.Name == destinationName)
             .ExecuteDeleteAsync(cancellationToken);
 
-        return deleted == 0 ? Result.Fail(Error.NotFound()) : Result.Success();
+        return deleted == 0
+            ? Result.Fail(Error.NotFound($"Destination '{destinationName}' was not found for cluster '{clusterId}'."))
+            : Result.Success();
     }
 
     public async Task<Result<DestinationBaseContract>> GetAsync(string clusterId, string destinationName, CancellationToken cancellationToken)
@@ -60,7 +62,7 @@ internal sealed class DestinationService(IYarpDataStore store) : IDestinationSer
             .FirstOrDefaultAsync(destination => destination.Name == destinationName, cancellationToken);
 
         return destination is null
-            ? Result<DestinationBaseContract>.Fail(Error.NotFound())
+            ? Result<DestinationBaseContract>.Fail(Error.NotFound($"Destination '{destinationName}' was not found for cluster '{clusterId}'."))
             : Result<DestinationBaseContract>.Success(DestinationMappings.ToContract(destination));
     }
 
@@ -78,13 +80,13 @@ internal sealed class DestinationService(IYarpDataStore store) : IDestinationSer
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
 
         DestinationEntity? destination =
             cluster.Destinations.FirstOrDefault(destination => destination.Name == destinationName);
 
         if (destination is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Destination '{destinationName}' was not found for cluster '{clusterId}'."));
 
         bool exists =
             cluster.Destinations.Any(other => other.Id != destination.Id && other.Name == request.Name);

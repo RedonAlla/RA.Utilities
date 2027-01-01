@@ -45,7 +45,7 @@ internal sealed class RouteService(IYarpDataStore store) : IRouteService
             .ExecuteDeleteAsync(cancellationToken);
 
         return deleted == 0
-            ? Result.Fail(Error.NotFound())
+            ? Result.Fail(Error.NotFound($"Route '{routeId}' was not found."))
             : Result.Success();
     }
 
@@ -65,7 +65,7 @@ internal sealed class RouteService(IYarpDataStore store) : IRouteService
             .SingleOrDefaultAsync(r => r.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result<RouteContract>.Fail(Error.NotFound());
+            return Result<RouteContract>.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         string? clusterId = route.ClusterId is { } clusterEntityId
             ? await store.Clusters
@@ -125,7 +125,7 @@ internal sealed class RouteService(IYarpDataStore store) : IRouteService
             .SingleOrDefaultAsync(r => r.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         Guid? clusterEntityId = await RouteClusterResolver.ResolveAsync(store, request.ClusterId, cancellationToken);
 

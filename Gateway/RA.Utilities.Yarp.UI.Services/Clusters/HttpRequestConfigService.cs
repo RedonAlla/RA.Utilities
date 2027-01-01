@@ -18,7 +18,7 @@ internal sealed class HttpRequestConfigService(IYarpDataStore store) : IHttpRequ
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster is null)
-            return Result<ForwarderRequestBaseContract>.Fail(Error.NotFound());
+            return Result<ForwarderRequestBaseContract>.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
 
         if (cluster.HttpRequest is not null)
             return Result<ForwarderRequestBaseContract>.Fail(
@@ -37,7 +37,7 @@ internal sealed class HttpRequestConfigService(IYarpDataStore store) : IHttpRequ
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster?.HttpRequest is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"HTTP request configuration for cluster '{clusterId}' was not found."));
 
         store.ForwarderRequests.Remove(cluster.HttpRequest);
         await store.SaveChangesAsync(cancellationToken);
@@ -52,7 +52,7 @@ internal sealed class HttpRequestConfigService(IYarpDataStore store) : IHttpRequ
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         return cluster?.HttpRequest is null
-            ? Result<ForwarderRequestBaseContract>.Fail(Error.NotFound())
+            ? Result<ForwarderRequestBaseContract>.Fail(Error.NotFound($"HTTP request configuration for cluster '{clusterId}' was not found."))
             : Result<ForwarderRequestBaseContract>.Success(
                 HttpRequestMappings.ToContract(cluster.HttpRequest));
     }
@@ -64,7 +64,7 @@ internal sealed class HttpRequestConfigService(IYarpDataStore store) : IHttpRequ
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster?.HttpRequest is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"HTTP request configuration for cluster '{clusterId}' was not found."));
 
         HttpRequestMappings.ToEntity(request, cluster.HttpRequest);
         await store.SaveChangesAsync(cancellationToken);

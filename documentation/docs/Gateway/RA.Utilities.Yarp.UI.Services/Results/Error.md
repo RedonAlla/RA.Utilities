@@ -16,14 +16,14 @@ Describes why an operation failed. Services return errors through
 | Property | Type | Description |
 |---|---|---|
 | `Kind` | [`ErrorKind`](./ErrorKind.md) | The error category. |
-| `Message` | `string?` | A human-readable message. `null` for plain `NotFound` errors. |
+| `Message` | `string?` | A human-readable message. Always set on `NotFound`, `Conflict`, and `Invalid` errors returned by the services. |
 | `Errors` | `IDictionary<string, string[]>?` | Field-level validation messages, keyed by field or path. |
 
 ## Factory Methods
 
 | Method | `Kind` | `Message` | `Errors` |
 |---|---|---|---|
-| `Error.NotFound()` | `NotFound` | `null` | `null` |
+| `Error.NotFound(string message)` | `NotFound` | The supplied message | `null` |
 | `Error.Conflict(string message)` | `Conflict` | The supplied message | `null` |
 | `Error.Validation(IDictionary<string, string[]> errors)` | `Validation` | `null` | The supplied dictionary |
 | `Error.Invalid(string message)` | `Invalid` | The supplied message | `null` |
@@ -31,7 +31,7 @@ Describes why an operation failed. Services return errors through
 ```csharp showLineNumbers
 using RA.Utilities.Yarp.UI.Services;
 
-Error notFound = Error.NotFound();
+Error notFound = Error.NotFound("Route 'orders-api' was not found.");
 
 Error conflict = Error.Conflict("Cluster 'orders-cluster' already exists.");
 
@@ -82,7 +82,7 @@ if (!result.Succeeded)
 ## Notes
 
 - `Error` is a sealed record, so two errors with the same values compare equal.
-- `Error.NotFound()` carries no message by design; the caller knows which resource it asked for.
+- `Error.NotFound(message)` requires a message. The services include the missing resource, for example `Cluster 'orders-cluster' was not found.` or `Route 'orders-api' has no transforms.`
 - For `Validation`, the message itself is `null`; use the `Errors` dictionary.
 
 ## Related

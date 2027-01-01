@@ -19,7 +19,7 @@ internal sealed class SessionAffinityService(IYarpDataStore store) : ISessionAff
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster is null)
-            return Result<SessionAffinityBaseContract>.Fail(Error.NotFound());
+            return Result<SessionAffinityBaseContract>.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
 
         if (cluster.SessionAffinity is not null)
             return Result<SessionAffinityBaseContract>.Fail(
@@ -39,7 +39,7 @@ internal sealed class SessionAffinityService(IYarpDataStore store) : ISessionAff
                 .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster?.SessionAffinity is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Session affinity for cluster '{clusterId}' was not found."));
 
         await store.SessionAffinity
             .Where(s => s.ClusterId == cluster.Id)
@@ -56,7 +56,7 @@ internal sealed class SessionAffinityService(IYarpDataStore store) : ISessionAff
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         return cluster?.SessionAffinity is null
-            ? Result<SessionAffinityBaseContract>.Fail(Error.NotFound())
+            ? Result<SessionAffinityBaseContract>.Fail(Error.NotFound($"Session affinity for cluster '{clusterId}' was not found."))
             : Result<SessionAffinityBaseContract>.Success(
                 SessionAffinityMappings.ToContract(cluster.SessionAffinity));
     }
@@ -69,7 +69,7 @@ internal sealed class SessionAffinityService(IYarpDataStore store) : ISessionAff
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster?.SessionAffinity is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Session affinity for cluster '{clusterId}' was not found."));
 
         SessionAffinityMappings.ToEntity(request, cluster.SessionAffinity);
         await store.SaveChangesAsync(cancellationToken);

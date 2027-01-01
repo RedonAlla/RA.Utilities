@@ -42,8 +42,9 @@ public sealed record Error(
     /// <summary>
     /// Creates a not-found error.
     /// </summary>
+    /// <param name="message">A human-readable error message.</param>
     /// <returns>An error with <see cref="ErrorKind.NotFound"/>.</returns>
-    public static Error NotFound() => new(ErrorKind.NotFound);
+    public static Error NotFound(string message) => new(ErrorKind.NotFound, message);
 
     /// <summary>
     /// Creates a conflict error.

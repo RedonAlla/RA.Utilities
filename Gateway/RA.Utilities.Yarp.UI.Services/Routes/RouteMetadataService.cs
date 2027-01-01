@@ -19,8 +19,11 @@ internal sealed class RouteMetadataService(IYarpDataStore store) : IRouteMetadat
             .Include(route => route.Metadata)
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
-        if (route is null || route.Metadata.Count == 0)
-            return Result.Fail(Error.NotFound());
+        if (route is null)
+            return Result.Fail(Error.NotFound($"Route '{routeId}' was not found."));
+
+        if (route.Metadata.Count == 0)
+            return Result.Fail(Error.NotFound($"Route '{routeId}' has no metadata."));
 
         route.Metadata.Clear();
         await store.SaveChangesAsync(cancellationToken);
@@ -35,12 +38,12 @@ internal sealed class RouteMetadataService(IYarpDataStore store) : IRouteMetadat
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         RouteMetadataEntity? entry = route.Metadata.FirstOrDefault(entry => entry.Key == key);
 
         if (entry is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Metadata key '{key}' was not found for route '{routeId}'."));
 
         route.Metadata.Remove(entry);
         await store.SaveChangesAsync(cancellationToken);
@@ -54,8 +57,11 @@ internal sealed class RouteMetadataService(IYarpDataStore store) : IRouteMetadat
             .Include(route => route.Metadata)
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
-        if (route is null || route.Metadata.Count == 0)
-            return Result<Dictionary<string, string>>.Fail(Error.NotFound());
+        if (route is null)
+            return Result<Dictionary<string, string>>.Fail(Error.NotFound($"Route '{routeId}' was not found."));
+
+        if (route.Metadata.Count == 0)
+            return Result<Dictionary<string, string>>.Fail(Error.NotFound($"Route '{routeId}' has no metadata."));
 
         return Result<Dictionary<string, string>>.Success(
             RouteMetadataMappings.ToContract(route.Metadata));
@@ -68,7 +74,7 @@ internal sealed class RouteMetadataService(IYarpDataStore store) : IRouteMetadat
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result<Dictionary<string, string>>.Fail(Error.NotFound());
+            return Result<Dictionary<string, string>>.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         RouteMetadataMappings.Merge(route, metadata);
         await store.SaveChangesAsync(cancellationToken);
@@ -83,8 +89,11 @@ internal sealed class RouteMetadataService(IYarpDataStore store) : IRouteMetadat
             .Include(route => route.Metadata)
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
-        if (route is null || route.Metadata.Count == 0)
-            return Result.Fail(Error.NotFound());
+        if (route is null)
+            return Result.Fail(Error.NotFound($"Route '{routeId}' was not found."));
+
+        if (route.Metadata.Count == 0)
+            return Result.Fail(Error.NotFound($"Route '{routeId}' has no metadata."));
 
         RouteMetadataMappings.ToEntity(metadata, route);
         await store.SaveChangesAsync(cancellationToken);
@@ -99,12 +108,14 @@ internal sealed class RouteMetadataService(IYarpDataStore store) : IRouteMetadat
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         int updated = await store.RouteMetadata
             .Where(m => m.RouteId == route.Id && m.Key == key)
             .ExecuteUpdateAsync(p => p.SetProperty(p => p.Value, p => request.Value), cancellationToken);
 
-        return updated == 0 ? Result.Fail(Error.NotFound()) : Result.Success();
+        return updated == 0
+            ? Result.Fail(Error.NotFound($"Metadata key '{key}' was not found for route '{routeId}'."))
+            : Result.Success();
     }
 }

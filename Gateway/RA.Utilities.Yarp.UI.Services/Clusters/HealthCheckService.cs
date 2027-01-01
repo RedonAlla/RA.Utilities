@@ -19,7 +19,7 @@ internal sealed class HealthCheckService(IYarpDataStore store) : IHealthCheckSer
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster is null)
-            return Result<HealthCheckBaseContract>.Fail(Error.NotFound());
+            return Result<HealthCheckBaseContract>.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
 
         if (cluster.HealthCheck is not null)
             return Result<HealthCheckBaseContract>.Fail(
@@ -37,14 +37,14 @@ internal sealed class HealthCheckService(IYarpDataStore store) : IHealthCheckSer
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
 
         int deleted = await store.HealthChecks
             .Where(h => h.ClusterId == cluster.Id)
             .ExecuteDeleteAsync(cancellationToken);
 
         return deleted == 0
-            ? Result.Fail(Error.NotFound())
+            ? Result.Fail(Error.NotFound($"Cluster '{clusterId}' has no health check."))
             : Result.Success();
     }
 
@@ -58,7 +58,7 @@ internal sealed class HealthCheckService(IYarpDataStore store) : IHealthCheckSer
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         return cluster?.HealthCheck is null
-            ? Result<HealthCheckBaseContract>.Fail(Error.NotFound())
+            ? Result<HealthCheckBaseContract>.Fail(Error.NotFound($"Health check for cluster '{clusterId}' was not found."))
             : Result<HealthCheckBaseContract>.Success(HealthCheckMappings.ToContract(cluster.HealthCheck));
     }
 
@@ -72,7 +72,7 @@ internal sealed class HealthCheckService(IYarpDataStore store) : IHealthCheckSer
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster?.HealthCheck is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Health check for cluster '{clusterId}' was not found."));
 
         HealthCheckMappings.ToEntity(request, cluster.HealthCheck);
         await store.SaveChangesAsync(cancellationToken);

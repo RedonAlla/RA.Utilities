@@ -19,7 +19,7 @@ internal sealed class RouteTransformService(IYarpDataStore store) : IRouteTransf
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result<RouteTransformContract>.Fail(Error.NotFound());
+            return Result<RouteTransformContract>.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         bool exists = route.Transforms.Any(transform =>
             transform.Position == request.Position && string.Equals(transform.Key, request.Key, StringComparison.Ordinal));
@@ -50,8 +50,11 @@ internal sealed class RouteTransformService(IYarpDataStore store) : IRouteTransf
             .Include(route => route.Transforms)
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
-        if (route is null || route.Transforms.Count == 0)
-            return Result.Fail(Error.NotFound());
+        if (route is null)
+            return Result.Fail(Error.NotFound($"Route '{routeId}' was not found."));
+
+        if (route.Transforms.Count == 0)
+            return Result.Fail(Error.NotFound($"Route '{routeId}' has no transforms."));
 
         route.Transforms.Clear();
         await store.SaveChangesAsync(cancellationToken);
@@ -69,12 +72,12 @@ internal sealed class RouteTransformService(IYarpDataStore store) : IRouteTransf
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         RouteTransformEntity? entry = GetRouteTransformEntity(route.Transforms, position, key);
 
         if (entry is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Transform at position {position} with key '{key}' was not found for route '{routeId}'."));
 
         route.Transforms.Remove(entry);
         await store.SaveChangesAsync(cancellationToken);
@@ -89,12 +92,12 @@ internal sealed class RouteTransformService(IYarpDataStore store) : IRouteTransf
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result<RouteTransformContract>.Fail(Error.NotFound());
+            return Result<RouteTransformContract>.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         RouteTransformEntity? entry = GetRouteTransformEntity(route.Transforms, position, key);
 
         if (entry is null)
-            return Result<RouteTransformContract>.Fail(Error.NotFound());
+            return Result<RouteTransformContract>.Fail(Error.NotFound($"Transform at position {position} with key '{key}' was not found for route '{routeId}'."));
 
         return Result<RouteTransformContract>.Success(new RouteTransformContract
         {
@@ -110,8 +113,11 @@ internal sealed class RouteTransformService(IYarpDataStore store) : IRouteTransf
             .Include(route => route.Transforms)
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
-        if (route is null || route.Transforms.Count == 0)
-            return Result<IReadOnlyList<RouteTransformContract>>.Fail(Error.NotFound());
+        if (route is null)
+            return Result<IReadOnlyList<RouteTransformContract>>.Fail(Error.NotFound($"Route '{routeId}' was not found."));
+
+        if (route.Transforms.Count == 0)
+            return Result<IReadOnlyList<RouteTransformContract>>.Fail(Error.NotFound($"Route '{routeId}' has no transforms."));
 
         RouteTransformContract[] transforms = [.. route.Transforms
             .OrderBy(transform => transform.Position)
@@ -132,8 +138,11 @@ internal sealed class RouteTransformService(IYarpDataStore store) : IRouteTransf
             .Include(route => route.Transforms)
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
-        if (route is null || route.Transforms.Count == 0)
-            return Result.Fail(Error.NotFound());
+        if (route is null)
+            return Result.Fail(Error.NotFound($"Route '{routeId}' was not found."));
+
+        if (route.Transforms.Count == 0)
+            return Result.Fail(Error.NotFound($"Route '{routeId}' has no transforms."));
 
         route.Transforms.Clear();
 
@@ -156,12 +165,12 @@ internal sealed class RouteTransformService(IYarpDataStore store) : IRouteTransf
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         RouteTransformEntity? entry = GetRouteTransformEntity(route.Transforms, position, key);
 
         if (entry is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Transform at position {position} with key '{key}' was not found for route '{routeId}'."));
 
         entry.Value = request.Value;
         await store.SaveChangesAsync(cancellationToken);

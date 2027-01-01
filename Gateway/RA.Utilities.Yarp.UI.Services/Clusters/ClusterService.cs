@@ -31,7 +31,7 @@ internal sealed class ClusterService(IYarpDataStore store) : IClusterService
             .ExecuteDeleteAsync(cancellationToken);
 
         return deleted == 0
-            ? Result.Fail(Error.NotFound())
+            ? Result.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."))
             : Result.Success();
     }
 
@@ -54,7 +54,7 @@ internal sealed class ClusterService(IYarpDataStore store) : IClusterService
             .SingleOrDefaultAsync(c => c.ClusterId == clusterId, cancellationToken);
 
         return cluster is null
-            ? Result<ClusterContract>.Fail(Error.NotFound())
+            ? Result<ClusterContract>.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."))
             : Result<ClusterContract>.Success(ClusterMappings.ToContract(cluster));
     }
 
@@ -90,7 +90,7 @@ internal sealed class ClusterService(IYarpDataStore store) : IClusterService
             .SingleOrDefaultAsync(c => c.ClusterId == clusterId, cancellationToken);
 
         if (cluster is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
 
         bool isRename = !string.Equals(request.ClusterId, clusterId, StringComparison.Ordinal);
         bool exists = await ClusterExistsAsync(request.ClusterId, cancellationToken);
@@ -134,7 +134,7 @@ internal sealed class ClusterService(IYarpDataStore store) : IClusterService
             .SingleOrDefaultAsync(c => c.ClusterId == clusterId, cancellationToken);
 
         if (cluster is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
 
         store.Clusters.Update(ClusterMappings.ToEntity(request, cluster));
         await store.SaveChangesAsync(cancellationToken);

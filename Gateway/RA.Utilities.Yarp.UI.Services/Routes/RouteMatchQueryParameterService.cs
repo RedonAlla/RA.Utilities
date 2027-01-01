@@ -20,7 +20,7 @@ internal sealed class RouteMatchQueryParameterService(IYarpDataStore store) : IR
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result<RouteQueryParameterBaseContract>.Fail(Error.NotFound());
+            return Result<RouteQueryParameterBaseContract>.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         if (route.Match.QueryParameters.Any(parameter =>
             string.Equals(parameter.Name, request.Name, StringComparison.OrdinalIgnoreCase)))
@@ -58,13 +58,13 @@ internal sealed class RouteMatchQueryParameterService(IYarpDataStore store) : IR
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         RouteQueryParameterEntity? parameter = route.Match.QueryParameters.FirstOrDefault(parameter =>
             string.Equals(parameter.Name, name, StringComparison.OrdinalIgnoreCase));
 
         if (parameter is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Query parameter match '{name}' was not found for route '{routeId}'."));
 
         route.Match.QueryParameters.Remove(parameter);
         await store.SaveChangesAsync(cancellationToken);
@@ -79,13 +79,13 @@ internal sealed class RouteMatchQueryParameterService(IYarpDataStore store) : IR
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result<RouteQueryParameterBaseContract>.Fail(Error.NotFound());
+            return Result<RouteQueryParameterBaseContract>.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         RouteQueryParameterEntity? parameter = route.Match.QueryParameters.FirstOrDefault(parameter =>
             string.Equals(parameter.Name, name, StringComparison.OrdinalIgnoreCase));
 
         if (parameter is null)
-            return Result<RouteQueryParameterBaseContract>.Fail(Error.NotFound());
+            return Result<RouteQueryParameterBaseContract>.Fail(Error.NotFound($"Query parameter match '{name}' was not found for route '{routeId}'."));
 
         return Result<RouteQueryParameterBaseContract>.Success(new RouteQueryParameterBaseContract
         {
@@ -103,13 +103,13 @@ internal sealed class RouteMatchQueryParameterService(IYarpDataStore store) : IR
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         RouteQueryParameterEntity? parameter = route.Match.QueryParameters.FirstOrDefault(parameter =>
             string.Equals(parameter.Name, name, StringComparison.OrdinalIgnoreCase));
 
         if (parameter is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Query parameter match '{name}' was not found for route '{routeId}'."));
 
         parameter.Values = request.Values?.ToList();
         parameter.Mode = request.Mode ?? QueryParameterMatchMode.Exact;

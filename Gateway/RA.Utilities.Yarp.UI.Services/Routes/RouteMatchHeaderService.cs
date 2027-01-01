@@ -20,7 +20,7 @@ internal sealed class RouteMatchHeaderService(IYarpDataStore store) : IRouteMatc
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result<RouteHeaderBaseContract>.Fail(Error.NotFound());
+            return Result<RouteHeaderBaseContract>.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         if (route.Match.Headers.Any(header =>
             string.Equals(header.Name, request.Name, StringComparison.OrdinalIgnoreCase)))
@@ -57,8 +57,11 @@ internal sealed class RouteMatchHeaderService(IYarpDataStore store) : IRouteMatc
             .Include(route => route.Match.Headers)
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
-        if (route is null || route.Match.Headers.Count == 0)
-            return Result.Fail(Error.NotFound());
+        if (route is null)
+            return Result.Fail(Error.NotFound($"Route '{routeId}' was not found."));
+
+        if (route.Match.Headers.Count == 0)
+            return Result.Fail(Error.NotFound($"Route '{routeId}' has no header matches."));
 
         route.Match.Headers.Clear();
         await store.SaveChangesAsync(cancellationToken);
@@ -73,13 +76,13 @@ internal sealed class RouteMatchHeaderService(IYarpDataStore store) : IRouteMatc
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         RouteHeaderEntity? header = route.Match.Headers.FirstOrDefault(header =>
             string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase));
 
         if (header is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Header match '{name}' was not found for route '{routeId}'."));
 
         route.Match.Headers.Remove(header);
         await store.SaveChangesAsync(cancellationToken);
@@ -94,13 +97,13 @@ internal sealed class RouteMatchHeaderService(IYarpDataStore store) : IRouteMatc
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result<RouteHeaderBaseContract>.Fail(Error.NotFound());
+            return Result<RouteHeaderBaseContract>.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         RouteHeaderEntity? header = route.Match.Headers.FirstOrDefault(header =>
             string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase));
 
         if (header is null)
-            return Result<RouteHeaderBaseContract>.Fail(Error.NotFound());
+            return Result<RouteHeaderBaseContract>.Fail(Error.NotFound($"Header match '{name}' was not found for route '{routeId}'."));
 
         return Result<RouteHeaderBaseContract>.Success(new RouteHeaderBaseContract
         {
@@ -117,8 +120,11 @@ internal sealed class RouteMatchHeaderService(IYarpDataStore store) : IRouteMatc
             .Include(route => route.Match.Headers)
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
-        if (route is null || route.Match.Headers.Count == 0)
-            return Result<IReadOnlyList<RouteHeaderBaseContract>>.Fail(Error.NotFound());
+        if (route is null)
+            return Result<IReadOnlyList<RouteHeaderBaseContract>>.Fail(Error.NotFound($"Route '{routeId}' was not found."));
+
+        if (route.Match.Headers.Count == 0)
+            return Result<IReadOnlyList<RouteHeaderBaseContract>>.Fail(Error.NotFound($"Route '{routeId}' has no header matches."));
 
         RouteHeaderBaseContract[] headers = [.. route.Match.Headers
             .OrderBy(header => header.Name, StringComparer.Ordinal)
@@ -139,8 +145,11 @@ internal sealed class RouteMatchHeaderService(IYarpDataStore store) : IRouteMatc
             .Include(route => route.Match.Headers)
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
-        if (route is null || route.Match.Headers.Count == 0)
-            return Result.Fail(Error.NotFound());
+        if (route is null)
+            return Result.Fail(Error.NotFound($"Route '{routeId}' was not found."));
+
+        if (route.Match.Headers.Count == 0)
+            return Result.Fail(Error.NotFound($"Route '{routeId}' has no header matches."));
 
         if (headers
             .GroupBy(header => header.Name, StringComparer.OrdinalIgnoreCase)
@@ -174,13 +183,13 @@ internal sealed class RouteMatchHeaderService(IYarpDataStore store) : IRouteMatc
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);
 
         if (route is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Route '{routeId}' was not found."));
 
         RouteHeaderEntity? header = route.Match.Headers.FirstOrDefault(header =>
             string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase));
 
         if (header is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Header match '{name}' was not found for route '{routeId}'."));
 
         header.Values = request.Values?.ToList();
         header.Mode = request.Mode ?? HeaderMatchMode.ExactHeader;

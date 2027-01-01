@@ -27,7 +27,7 @@ blocks. Read operations return the **complete** cluster graph; write operations 
 - **Full graph** — reads include destinations and their metadata, session affinity and cookie, health check with active
   and passive blocks, HTTP client with web proxy, forwarder request, and cluster metadata.
 - **Empty results** — `ListAsync` returns a successful empty list when no clusters exist. It never returns `NotFound`.
-- **Not found** — `Get`, `Replace`, `Patch`, and `Delete` return `Error.NotFound()` when the cluster does not exist.
+- **Not found** — `Get`, `Replace`, `Patch`, and `Delete` return `NotFound` with `Cluster '<clusterId>' was not found.` when the cluster does not exist.
 - **Create** — writes the whole graph in one `SaveChangesAsync` and returns `request.ClusterId`. The method does not
   pre-check for a duplicate ID; a duplicate surfaces as the database's unique-key `DbUpdateException`. Validate the
   contract first.

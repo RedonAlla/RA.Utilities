@@ -20,13 +20,15 @@ internal sealed class ClusterMetadataService(IYarpDataStore store) : IClusterMet
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
 
         int deleted = await store.ClusterMetadata
             .Where(m => m.ClusterId == cluster.Id)
             .ExecuteDeleteAsync(cancellationToken);
 
-        return deleted == 0 ? Result.Fail(Error.NotFound()) : Result.Success();
+        return deleted == 0
+            ? Result.Fail(Error.NotFound($"Cluster '{clusterId}' has no metadata."))
+            : Result.Success();
     }
 
     public async Task<Result> DeleteAsync(string clusterId, string key, CancellationToken cancellationToken)
@@ -36,13 +38,15 @@ internal sealed class ClusterMetadataService(IYarpDataStore store) : IClusterMet
                 .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
 
         int deleted = await store.ClusterMetadata
             .Where(m => m.ClusterId == cluster.Id && m.Key == key)
             .ExecuteDeleteAsync(cancellationToken);
 
-        return deleted == 0 ? Result.Fail(Error.NotFound()) : Result.Success();
+        return deleted == 0
+            ? Result.Fail(Error.NotFound($"Metadata key '{key}' was not found for cluster '{clusterId}'."))
+            : Result.Success();
     }
 
     public async Task<Result<Dictionary<string, string>>> GetAsync(string clusterId, CancellationToken cancellationToken)
@@ -51,8 +55,11 @@ internal sealed class ClusterMetadataService(IYarpDataStore store) : IClusterMet
             .Include(c => c.Metadata)
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
-        if (cluster is null || cluster.Metadata.Count == 0)
-            return Result<Dictionary<string, string>>.Fail(Error.NotFound());
+        if (cluster is null)
+            return Result<Dictionary<string, string>>.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
+
+        if (cluster.Metadata.Count == 0)
+            return Result<Dictionary<string, string>>.Fail(Error.NotFound($"Cluster '{clusterId}' has no metadata."));
 
         return Result<Dictionary<string, string>>.Success(MetadataMappings.ToContract(cluster.Metadata));
     }
@@ -64,7 +71,7 @@ internal sealed class ClusterMetadataService(IYarpDataStore store) : IClusterMet
                 .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster is null)
-            return Result<Dictionary<string, string>>.Fail(Error.NotFound());
+            return Result<Dictionary<string, string>>.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
 
         MetadataMappings.Merge(cluster, metadata);
         await store.SaveChangesAsync(cancellationToken);
@@ -78,8 +85,11 @@ internal sealed class ClusterMetadataService(IYarpDataStore store) : IClusterMet
             .Include(c => c.Metadata)
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
-        if (cluster is null || cluster.Metadata.Count == 0)
-            return Result.Fail(Error.NotFound());
+        if (cluster is null)
+            return Result.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
+
+        if (cluster.Metadata.Count == 0)
+            return Result.Fail(Error.NotFound($"Cluster '{clusterId}' has no metadata."));
 
         MetadataMappings.ToEntity(metadata, cluster);
         await store.SaveChangesAsync(cancellationToken);
@@ -94,12 +104,12 @@ internal sealed class ClusterMetadataService(IYarpDataStore store) : IClusterMet
             .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
 
         if (cluster is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
 
         ClusterMetadataEntity? entry = cluster.Metadata.FirstOrDefault(entry => entry.Key == key);
 
         if (entry is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Metadata key '{key}' was not found for cluster '{clusterId}'."));
 
         entry.Value = request.Value;
         await store.SaveChangesAsync(cancellationToken);

@@ -19,12 +19,12 @@ internal sealed class DestinationMetadataService(IYarpDataStore store) : IDestin
                 .FirstOrDefaultAsync(destination => destination.Name == destinationName, cancellationToken);
 
         if (destination is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Destination '{destinationName}' was not found for cluster '{clusterId}'."));
 
         DestinationMetadataEntity? entry = destination.Metadata.FirstOrDefault(entry => entry.Key == key);
 
         if (entry is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Metadata key '{key}' was not found for destination '{destinationName}' in cluster '{clusterId}'."));
 
         destination.Metadata.Remove(entry);
         await store.SaveChangesAsync(cancellationToken);
@@ -41,13 +41,13 @@ internal sealed class DestinationMetadataService(IYarpDataStore store) : IDestin
                 .FirstOrDefaultAsync(destination => destination.Name == destinationName, cancellationToken);
 
         if (destination is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Destination '{destinationName}' was not found for cluster '{clusterId}'."));
 
         DestinationMetadataEntity? entry =
             destination.Metadata.FirstOrDefault(entry => entry.Key == key);
 
         if (entry is null)
-            return Result.Fail(Error.NotFound());
+            return Result.Fail(Error.NotFound($"Metadata key '{key}' was not found for destination '{destinationName}' in cluster '{clusterId}'."));
 
         entry.Value = request.Value;
         await store.SaveChangesAsync(cancellationToken);

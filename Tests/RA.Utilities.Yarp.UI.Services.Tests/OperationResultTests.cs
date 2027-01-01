@@ -18,7 +18,7 @@ public sealed class OperationResultTests
     [Fact]
     public void Fail_CarriesError()
     {
-        var error = Error.NotFound();
+        var error = Error.NotFound("Route 'orders-api' was not found.");
 
         var result = Result.Fail(error);
 
@@ -39,7 +39,7 @@ public sealed class OperationResultTests
     [Fact]
     public void ErrorFactories_SetExpectedKindAndMessage()
     {
-        Error.NotFound().Kind.Should().Be(ErrorKind.NotFound);
+        Error.NotFound("missing").Should().Be(new Error(ErrorKind.NotFound, "missing"));
         Error.Conflict("conflict").Should().Be(new Error(ErrorKind.Conflict, "conflict"));
         Error.Invalid("invalid").Should().Be(new Error(ErrorKind.Invalid, "invalid"));
 

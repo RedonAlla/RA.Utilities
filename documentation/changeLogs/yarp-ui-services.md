@@ -4,6 +4,22 @@ authors: [RedonAlla]
 date: 2026-12-31
 ---
 
+## Version 10.1.0
+![Date Badge](https://img.shields.io/badge/Publish-01%20January%202027-lightblue?logo=fastly&logoColor=white)
+[![NuGet version](https://img.shields.io/badge/NuGet-10.1.0-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.UI.Services/10.1.0)
+
+`Error.NotFound` now requires a human-readable message, and every `NotFound` result returned by the services names the missing resource.
+
+<!-- truncate -->
+
+### ⚠️ Breaking Changes
+
+* **`Error.NotFound(string message)`**: the factory method now requires a message instead of creating a message-less not-found error. Code that only reads `Error.Message` from service results needs no change; code that constructs `Error.NotFound()` directly (for example tests or custom error mapping) must pass a message.
+
+### ✨ Improvements
+
+* **Descriptive `NotFound` messages**: every `NotFound` from the cluster, destination, route, metadata, match, transform, and policy services includes a message identifying the missing resource, for example `Cluster 'orders-cluster' was not found.`, `Route 'orders-api' has no transforms.`, or `Metadata key 'Owner' was not found for cluster 'orders-cluster'.`
+
 ## Version 10.0.2
 ![Date Badge](https://img.shields.io/badge/Publish-31%20December%202026-lightblue?logo=fastly&logoColor=white)
 [![NuGet version](https://img.shields.io/badge/NuGet-10.0.2-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.UI.Services/10.0.2)
