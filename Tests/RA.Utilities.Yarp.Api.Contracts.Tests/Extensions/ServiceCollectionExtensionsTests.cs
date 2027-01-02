@@ -22,7 +22,7 @@ public sealed class ServiceCollectionExtensionsTests
         IServiceCollection result = services.AddContractsValidator();
 
         result.Should().BeSameAs(services);
-        services.Should().HaveCount(17);
+        services.Should().HaveCount(21);
         services.Should().OnlyContain(descriptor =>
             descriptor.Lifetime == ServiceLifetime.Scoped
             && descriptor.ServiceType.IsGenericType

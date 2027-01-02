@@ -2,7 +2,10 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using RA.Utilities.Yarp.Api.Contracts.Extensions;
 using RA.Utilities.Yarp.Api.Contracts.Route;
 using RA.Utilities.Yarp.Entities;
 using RA.Utilities.Yarp.UI.Services;
@@ -12,12 +15,14 @@ namespace RA.Utilities.Yarp.UI.Services.Tests.Routes;
 
 public sealed class RouteMetadataServiceTests : YarpServiceTestBase
 {
+    private readonly IValidator<RouteMetadataMergeContract> _metadataValidator = CreateMetadataValidator();
+
     [Fact]
     public async Task GetAsync_ReturnsNotFound_WhenMetadataIsEmpty()
     {
         await SeedRouteAsync();
 
-        Result<Dictionary<string, string>> result = await new RouteMetadataService(Store)
+        Result<Dictionary<string, string>> result = await CreateService()
             .GetAsync(TestData.RouteId, CancellationToken.None);
 
         result.Error!.Kind.Should().Be(ErrorKind.NotFound);
@@ -28,7 +33,7 @@ public sealed class RouteMetadataServiceTests : YarpServiceTestBase
     {
         await SeedRouteAsync(("team", "checkout"));
 
-        Result<Dictionary<string, string>> result = await new RouteMetadataService(Store)
+        Result<Dictionary<string, string>> result = await CreateService()
             .GetAsync(TestData.RouteId, CancellationToken.None);
 
         result.Succeeded.Should().BeTrue();
@@ -38,10 +43,30 @@ public sealed class RouteMetadataServiceTests : YarpServiceTestBase
     [Fact]
     public async Task MergeAsync_ReturnsNotFound_WhenRouteIsMissing()
     {
-        Result<Dictionary<string, string>> result = await new RouteMetadataService(Store)
-            .MergeAsync("missing-route", TestData.Metadata(("team", "checkout")), CancellationToken.None);
+        Result<Dictionary<string, string>> result = await CreateService()
+            .MergeAsync("missing-route", TestData.RouteMetadataMerge(("team", "checkout")), CancellationToken.None);
 
         result.Error!.Kind.Should().Be(ErrorKind.NotFound);
+    }
+
+    [Fact]
+    public async Task MergeAsync_ReturnsValidationError_WhenKeysAreDuplicated()
+    {
+        await SeedRouteAsync(("team", "checkout"));
+
+        Result<Dictionary<string, string>> result = await CreateService()
+            .MergeAsync(
+                TestData.RouteId,
+                TestData.RouteMetadataMerge(("tier", "gold"), ("tier", "silver")),
+                CancellationToken.None);
+
+        result.Error!.Kind.Should().Be(ErrorKind.Validation);
+        result.Error.Errors.Should().ContainKey(nameof(RouteMetadataMergeContract.Entries));
+        result.Error.Errors[nameof(RouteMetadataMergeContract.Entries)]
+            .Should().Contain(message => message.Contains("Metadata keys must be unique"));
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        (await verify.RouteMetadata.CountAsync()).Should().Be(1);
     }
 
     [Fact]
@@ -49,10 +74,10 @@ public sealed class RouteMetadataServiceTests : YarpServiceTestBase
     {
         await SeedRouteAsync(("team", "checkout"), ("tier", "old"));
 
-        Result<Dictionary<string, string>> result = await new RouteMetadataService(Store)
+        Result<Dictionary<string, string>> result = await CreateService()
             .MergeAsync(
                 TestData.RouteId,
-                TestData.Metadata(("tier", "new"), ("owner", "gateway")),
+                TestData.RouteMetadataMerge(("tier", "new"), ("owner", "gateway")),
                 CancellationToken.None);
 
         result.Succeeded.Should().BeTrue();
@@ -69,7 +94,7 @@ public sealed class RouteMetadataServiceTests : YarpServiceTestBase
     {
         await SeedRouteAsync();
 
-        Result result = await new RouteMetadataService(Store)
+        Result result = await CreateService()
             .ReplaceAsync(TestData.RouteId, TestData.Metadata(("team", "checkout")), CancellationToken.None);
 
         result.Error!.Kind.Should().Be(ErrorKind.NotFound);
@@ -80,7 +105,7 @@ public sealed class RouteMetadataServiceTests : YarpServiceTestBase
     {
         await SeedRouteAsync(("team", "checkout"), ("orphan", "old"));
 
-        Result result = await new RouteMetadataService(Store)
+        Result result = await CreateService()
             .ReplaceAsync(TestData.RouteId, TestData.Metadata(("team", "platform")), CancellationToken.None);
 
         result.Succeeded.Should().BeTrue();
@@ -95,7 +120,7 @@ public sealed class RouteMetadataServiceTests : YarpServiceTestBase
     {
         await SeedRouteAsync(("team", "checkout"));
 
-        Result result = await new RouteMetadataService(Store).ReplaceAsync(
+        Result result = await CreateService().ReplaceAsync(
             TestData.RouteId,
             TestData.Metadata(("team", "platform"), ("owner", "gateway")),
             CancellationToken.None);
@@ -114,7 +139,7 @@ public sealed class RouteMetadataServiceTests : YarpServiceTestBase
     {
         await SeedRouteAsync(("team", "checkout"));
 
-        RouteMetadataService service = new(Store);
+        RouteMetadataService service = CreateService();
 
         Result missingRoute = await service.UpdateAsync(
             "missing-route",
@@ -148,7 +173,7 @@ public sealed class RouteMetadataServiceTests : YarpServiceTestBase
     {
         await SeedRouteAsync(("team", "checkout"));
 
-        RouteMetadataService service = new(Store);
+        RouteMetadataService service = CreateService();
 
         Result missingRoute = await service.DeleteAsync("missing-route", "team", CancellationToken.None);
         missingRoute.Error!.Kind.Should().Be(ErrorKind.NotFound);
@@ -169,7 +194,7 @@ public sealed class RouteMetadataServiceTests : YarpServiceTestBase
     {
         await SeedRouteAsync();
 
-        Result result = await new RouteMetadataService(Store)
+        Result result = await CreateService()
             .DeleteAllAsync(TestData.RouteId, CancellationToken.None);
 
         result.Error!.Kind.Should().Be(ErrorKind.NotFound);
@@ -180,13 +205,24 @@ public sealed class RouteMetadataServiceTests : YarpServiceTestBase
     {
         await SeedRouteAsync(("team", "checkout"), ("tier", "gold"));
 
-        Result result = await new RouteMetadataService(Store)
+        Result result = await CreateService()
             .DeleteAllAsync(TestData.RouteId, CancellationToken.None);
 
         result.Succeeded.Should().BeTrue();
 
         using TestYarpDataStore verify = CreateVerificationContext();
         (await verify.RouteMetadata.CountAsync()).Should().Be(0);
+    }
+
+    private RouteMetadataService CreateService() => new(Store, _metadataValidator);
+
+    private static IValidator<RouteMetadataMergeContract> CreateMetadataValidator()
+    {
+        using ServiceProvider provider = new ServiceCollection()
+            .AddContractsValidator()
+            .BuildServiceProvider();
+
+        return provider.GetRequiredService<IValidator<RouteMetadataMergeContract>>();
     }
 
     private async Task SeedRouteAsync(params (string Key, string Value)[] metadata)

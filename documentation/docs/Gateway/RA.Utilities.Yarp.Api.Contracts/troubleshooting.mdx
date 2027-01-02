@@ -82,6 +82,15 @@ var destination = new DestinationBaseContract
 
 **Fix**: Use `RouteHeaderBaseContract` or `RouteQueryParameterBaseContract` when adding an entry; use the update variants only to replace an existing one.
 
+### `Validation` error: `Metadata keys must be unique (case-sensitive).`
+
+**Cause**: `ClusterMetadataMergeContract.Entries` or `RouteMetadataMergeContract.Entries` contains two or more entries
+with the same `Key`. Keys are compared case-sensitively (`StringComparer.Ordinal`), so `team` and `TEAM` are accepted as
+distinct keys.
+
+**Fix**: Send each metadata key at most once per merge request. The merge validators also reject a `null` `Entries`
+collection and validate each entry through the entry contract validators.
+
 ## Known Limitations
 
 - **Validation is opt-in**: The contracts carry no validation attributes. Length and range limits live in internal `RA.Utilities.Yarp.Api.Contracts.Constants` classes and are enforced by the package's FluentValidation validators, which the consuming API must invoke; see [Validators](./Validators/index.mdx).

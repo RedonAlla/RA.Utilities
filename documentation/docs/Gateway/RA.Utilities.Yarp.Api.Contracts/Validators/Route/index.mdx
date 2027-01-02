@@ -10,9 +10,10 @@ Namespace: RA.Utilities.Yarp.Api.Contracts.Validators.Route
 # Route
 
 The `RA.Utilities.Yarp.Api.Contracts.Validators.Route` namespace contains the internal FluentValidation validators for
-routes: the route contract itself, its match criteria, header and query parameter matches, transforms, and the generic
-property validators used by those rules. All classes are `internal`; the contract-level validators are registered
-through `AddContractsValidator()`, while the rest run nested or through [Extensions](../Extensions/index.mdx).
+routes: the route contract itself, its match criteria, header and query parameter matches, transforms, metadata merge
+payloads, and the generic property validators used by those rules. All classes are `internal`; the contract-level
+validators are registered through `AddContractsValidator()`, while the rest run nested or through
+[Extensions](../Extensions/index.mdx).
 
 ## 🗂️ Contract and Collection Validators
 
@@ -30,6 +31,8 @@ through `AddContractsValidator()`, while the rest run nested or through [Extensi
 | `RouteTransformContractValidator` | `RouteTransformContract` | Registered scoped. |
 | `RouteTransformUpdateContractValidator` | `RouteTransformUpdateContract` | Registered scoped. |
 | `RouteTransformsUpdateValidator` | `RouteTransformContract[]` | Registered scoped. |
+| `RouteMetadataEntryContractValidator` | [`RouteMetadataEntryContract`](../../Contracts/Route/RouteMetadataEntryContract.md) | Registered scoped; also nested in `RouteMetadataMergeContractValidator`. |
+| `RouteMetadataMergeContractValidator` | [`RouteMetadataMergeContract`](../../Contracts/Route/RouteMetadataMergeContract.md) | Registered scoped. |
 
 ## 🧩 Property Validators
 
@@ -226,6 +229,30 @@ Validates a `RouteTransformContract[]` collection.
 
 Registered as `IValidator<RouteTransformContract[]>` (scoped).
 
+## RouteMetadataEntryContractValidator
+
+Validates a [`RouteMetadataEntryContract`](../../Contracts/Route/RouteMetadataEntryContract.md).
+
+| Member | Rule |
+|---|---|
+| `Key` | Required; must not be empty or whitespace. Failure message: `Metadata keys must not be empty or whitespace.` |
+| `Value` | Required; must not be `null`. Failure message: `Metadata value for key '{Key}' must not be null.`; an empty string is allowed. |
+
+Registered as `IValidator<RouteMetadataEntryContract>` (scoped).
+
+## RouteMetadataMergeContractValidator
+
+Validates a [`RouteMetadataMergeContract`](../../Contracts/Route/RouteMetadataMergeContract.md).
+
+| Member | Rule |
+|---|---|
+| `Entries` | Must not be `null`. Failure message: `Metadata entries are required.` |
+| `Entries` | Keys must be unique, compared case-sensitively (`StringComparer.Ordinal`). Failure message: `Metadata keys must be unique (case-sensitive).` |
+| `Entries[i]` | Each entry is validated by `RouteMetadataEntryContractValidator`; failures use paths such as `Entries[0].Key`. |
+
+Registered as `IValidator<RouteMetadataMergeContract>` (scoped). `IRouteMetadataService.MergeAsync` runs this
+validator automatically and returns a `Validation` error when it fails.
+
 ## Property Validators
 
 These generic `PropertyValidator<T, TProperty>` implementations are attached by the
@@ -358,7 +385,8 @@ requirement is enforced separately by `RouteMatchValidator`.
 - `Transforms` on `RouteContract` are checked only for non-empty dictionaries and non-null values; transform keys are
   not checked against the transform catalog.
 - Metadata on routes (and on clusters and destinations) is checked for blank keys and `null` values, but metadata key
-  uniqueness is left to the store.
+  uniqueness is left to the store. The standalone `RouteMetadataMergeContractValidator` enforces case-sensitive unique
+  keys, non-blank keys, and non-null values for route metadata merge payloads.
 - Import/definition and topology contracts have no validators in this package.
 
 ## 🔗 Related

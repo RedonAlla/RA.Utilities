@@ -26,7 +26,10 @@ Manages the arbitrary key-value metadata entries of a route. Keys are compared w
 - **Get and Replace require existing metadata** — both return `NotFound` when the route has no metadata at all, not just
   when the route is missing. Seed the first entries with `MergeAsync`.
 - **Merge is the upsert** — entries are added when the key is new and updated when it exists; keys absent from the
-  request stay. It returns the complete metadata set after the merge.
+  request stay. It returns the complete metadata set after the merge. The request is a `RouteMetadataMergeContract`
+  and is validated automatically: duplicate keys (compared case-sensitively) return a `Validation` error with
+  `Errors["Entries"] = ["Metadata keys must be unique (case-sensitive)."]`, and blank keys or `null` values return
+  field-level errors such as `Entries[0].Key`.
 - **Update does not create** — `UpdateAsync` returns `NotFound` when the key does not exist.
 - **Delete semantics** — `DeleteAsync` returns `NotFound` when the key is missing; `DeleteAllAsync` returns `NotFound`
   when there is nothing to delete.
@@ -42,7 +45,14 @@ using RA.Utilities.Yarp.UI.Services.Abstractions.Routes;
 
 Result<Dictionary<string, string>> merged = await metadata.MergeAsync(
     "orders-api",
-    new Dictionary<string, string> { ["owner"] = "checkout", ["tier"] = "gold" },
+    new RouteMetadataMergeContract
+    {
+        Entries =
+        [
+            new RouteMetadataEntryContract { Key = "owner", Value = "checkout" },
+            new RouteMetadataEntryContract { Key = "tier", Value = "gold" },
+        ],
+    },
     ct);
 
 if (!merged.Succeeded)

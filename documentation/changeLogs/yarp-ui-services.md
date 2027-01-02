@@ -4,6 +4,27 @@ authors: [RedonAlla]
 date: 2026-12-31
 ---
 
+## Version 10.1.1
+![Date Badge](https://img.shields.io/badge/Publish-02%20January%202027-lightblue?logo=fastly&logoColor=white)
+[![NuGet version](https://img.shields.io/badge/NuGet-10.1.1-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.UI.Services/10.1.1)
+
+`IClusterMetadataService.MergeAsync` and `IRouteMetadataService.MergeAsync` now take typed merge contracts and validate metadata keys before merging.
+
+<!-- truncate -->
+
+### ⚠️ Breaking Changes
+
+* **`IClusterMetadataService.MergeAsync` input**: the `Dictionary<string, string>` parameter is replaced by `ClusterMetadataMergeContract`, whose `Entries` collection holds `ClusterMetadataEntryContract` items (`Key` and `Value`). Pass `new ClusterMetadataMergeContract { Entries = [new() { Key = "team", Value = "checkout" }] }` instead of a dictionary.
+* **`IRouteMetadataService.MergeAsync` input**: the `Dictionary<string, string>` parameter is replaced by `RouteMetadataMergeContract`, whose `Entries` collection holds `RouteMetadataEntryContract` items (`Key` and `Value`). Pass `new RouteMetadataMergeContract { Entries = [new() { Key = "team", Value = "checkout" }] }` instead of a dictionary.
+
+### ✨ Improvements
+
+* **Metadata merge validation**: `IClusterMetadataService.MergeAsync` runs `ClusterMetadataMergeContractValidator` and `IRouteMetadataService.MergeAsync` runs `RouteMetadataMergeContractValidator` before writing. Duplicate keys (case-sensitive, `StringComparer.Ordinal`) return a `Validation` error with `Errors["Entries"] = ["Metadata keys must be unique (case-sensitive)."]`; blank keys and `null` values fail on `Entries[i].Key` / `Entries[i].Value`. Invalid input is rejected before the cluster or route lookup or any change tracking.
+
+### 📝 Notes
+
+* **Dependency update**: requires `RA.Utilities.Yarp.Api.Contracts` 10.1.0, which adds `ClusterMetadataMergeContract`, `ClusterMetadataEntryContract`, `RouteMetadataMergeContract`, `RouteMetadataEntryContract`, and their validators.
+
 ## Version 10.1.0
 ![Date Badge](https://img.shields.io/badge/Publish-01%20January%202027-lightblue?logo=fastly&logoColor=white)
 [![NuGet version](https://img.shields.io/badge/NuGet-10.1.0-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.UI.Services/10.1.0)

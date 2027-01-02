@@ -22,8 +22,10 @@ Calling `AddYarpUiServices()`:
 
 1. Calls `AddContractsValidator()` from
    [`RA.Utilities.Yarp.Api.Contracts.Extensions`](../../RA.Utilities.Yarp.Api.Contracts/Extensions/ServiceCollectionExtensions.md),
-   registering the `IValidator<T>` implementations for `ClusterContract`, `ClusterPatchContract`, `RouteContract`, the
-   route transform/header/query parameter contracts, `DestinationBaseContract`, `SessionAffinityBaseContract`,
+   registering the `IValidator<T>` implementations for `ClusterContract`, `ClusterPatchContract`,
+   `ClusterMetadataEntryContract`, `ClusterMetadataMergeContract`, `RouteContract`,
+   `RouteMetadataEntryContract`, `RouteMetadataMergeContract`, the route
+   transform/header/query parameter contracts, `DestinationBaseContract`, `SessionAffinityBaseContract`,
    `HealthCheckBaseContract`, `HttpClientBaseContract`, and `ForwarderRequestBaseContract`.
 2. Registers each service as **scoped**, so it shares the request's `IYarpDataStore` and EF Core change tracker.
 3. Returns the same `IServiceCollection` for chaining.

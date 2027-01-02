@@ -62,8 +62,9 @@ app.MapGet("/api/clusters", async (IClusterService clusters, CancellationToken c
 * **Results** — `Result`, `Result<T>`, `Error`, and `ErrorKind`.
 
 The CRUD services enforce identity and uniqueness rules only (missing resources, duplicate names, one-to-one conflicts).
-FluentValidation runs automatically only during configuration import; validate requests with the registered
-`IValidator<T>` implementations before other writes.
+FluentValidation validates `IClusterMetadataService.MergeAsync` and `IRouteMetadataService.MergeAsync` payloads and
+configuration import automatically; for other writes, validate requests with the registered `IValidator<T>`
+implementations before calling the service.
 
 ## 📚 Documentation
 

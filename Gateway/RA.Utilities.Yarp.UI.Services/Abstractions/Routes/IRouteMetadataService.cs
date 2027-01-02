@@ -27,7 +27,7 @@ public interface IRouteMetadataService
     /// <returns>A result containing the merged metadata entries, or an error describing why they could not be merged.</returns>
     Task<Result<Dictionary<string, string>>> MergeAsync(
         string routeId,
-        Dictionary<string, string> metadata,
+        RouteMetadataMergeContract metadata,
         CancellationToken cancellationToken);
 
     /// <summary>

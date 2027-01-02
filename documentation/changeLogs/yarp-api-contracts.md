@@ -4,6 +4,30 @@ authors: [RedonAlla]
 date: 2026-12-31
 ---
 
+## Version 10.1.0
+![Date Badge](https://img.shields.io/badge/Publish-02%20January%202027-lightblue?logo=fastly&logoColor=white)
+[![NuGet version](https://img.shields.io/badge/NuGet-10.1.0-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.Api.Contracts/10.1.0)
+
+Cluster and route metadata merges now use typed contracts with FluentValidation, including a case-sensitive unique-key rule.
+
+<!-- truncate -->
+
+### ✨ New Features
+
+* **`ClusterMetadataMergeContract`**: describes the metadata entries to add to or update on a cluster through `Entries` (`ClusterMetadataEntryContract[]`).
+* **`ClusterMetadataEntryContract`**: a single cluster metadata entry with required `Key` and `Value`.
+* **`RouteMetadataMergeContract`**: describes the metadata entries to add to or update on a route through `Entries` (`RouteMetadataEntryContract[]`).
+* **`RouteMetadataEntryContract`**: a single route metadata entry with required `Key` and `Value`.
+* **Metadata merge validators**: `ClusterMetadataMergeContractValidator` and `RouteMetadataMergeContractValidator` reject a `null` `Entries` collection and duplicate keys (compared case-sensitively, `StringComparer.Ordinal`; failure message `Metadata keys must be unique (case-sensitive).`), and validate each entry through `ClusterMetadataEntryContractValidator` / `RouteMetadataEntryContractValidator` (blank keys and `null` values). All four validators are registered as scoped `IValidator<T>` services.
+
+### 📚 Documentation
+
+* Added `ClusterMetadataMergeContract`, `ClusterMetadataEntryContract`, `RouteMetadataMergeContract`, and `RouteMetadataEntryContract` contract pages, validator rules, and a troubleshooting entry for duplicate metadata keys.
+
+### 📝 Notes
+
+* `AddContractsValidator()` now registers 21 validators (was 17), including `IValidator<ClusterMetadataMergeContract>`, `IValidator<ClusterMetadataEntryContract>`, `IValidator<RouteMetadataMergeContract>`, and `IValidator<RouteMetadataEntryContract>`.
+
 ## Version 10.0.1
 ![Date Badge](https://img.shields.io/badge/Publish-31%20December%202026-lightblue?logo=fastly&logoColor=white)
 [![NuGet version](https://img.shields.io/badge/NuGet-10.0.1-blue?logo=nuget)](https://www.nuget.org/packages/RA.Utilities.Yarp.Api.Contracts/10.0.1)

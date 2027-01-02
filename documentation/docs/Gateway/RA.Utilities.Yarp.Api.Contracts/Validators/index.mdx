@@ -42,7 +42,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddContractsValidator();
 ```
 
-`AddContractsValidator()` registers **17 scoped** `IValidator<T>` services and returns the same `IServiceCollection`
+`AddContractsValidator()` registers **21 scoped** `IValidator<T>` services and returns the same `IServiceCollection`
 for chaining. The method, its full registration table, and the services each validator requires are documented in
 [Extensions → `ServiceCollectionExtensions`](../Extensions/ServiceCollectionExtensions.md).
 [`AddYarpUiServices()`](../../RA.Utilities.Yarp.UI.Services/Extensions/ServiceCollectionExtensions.md) from
@@ -71,7 +71,11 @@ These are the validators registered as scoped `IValidator<T>` services by `AddCo
 |---|---|
 | `ClusterContract` | `ClusterContractValidator` |
 | `ClusterPatchContract` | `ClusterPatchContractValidator` |
+| `ClusterMetadataEntryContract` | `ClusterMetadataEntryContractValidator` |
+| `ClusterMetadataMergeContract` | `ClusterMetadataMergeContractValidator` |
 | `RouteContract` | `RouteContractValidator` |
+| `RouteMetadataEntryContract` | `RouteMetadataEntryContractValidator` |
+| `RouteMetadataMergeContract` | `RouteMetadataMergeContractValidator` |
 | `RouteHeaderBaseContract` | `RouteHeaderValidator` |
 | `RouteHeaderUpdateContract` | `RouteHeaderUpdateContractValidator` |
 | `RouteHeaderBaseContract[]` | `RouteHeadersUpdateValidator` |
@@ -154,18 +158,21 @@ Several validators use **asynchronous rules** that query live services: `Cluster
 :::
 
 :::note
-Validation is opt-in. The validators are registered in DI, but no contract validates itself on deserialization, and the
-CRUD services in `RA.Utilities.Yarp.UI.Services` do not run them automatically — validate requests in your endpoint or
-UI layer before persisting them.
+Validation is opt-in for most contracts. The validators are registered in DI and no contract validates itself on
+deserialization; the CRUD services in `RA.Utilities.Yarp.UI.Services` do not run them automatically, with the exception
+of `IClusterMetadataService.MergeAsync` and `IRouteMetadataService.MergeAsync`, which validate their metadata merge
+contracts before writing. Validate other requests in your endpoint or UI layer before persisting them.
 :::
 
 ## 🧩 Coverage
 
 The validators focus on route matching, route policies, clusters, and their one-to-one blocks. Metadata dictionaries on
 clusters, destinations, and routes are checked for blank keys and `null` values, but metadata key uniqueness is left to
-the store. Import/definition and topology contracts have no validators, and some route fields (for example `Order`,
-`ClusterId`, and `MaxRequestBodySize`) are unchecked. Use YARP's own configuration validation or application code for
-those concerns. Not all registered validators are invoked for every path: see the folder pages for the exact rules.
+the store. The standalone `ClusterMetadataMergeContractValidator` and `RouteMetadataMergeContractValidator` enforce
+case-sensitive unique keys, non-blank keys, and non-null values for cluster and route metadata merge payloads.
+Import/definition and topology contracts have no validators, and some route fields (for example `Order`, `ClusterId`,
+and `MaxRequestBodySize`) are unchecked. Use YARP's own configuration validation or application code for those
+concerns. Not all registered validators are invoked for every path: see the folder pages for the exact rules.
 
 ## 🔗 Related
 

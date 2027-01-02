@@ -59,6 +59,8 @@ public sealed class ServiceCollectionExtensionsTests
         services.AddYarpUiServices();
 
         services.Should().Contain(service => service.ServiceType == typeof(IValidator<ClusterContract>));
+        services.Should().Contain(service => service.ServiceType == typeof(IValidator<ClusterMetadataMergeContract>));
         services.Should().Contain(service => service.ServiceType == typeof(IValidator<RouteContract>));
+        services.Should().Contain(service => service.ServiceType == typeof(IValidator<RouteMetadataMergeContract>));
     }
 }

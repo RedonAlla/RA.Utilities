@@ -14,7 +14,7 @@ Registers the contract validators with the dependency injection container.
 
 | Method | Returns | Description |
 |---|---|---|
-| `AddContractsValidator()` | `IServiceCollection` | Registers all 17 contract validators as **scoped** `IValidator<T>` services and returns the same collection for chaining. |
+| `AddContractsValidator()` | `IServiceCollection` | Registers all 21 contract validators as **scoped** `IValidator<T>` services and returns the same collection for chaining. |
 
 `ServiceCollectionExtensions` is a `public static` class using a C# 14 `extension(IServiceCollection services)` block, so the method is called like an ordinary `IServiceCollection` extension.
 
@@ -26,7 +26,11 @@ Calling `AddContractsValidator()` adds one scoped descriptor per row:
 |---|---|
 | `ClusterContract` | `ClusterContractValidator` |
 | `ClusterPatchContract` | `ClusterPatchContractValidator` |
+| `ClusterMetadataEntryContract` | `ClusterMetadataEntryContractValidator` |
+| `ClusterMetadataMergeContract` | `ClusterMetadataMergeContractValidator` |
 | `RouteContract` | `RouteContractValidator` |
+| `RouteMetadataEntryContract` | `RouteMetadataEntryContractValidator` |
+| `RouteMetadataMergeContract` | `RouteMetadataMergeContractValidator` |
 | `RouteTransformContract` | `RouteTransformContractValidator` |
 | `RouteTransformUpdateContract` | `RouteTransformUpdateContractValidator` |
 | `RouteTransformContract[]` | `RouteTransformsUpdateValidator` |
@@ -51,7 +55,11 @@ Calling `AddContractsValidator()`:
 1. Adds scoped `IValidator<T>` descriptors only; it does **not** register any other service and does not resolve validators during registration.
 2. Returns the same `IServiceCollection` so it can be chained with other registrations.
 3. Is not idempotent: each call appends another full set of descriptors. Call it once at startup. `AddYarpUiServices()` from `RA.Utilities.Yarp.UI.Services` already calls it, so do not register it twice when using that package.
-4. Leaves validation opt-in: nothing validates contracts automatically on deserialization or inside the UI CRUD services. Resolve `IValidator<T>` and call `ValidateAsync` in your endpoint or UI layer. Use `ValidateAsync` so the asynchronous rules in `ClusterContractValidator` (data-store uniqueness) and `RouteContractValidator` (authorization and CORS policies) run.
+4. Leaves validation opt-in: apart from `IClusterMetadataService.MergeAsync` and `IRouteMetadataService.MergeAsync`,
+   which validate their metadata merge contracts automatically, nothing validates contracts on deserialization or inside
+   the UI CRUD services. Resolve `IValidator<T>` and call `ValidateAsync` in your endpoint or UI layer. Use
+   `ValidateAsync` so the asynchronous rules in `ClusterContractValidator` (data-store uniqueness) and
+   `RouteContractValidator` (authorization and CORS policies) run.
 
 See [Validators](../Validators/index.mdx) for every rule, message, and nested validation flow.
 
@@ -72,7 +80,7 @@ The extension itself needs only `IServiceCollection`. Dependencies are resolved 
 | `IOptionsMonitor<RateLimiterOptions>` | `RouteContractValidator` | `AddRateLimiter(...)` |
 | `IOptionsMonitor<OutputCacheOptions>` | `RouteContractValidator` | `AddOutputCache()` |
 
-`RouteHeaderValidator`, `RouteHeaderUpdateContractValidator`, `RouteHeadersUpdateValidator`, `RouteQueryParameterContractValidator`, `RouteQueryParameterUpdateContractValidator`, `RouteQueryParametersUpdateValidator`, `RouteTransformContractValidator`, `RouteTransformUpdateContractValidator`, `RouteTransformsUpdateValidator`, `DestinationContractValidator`, and `ForwarderContractValidator<ForwarderRequestBaseContract>` have no constructor dependencies.
+`RouteHeaderValidator`, `RouteHeaderUpdateContractValidator`, `RouteHeadersUpdateValidator`, `RouteQueryParameterContractValidator`, `RouteQueryParameterUpdateContractValidator`, `RouteQueryParametersUpdateValidator`, `RouteTransformContractValidator`, `RouteTransformUpdateContractValidator`, `RouteTransformsUpdateValidator`, `RouteMetadataEntryContractValidator`, `RouteMetadataMergeContractValidator`, `ClusterMetadataEntryContractValidator`, `ClusterMetadataMergeContractValidator`, `DestinationContractValidator`, and `ForwarderContractValidator<ForwarderRequestBaseContract>` have no constructor dependencies.
 
 :::note
 Read the table as "the validator is constructible when these are registered". Registering the services above also provides the policy options the rule validators check against: timeout, rate limiter, and output cache policies named on a route must be registered in the host, or validation fails with a not-found message.

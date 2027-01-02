@@ -2,8 +2,11 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FluentAssertions;
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using RA.Utilities.Yarp.Api.Contracts.Cluster;
+using RA.Utilities.Yarp.Api.Contracts.Extensions;
 using RA.Utilities.Yarp.Entities;
 using RA.Utilities.Yarp.UI.Services;
 using RA.Utilities.Yarp.UI.Services.Clusters;
@@ -12,10 +15,12 @@ namespace RA.Utilities.Yarp.UI.Services.Tests.Clusters;
 
 public sealed class ClusterMetadataServiceTests : YarpServiceTestBase
 {
+    private readonly IValidator<ClusterMetadataMergeContract> _metadataValidator = CreateMetadataValidator();
+
     [Fact]
     public async Task GetAsync_ReturnsNotFound_WhenClusterOrMetadataIsMissing()
     {
-        ClusterMetadataService service = new(Store);
+        ClusterMetadataService service = CreateService();
 
         Result<Dictionary<string, string>> missingCluster = await service
             .GetAsync("missing-cluster", CancellationToken.None);
@@ -33,7 +38,7 @@ public sealed class ClusterMetadataServiceTests : YarpServiceTestBase
     {
         await SeedClusterAsync(("team", "checkout"));
 
-        Result<Dictionary<string, string>> result = await new ClusterMetadataService(Store)
+        Result<Dictionary<string, string>> result = await CreateService()
             .GetAsync(TestData.ClusterId, CancellationToken.None);
 
         result.Succeeded.Should().BeTrue();
@@ -43,10 +48,30 @@ public sealed class ClusterMetadataServiceTests : YarpServiceTestBase
     [Fact]
     public async Task MergeAsync_ReturnsNotFound_WhenClusterIsMissing()
     {
-        Result<Dictionary<string, string>> result = await new ClusterMetadataService(Store)
-            .MergeAsync("missing-cluster", TestData.Metadata(("team", "checkout")), CancellationToken.None);
+        Result<Dictionary<string, string>> result = await CreateService()
+            .MergeAsync("missing-cluster", TestData.MetadataMerge(("team", "checkout")), CancellationToken.None);
 
         result.Error!.Kind.Should().Be(ErrorKind.NotFound);
+    }
+
+    [Fact]
+    public async Task MergeAsync_ReturnsValidationError_WhenKeysAreDuplicated()
+    {
+        await SeedClusterAsync(("team", "checkout"));
+
+        Result<Dictionary<string, string>> result = await CreateService()
+            .MergeAsync(
+                TestData.ClusterId,
+                TestData.MetadataMerge(("tier", "gold"), ("tier", "silver")),
+                CancellationToken.None);
+
+        result.Error!.Kind.Should().Be(ErrorKind.Validation);
+        result.Error.Errors.Should().ContainKey(nameof(ClusterMetadataMergeContract.Entries));
+        result.Error.Errors[nameof(ClusterMetadataMergeContract.Entries)]
+            .Should().Contain(message => message.Contains("Metadata keys must be unique"));
+
+        using TestYarpDataStore verify = CreateVerificationContext();
+        (await verify.ClusterMetadata.CountAsync()).Should().Be(1);
     }
 
     [Fact]
@@ -54,10 +79,10 @@ public sealed class ClusterMetadataServiceTests : YarpServiceTestBase
     {
         await SeedClusterAsync(("team", "checkout"), ("tier", "old"));
 
-        Result<Dictionary<string, string>> result = await new ClusterMetadataService(Store)
+        Result<Dictionary<string, string>> result = await CreateService()
             .MergeAsync(
                 TestData.ClusterId,
-                TestData.Metadata(("tier", "new"), ("owner", "gateway")),
+                TestData.MetadataMerge(("tier", "new"), ("owner", "gateway")),
                 CancellationToken.None);
 
         result.Succeeded.Should().BeTrue();
@@ -74,7 +99,7 @@ public sealed class ClusterMetadataServiceTests : YarpServiceTestBase
     {
         await SeedAsync(context => context.Clusters.Add(TestData.NewCluster()));
 
-        Result result = await new ClusterMetadataService(Store)
+        Result result = await CreateService()
             .ReplaceAsync(TestData.ClusterId, TestData.Metadata(("team", "checkout")), CancellationToken.None);
 
         result.Error!.Kind.Should().Be(ErrorKind.NotFound);
@@ -85,7 +110,7 @@ public sealed class ClusterMetadataServiceTests : YarpServiceTestBase
     {
         await SeedClusterAsync(("team", "checkout"), ("orphan", "old"));
 
-        Result result = await new ClusterMetadataService(Store)
+        Result result = await CreateService()
             .ReplaceAsync(TestData.ClusterId, TestData.Metadata(("team", "platform")), CancellationToken.None);
 
         result.Succeeded.Should().BeTrue();
@@ -98,7 +123,7 @@ public sealed class ClusterMetadataServiceTests : YarpServiceTestBase
     [Fact]
     public async Task UpdateAsync_ReturnsNotFound_ForMissingClusterOrKey_ThenUpdatesValue()
     {
-        ClusterMetadataService service = new(Store);
+        ClusterMetadataService service = CreateService();
 
         Result missingCluster = await service.UpdateAsync(
             "missing-cluster",
@@ -132,7 +157,7 @@ public sealed class ClusterMetadataServiceTests : YarpServiceTestBase
     [Fact]
     public async Task DeleteAsync_ReturnsNotFound_ForMissingClusterOrKey_ThenDeletesEntry()
     {
-        ClusterMetadataService service = new(Store);
+        ClusterMetadataService service = CreateService();
 
         Result missingCluster = await service.DeleteAsync("missing-cluster", "team", CancellationToken.None);
         missingCluster.Error!.Kind.Should().Be(ErrorKind.NotFound);
@@ -153,7 +178,7 @@ public sealed class ClusterMetadataServiceTests : YarpServiceTestBase
     [Fact]
     public async Task DeleteAllAsync_ReturnsNotFound_WhenClusterIsMissingOrEmpty_ThenDeletesAllEntries()
     {
-        ClusterMetadataService service = new(Store);
+        ClusterMetadataService service = CreateService();
 
         Result missingCluster = await service.DeleteAllAsync("missing-cluster", CancellationToken.None);
         missingCluster.Error!.Kind.Should().Be(ErrorKind.NotFound);
@@ -178,6 +203,17 @@ public sealed class ClusterMetadataServiceTests : YarpServiceTestBase
 
         using TestYarpDataStore verify = CreateVerificationContext();
         (await verify.ClusterMetadata.CountAsync()).Should().Be(0);
+    }
+
+    private ClusterMetadataService CreateService() => new(Store, _metadataValidator);
+
+    private static IValidator<ClusterMetadataMergeContract> CreateMetadataValidator()
+    {
+        using ServiceProvider provider = new ServiceCollection()
+            .AddContractsValidator()
+            .BuildServiceProvider();
+
+        return provider.GetRequiredService<IValidator<ClusterMetadataMergeContract>>();
     }
 
     private async Task SeedClusterAsync(params (string Key, string Value)[] metadata)

@@ -164,8 +164,10 @@ On a failed `Result<T>`, `Value` is `default(T)` — usually `null`. Check `Succ
 
 `AddYarpUiServices()` registers the FluentValidation validators from
 [`RA.Utilities.Yarp.Api.Contracts`](../RA.Utilities.Yarp.Api.Contracts/index.mdx) as `IValidator<T>`, but the CRUD
-services do **not** run them automatically. Validate a request in your endpoint or UI layer before calling a service;
-`IConfigurationTransferService.ImportAsync()` is the exception and validates every imported cluster and route.
+services do **not** run them automatically. Validate a request in your endpoint or UI layer before calling a service.
+The exceptions are `IClusterMetadataService.MergeAsync()` and `IRouteMetadataService.MergeAsync()`, which validate
+their metadata merge contracts before writing, and `IConfigurationTransferService.ImportAsync()`, which validates every
+imported cluster and route.
 
 ## 📖 Import and Export
 

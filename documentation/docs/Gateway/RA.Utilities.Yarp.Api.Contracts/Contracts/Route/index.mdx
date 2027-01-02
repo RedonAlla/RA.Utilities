@@ -9,8 +9,8 @@ Namespace: RA.Utilities.Yarp.Api.Contracts.Route
 
 # Route
 
-Aggregate contracts for YARP routes: the full route definition, transform entries, and the value of a route metadata
-entry. Match criteria, headers, and query parameters come from the
+Aggregate contracts for YARP routes: the full route definition, transform entries, and the route metadata entry, merge,
+and update payloads. Match criteria, headers, and query parameters come from the
 [`RA.Utilities.Yarp.Api.Contracts.Base`](../index.mdx) namespace.
 
 | Page | Description |
@@ -19,14 +19,17 @@ entry. Match criteria, headers, and query parameters come from the
 | [`RouteTransformContract`](./RouteTransformContract.md) | One transform dictionary entry, addressed by position and key. |
 | [`RouteTransformUpdateContract`](./RouteTransformUpdateContract.md) | New value for a single transform entry. |
 | [`RouteMetadataContract`](./RouteMetadataContract.md) | Value payload for a single route metadata entry. |
+| [`RouteMetadataMergeContract`](./RouteMetadataMergeContract.md) | Collection of metadata entries for adding or updating route metadata. |
+| [`RouteMetadataEntryContract`](./RouteMetadataEntryContract.md) | A single route metadata entry with its key and value. |
 
 ## Validation
 
 `RouteContract` is validated by `RouteContractValidator`; transforms have `RouteTransformContractValidator`,
-`RouteTransformUpdateContractValidator`, and `RouteTransformsUpdateValidator`. All are registered as scoped
-`IValidator<T>` services by [`AddContractsValidator()`](../../Extensions/index.mdx). `RouteContractValidator` uses
-asynchronous rules for authorization and CORS policies, so call `ValidateAsync`. `RouteMetadataContract` has no package
-validator.
+`RouteTransformUpdateContractValidator`, and `RouteTransformsUpdateValidator`; metadata merge payloads have
+`RouteMetadataMergeContractValidator` (including the case-sensitive unique-key check) and
+`RouteMetadataEntryContractValidator`. All are registered as scoped `IValidator<T>` services by
+[`AddContractsValidator()`](../../Extensions/index.mdx). `RouteContractValidator` uses asynchronous rules for
+authorization and CORS policies, so call `ValidateAsync`. `RouteMetadataContract` has no package validator.
 
 `RouteContractValidator` needs `IAuthorizationPolicyProvider`, `ICorsPolicyProvider`, and the options monitors for
 request timeouts, rate limiting, and output caching; see the

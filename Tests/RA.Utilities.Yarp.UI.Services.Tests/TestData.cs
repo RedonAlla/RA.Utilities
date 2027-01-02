@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using RA.Utilities.Yarp.Api.Contracts.Base;
 using RA.Utilities.Yarp.Api.Contracts.Cluster;
 using RA.Utilities.Yarp.Api.Contracts.Route;
@@ -72,4 +73,24 @@ internal static class TestData
 
         return metadata;
     }
+
+    public static ClusterMetadataMergeContract MetadataMerge(params (string Key, string Value)[] entries) =>
+        new()
+        {
+            Entries = [.. entries.Select(entry => new ClusterMetadataEntryContract
+            {
+                Key = entry.Key,
+                Value = entry.Value,
+            })],
+        };
+
+    public static RouteMetadataMergeContract RouteMetadataMerge(params (string Key, string Value)[] entries) =>
+        new()
+        {
+            Entries = [.. entries.Select(entry => new RouteMetadataEntryContract
+            {
+                Key = entry.Key,
+                Value = entry.Value,
+            })],
+        };
 }

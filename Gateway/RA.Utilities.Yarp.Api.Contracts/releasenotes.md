@@ -1,5 +1,21 @@
 # Release Notes
 
+## Version 10.1.0
+
+Cluster and route metadata merges now use typed contracts with FluentValidation, including a case-sensitive unique-key rule.
+
+### ✨ New Features
+
+* **`ClusterMetadataMergeContract`**: describes the metadata entries to add to or update on a cluster through `Entries` (`ClusterMetadataEntryContract[]`).
+* **`ClusterMetadataEntryContract`**: a single cluster metadata entry with required `Key` and `Value`.
+* **`RouteMetadataMergeContract`**: describes the metadata entries to add to or update on a route through `Entries` (`RouteMetadataEntryContract[]`).
+* **`RouteMetadataEntryContract`**: a single route metadata entry with required `Key` and `Value`.
+* **Metadata merge validators**: `ClusterMetadataMergeContractValidator` and `RouteMetadataMergeContractValidator` reject a `null` `Entries` collection and duplicate keys (compared case-sensitively, `StringComparer.Ordinal`; failure message `Metadata keys must be unique (case-sensitive).`), and validate each entry through `ClusterMetadataEntryContractValidator` / `RouteMetadataEntryContractValidator` (blank keys and `null` values).
+
+### 📝 Notes
+
+* `AddContractsValidator()` now registers 21 validators (was 17), including `IValidator<ClusterMetadataMergeContract>`, `IValidator<ClusterMetadataEntryContract>`, `IValidator<RouteMetadataMergeContract>`, and `IValidator<RouteMetadataEntryContract>`.
+
 ## Version 10.0.1
 
 Validator fixes and coverage additions, plus validation documentation.

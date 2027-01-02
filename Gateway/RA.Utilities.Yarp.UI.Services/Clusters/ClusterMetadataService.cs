@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using FluentValidation;
+using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
 using RA.Utilities.Yarp.Api.Contracts.Cluster;
 using RA.Utilities.Yarp.Entities;
@@ -11,7 +13,9 @@ using RA.Utilities.Yarp.UI.Services.Mappers.Clusters;
 
 namespace RA.Utilities.Yarp.UI.Services.Clusters;
 
-internal sealed class ClusterMetadataService(IYarpDataStore store) : IClusterMetadataService
+internal sealed class ClusterMetadataService(
+    IYarpDataStore store,
+    IValidator<ClusterMetadataMergeContract> metadataValidator) : IClusterMetadataService
 {
     public async Task<Result> DeleteAllAsync(string clusterId, CancellationToken cancellationToken)
     {
@@ -64,8 +68,13 @@ internal sealed class ClusterMetadataService(IYarpDataStore store) : IClusterMet
         return Result<Dictionary<string, string>>.Success(MetadataMappings.ToContract(cluster.Metadata));
     }
 
-    public async Task<Result<Dictionary<string, string>>> MergeAsync(string clusterId, Dictionary<string, string> metadata, CancellationToken cancellationToken)
+    public async Task<Result<Dictionary<string, string>>> MergeAsync(string clusterId, ClusterMetadataMergeContract request, CancellationToken cancellationToken)
     {
+        ValidationResult validation = await metadataValidator.ValidateAsync(request, cancellationToken);
+
+        if (!validation.IsValid)
+            return Result<Dictionary<string, string>>.Fail(Error.Validation(validation.ToDictionary()));
+
         ClusterEntity? cluster = await store.Clusters
                 .Include(c => c.Metadata)
                 .SingleOrDefaultAsync(cluster => cluster.ClusterId == clusterId, cancellationToken);
@@ -73,7 +82,7 @@ internal sealed class ClusterMetadataService(IYarpDataStore store) : IClusterMet
         if (cluster is null)
             return Result<Dictionary<string, string>>.Fail(Error.NotFound($"Cluster '{clusterId}' was not found."));
 
-        MetadataMappings.Merge(cluster, metadata);
+        MetadataMappings.Merge(cluster, request);
         await store.SaveChangesAsync(cancellationToken);
 
         return Result<Dictionary<string, string>>.Success(MetadataMappings.ToContract(cluster.Metadata));

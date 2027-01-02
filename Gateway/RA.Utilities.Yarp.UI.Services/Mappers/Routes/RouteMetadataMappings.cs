@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using RA.Utilities.Yarp.Api.Contracts.Route;
 using RA.Utilities.Yarp.Entities;
 
 namespace RA.Utilities.Yarp.UI.Services.Mappers.Routes;
@@ -10,16 +11,21 @@ internal static class RouteMetadataMappings
     public static Dictionary<string, string> ToContract(IEnumerable<RouteMetadataEntity> metadata) =>
         metadata.ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.Ordinal);
 
-    public static RouteEntity Merge(RouteEntity route, Dictionary<string, string> metadata)
+    public static RouteEntity Merge(RouteEntity route, RouteMetadataMergeContract metadata)
     {
-        foreach ((string? key, string? value) in metadata)
+        foreach (RouteMetadataEntryContract requestEntry in metadata.Entries)
         {
-            RouteMetadataEntity? entry = route.Metadata.Find(existing => existing.Key == key);
+            RouteMetadataEntity? entry = route.Metadata.Find(existing => existing.Key == requestEntry.Key);
 
             if (entry is null)
-                route.Metadata.Add(new RouteMetadataEntity { RouteId = route.Id, Key = key, Value = value });
+                route.Metadata.Add(new RouteMetadataEntity
+                {
+                    RouteId = route.Id,
+                    Key = requestEntry.Key,
+                    Value = requestEntry.Value,
+                });
             else
-                entry.Value = value;
+                entry.Value = requestEntry.Value;
         }
 
         return route;

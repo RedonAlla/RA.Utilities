@@ -85,8 +85,8 @@ Every contract in the package has its own page with a properties table and valid
 | Group | Namespace | Contracts |
 |---|---|---|
 | [Base](./Contracts/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Base` | Match criteria, destinations, session affinity, health checks, HTTP client, forwarder request. |
-| [Cluster](./Contracts/Cluster/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Cluster` | `ClusterContract`, `ClusterPatchContract`, `ClusterMetadataContract`. |
-| [Route](./Contracts/Route/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Route` | `RouteContract`, `RouteTransformContract`, `RouteTransformUpdateContract`, `RouteMetadataContract`. |
+| [Cluster](./Contracts/Cluster/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Cluster` | `ClusterContract`, `ClusterPatchContract`, `ClusterMetadataContract`, `ClusterMetadataMergeContract`, `ClusterMetadataEntryContract`. |
+| [Route](./Contracts/Route/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Route` | `RouteContract`, `RouteTransformContract`, `RouteTransformUpdateContract`, `RouteMetadataContract`, `RouteMetadataMergeContract`, `RouteMetadataEntryContract`. |
 | [Definitions](./Contracts/Definitions/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Definitions` | YARP JSON configuration file contracts for import and export. |
 | [Topology](./Contracts/Topology/index.mdx) | `RA.Utilities.Yarp.Api.Contracts.Topology` | `TopologyContract`, `TopologyRouteContract`, `TopologyClusterContract`, `TopologyDestinationContract`. |
 
@@ -155,7 +155,7 @@ The contracts carry no validation attributes. Instead, the package ships FluentV
 register the validators once with `AddContractsValidator()` from [Extensions](./Extensions/index.mdx) and resolve
 `IValidator<T>` from dependency injection, or call `AddYarpUiServices()` which registers them too. See
 [`ServiceCollectionExtensions`](./Extensions/ServiceCollectionExtensions.md) for the full `AddContractsValidator()`
-reference, the 17 registered validators, and the services the host must provide, and [Validators](./Validators/index.mdx)
+reference, the 21 registered validators, and the services the host must provide, and [Validators](./Validators/index.mdx)
 for the rules, messages, and nested validation flow.
 
 ## 🔗 Related Packages

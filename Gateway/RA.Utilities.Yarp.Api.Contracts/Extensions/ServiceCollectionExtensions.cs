@@ -23,7 +23,11 @@ public static class ServiceCollectionExtensions
         {
             services.AddScoped<IValidator<ClusterContract>, ClusterContractValidator>();
             services.AddScoped<IValidator<ClusterPatchContract>, ClusterPatchContractValidator>();
+            services.AddScoped<IValidator<ClusterMetadataEntryContract>, ClusterMetadataEntryContractValidator>();
+            services.AddScoped<IValidator<ClusterMetadataMergeContract>, ClusterMetadataMergeContractValidator>();
             services.AddScoped<IValidator<RouteContract>, RouteContractValidator>();
+            services.AddScoped<IValidator<RouteMetadataEntryContract>, RouteMetadataEntryContractValidator>();
+            services.AddScoped<IValidator<RouteMetadataMergeContract>, RouteMetadataMergeContractValidator>();
             services.AddScoped<IValidator<RouteTransformContract>, RouteTransformContractValidator>();
             services.AddScoped<IValidator<RouteTransformUpdateContract>, RouteTransformUpdateContractValidator>();
             services.AddScoped<IValidator<RouteTransformContract[]>, RouteTransformsUpdateValidator>();

@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using FluentValidation;
+using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
 using RA.Utilities.Yarp.Api.Contracts.Route;
 using RA.Utilities.Yarp.Entities;
@@ -11,7 +13,9 @@ using RA.Utilities.Yarp.UI.Services.Mappers.Routes;
 
 namespace RA.Utilities.Yarp.UI.Services.Routes;
 
-internal sealed class RouteMetadataService(IYarpDataStore store) : IRouteMetadataService
+internal sealed class RouteMetadataService(
+    IYarpDataStore store,
+    IValidator<RouteMetadataMergeContract> metadataValidator) : IRouteMetadataService
 {
     public async Task<Result> DeleteAllAsync(string routeId, CancellationToken cancellationToken)
     {
@@ -67,8 +71,13 @@ internal sealed class RouteMetadataService(IYarpDataStore store) : IRouteMetadat
             RouteMetadataMappings.ToContract(route.Metadata));
     }
 
-    public async Task<Result<Dictionary<string, string>>> MergeAsync(string routeId, Dictionary<string, string> metadata, CancellationToken cancellationToken)
+    public async Task<Result<Dictionary<string, string>>> MergeAsync(string routeId, RouteMetadataMergeContract metadata, CancellationToken cancellationToken)
     {
+        ValidationResult validation = await metadataValidator.ValidateAsync(metadata, cancellationToken);
+
+        if (!validation.IsValid)
+            return Result<Dictionary<string, string>>.Fail(Error.Validation(validation.ToDictionary()));
+
         RouteEntity? route = await store.Routes
             .Include(route => route.Metadata)
             .SingleOrDefaultAsync(route => route.RouteId == routeId, cancellationToken);

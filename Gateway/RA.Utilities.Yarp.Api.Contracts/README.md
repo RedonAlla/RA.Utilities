@@ -10,8 +10,8 @@ The `RA.Utilities.Yarp.Api.Contracts.Base` namespace ships strongly typed models
 
 The remaining namespaces complete the administration API surface:
 
-- `RA.Utilities.Yarp.Api.Contracts.Cluster` — `ClusterContract`, `ClusterPatchContract`, and `ClusterMetadataContract`.
-- `RA.Utilities.Yarp.Api.Contracts.Route` — `RouteContract`, transform entries, and `RouteMetadataContract`.
+- `RA.Utilities.Yarp.Api.Contracts.Cluster` — `ClusterContract`, `ClusterPatchContract`, `ClusterMetadataContract`, `ClusterMetadataMergeContract`, and `ClusterMetadataEntryContract`.
+- `RA.Utilities.Yarp.Api.Contracts.Route` — `RouteContract`, transform entries, `RouteMetadataContract`, `RouteMetadataMergeContract`, and `RouteMetadataEntryContract`.
 - `RA.Utilities.Yarp.Api.Contracts.Definitions` — YARP JSON configuration file contracts used for import and export.
 - `RA.Utilities.Yarp.Api.Contracts.Topology` — the read-only route-to-cluster-to-destination snapshot served to the UI.
 

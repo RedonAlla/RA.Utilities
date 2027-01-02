@@ -10,9 +10,9 @@ Namespace: RA.Utilities.Yarp.Api.Contracts.Validators.Cluster
 # Cluster
 
 The `RA.Utilities.Yarp.Api.Contracts.Validators.Cluster` namespace contains the internal FluentValidation validators
-for clusters and their one-to-one configuration blocks: destinations, session affinity, health checks, the HTTP client,
-and forwarder request settings. The validators are registered through `AddContractsValidator()` or nested inside
-`ClusterContractValidator`; application code resolves `IValidator<T>` instead of instantiating them.
+for clusters and their one-to-one configuration blocks: destinations, metadata payloads, session affinity, health checks,
+the HTTP client, and forwarder request settings. The validators are registered through `AddContractsValidator()` or
+nested inside `ClusterContractValidator`; application code resolves `IValidator<T>` instead of instantiating them.
 
 ## 🗂️ Validator Classes
 
@@ -20,6 +20,8 @@ and forwarder request settings. The validators are registered through `AddContra
 |---|---|---|---|
 | `ClusterContractValidator` | `ClusterContractValidator.cs` | The full cluster graph, including nested blocks. | Registered for `ClusterContract` (scoped). |
 | `ClusterPatchContractValidator` | `ClusterPatchContractValidator.cs` | Cluster ID bounds and load-balancing policy for partial updates. | Registered for `ClusterPatchContract` (scoped). |
+| `ClusterMetadataEntryContractValidator` | `ClusterMetadataEntryContractValidator.cs` | Metadata key and value of a single entry. | Registered for `ClusterMetadataEntryContract` (scoped); nested in `ClusterMetadataMergeContractValidator`. |
+| `ClusterMetadataMergeContractValidator` | `ClusterMetadataMergeContractValidator.cs` | Metadata merge entries, including case-sensitive key uniqueness. | Registered for `ClusterMetadataMergeContract` (scoped). |
 | `DestinationContractValidator` | `DestinationContractValidator.cs` | Destination name, address, health endpoint, host, and metadata entries. | Registered for `DestinationBaseContract` (scoped); base class of `DestinationValidator`. |
 | `DestinationValidator` | `DestinationsValidator.cs` | Destination rules plus a case-sensitive unique-name check against the other destinations in the same cluster. | Nested in `ClusterContractValidator`; not registered directly. |
 | `ForwarderContractValidator<T>` | `ForwarderContractValidator.cs` | HTTP version and version policy. | Registered for `ForwarderRequestBaseContract` (scoped); nested for `ClusterContract.HttpRequest`. |
@@ -67,6 +69,30 @@ Validates a `ClusterPatchContract` used to rename a cluster or change its load-b
 | `LoadBalancingPolicy` | When not null or whitespace: must match a registered `ILoadBalancingPolicy.Name` (case-insensitive); at most **200** characters (`ClusterConstants.LoadBalancingPolicyMaxLength`). Failure message: `{PropertyName} must be registered.` |
 
 Registered as `IValidator<ClusterPatchContract>` (scoped).
+
+## ClusterMetadataEntryContractValidator
+
+Validates a [`ClusterMetadataEntryContract`](../../Contracts/Cluster/ClusterMetadataEntryContract.md).
+
+| Member | Rule |
+|---|---|
+| `Key` | Required; must not be empty or whitespace. Failure message: `Metadata keys must not be empty or whitespace.` |
+| `Value` | Required; must not be `null`. Failure message: `Metadata value for key '{Key}' must not be null.`; an empty string is allowed. |
+
+Registered as `IValidator<ClusterMetadataEntryContract>` (scoped).
+
+## ClusterMetadataMergeContractValidator
+
+Validates a [`ClusterMetadataMergeContract`](../../Contracts/Cluster/ClusterMetadataMergeContract.md).
+
+| Member | Rule |
+|---|---|
+| `Entries` | Must not be `null`. Failure message: `Metadata entries are required.` |
+| `Entries` | Keys must be unique, compared case-sensitively (`StringComparer.Ordinal`). Failure message: `Metadata keys must be unique (case-sensitive).` |
+| `Entries[i]` | Each entry is validated by `ClusterMetadataEntryContractValidator`; failures use paths such as `Entries[0].Key`. |
+
+Registered as `IValidator<ClusterMetadataMergeContract>` (scoped). `IClusterMetadataService.MergeAsync` runs this
+validator automatically and returns a `Validation` error when it fails.
 
 ## DestinationContractValidator
 

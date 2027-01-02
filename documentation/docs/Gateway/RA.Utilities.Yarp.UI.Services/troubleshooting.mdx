@@ -45,8 +45,9 @@ Only `IConfigurationTransferService` uses `JsonOptions`; the other services reso
 
 ### A service accepts invalid input that the validators would reject
 
-**Cause**: `AddYarpUiServices()` registers the FluentValidation validators, but the CRUD services do not invoke them.
-Validation is the caller's responsibility; only `ImportAsync()` validates automatically.
+**Cause**: `AddYarpUiServices()` registers the FluentValidation validators, but most CRUD services do not invoke them.
+Validation is the caller's responsibility for those methods; only `IClusterMetadataService.MergeAsync()`,
+`IRouteMetadataService.MergeAsync()`, and `IConfigurationTransferService.ImportAsync()` validate automatically.
 
 **Fix**: Resolve `IValidator<T>` and validate before calling the service, or validate in your API pipeline:
 
@@ -62,6 +63,15 @@ if (!validation.IsValid)
 
 Result<string> created = await clusters.CreateAsync(request, ct);
 ```
+
+### `Validation` error: `Metadata keys must be unique (case-sensitive).`
+
+**Cause**: `IClusterMetadataService.MergeAsync` or `IRouteMetadataService.MergeAsync` received a merge contract whose
+`Entries` contain two or more entries with the same `Key`. Metadata keys are compared with ordinal (case-sensitive)
+equality, so `team` and `TEAM` are treated as distinct keys.
+
+**Fix**: Send each key at most once per merge request. The result's `Error.Errors` contains `Entries` with
+`Metadata keys must be unique (case-sensitive).`, alongside any field-level entry errors keyed like `Entries[0].Key`.
 
 ### Bulk reads or deletes return `NotFound` when nothing is stored
 
@@ -166,7 +176,8 @@ messages such as `The route definition must not be null.`
 
 ## Known Limitations
 
-- **No automatic validation** — CRUD services trust their input; only import validates.
+- **No automatic validation** — CRUD services trust their input, except `IClusterMetadataService.MergeAsync()`,
+  `IRouteMetadataService.MergeAsync()`, and `IConfigurationTransferService.ImportAsync()`, which validate automatically.
 - **No transactions across calls** — each operation calls `SaveChangesAsync` once. A multi-step UI flow (create a
   cluster, then a destination) is not atomic unless the caller manages its own transaction.
 - **No optimistic concurrency** — there is no row version or ETag; concurrent replacements use last-write-wins.

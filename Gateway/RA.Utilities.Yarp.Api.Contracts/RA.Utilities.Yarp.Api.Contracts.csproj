@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-		<Version>10.0.1</Version>
+		<Version>10.1.0</Version>
 		<Title>RA Utilities Yarp Api Contracts</Title>
 		<Description>Provides the shared API contracts for the RA.Utilities YARP (Yet Another Reverse Proxy) gateway packages, so the gateway and its clients exchange the same strongly typed request and response models.</Description>
 		<PackageTags>RA;Utilities;Yarp;ReverseProxy;Api;Contracts;Gateway</PackageTags>

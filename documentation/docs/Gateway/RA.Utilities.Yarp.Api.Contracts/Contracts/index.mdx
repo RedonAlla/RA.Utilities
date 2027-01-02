@@ -23,10 +23,10 @@ is used for, a properties table, and its validation rules.
 | [`RA.Utilities.Yarp.Api.Contracts.Topology`](./Topology/index.mdx) | Topology | Read-only route-to-cluster-to-destination snapshot. |
 
 The base, metadata, and transform contracts are plain classes with settable properties (transform `Position` is
-`init`-only). The aggregate (`ClusterContract`, `ClusterPatchContract`, `RouteContract`), import, and topology contracts
-are sealed classes with `init`-only properties. Every property is nullable unless marked `required`, non-nullable by
-type (for example transform `Position`), or given a default, so a payload can describe only the fields an update
-changes.
+`init`-only). The aggregate (`ClusterContract`, `ClusterPatchContract`, `ClusterMetadataMergeContract`, `RouteContract`,
+`RouteMetadataMergeContract`), import, and topology contracts are sealed classes with `init`-only properties. Every
+property is nullable unless marked `required`, non-nullable by type (for example transform `Position`), or given a
+default, so a payload can describe only the fields an update changes.
 
 The contracts carry **no validation attributes**; instead, the package ships
 [FluentValidation validators](../Validators/index.mdx) registered as `IValidator<T>` by
